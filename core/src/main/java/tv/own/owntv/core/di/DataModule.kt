@@ -137,11 +137,31 @@ val dataModule = module {
     // Opaque per-install id sent to the default Worker only, so one abusive install can be capped
     // without blocking the IP address a whole household/carrier NAT shares.
     single { tv.own.owntv.core.metadata.OwnTVClientId(androidContext()) }
-    // Per-install allowance for the shared default Worker (40/min, 150/hr, 400/day). Own key and
-    // self-hosted server are never metered.
+    // Per-install allowance for the shared Worker (40/min, 150/hr, 400/day). TMDB asked directly, an own
+    // key and a self-hosted server are never metered.
     single { tv.own.owntv.core.metadata.MetadataBudget(androidContext()) }
+    // The built-in service's way to TMDB. Shorter waits than the catalogue client: an address that cannot
+    // be reached must give way to the next one while the detail page is still open.
+    single {
+        val http = HttpClient(
+            get<OkHttpClient>().newBuilder()
+                .connectTimeout(6, TimeUnit.SECONDS).readTimeout(10, TimeUnit.SECONDS).callTimeout(15, TimeUnit.SECONDS)
+                .build(),
+        )
+        val key = tv.own.owntv.core.metadata.TmdbAppKey(androidContext()) {
+            http.getText(tv.own.owntv.core.metadata.TmdbAppKey.FILE_URL, headers = mapOf("Cache-Control" to "no-cache"))
+        }
+        val clientId = get<tv.own.owntv.core.metadata.OwnTVClientId>()
+        val budget = get<tv.own.owntv.core.metadata.MetadataBudget>()
+        tv.own.owntv.core.metadata.TmdbRoutes(
+            keys = key,
+            get = { url, headers -> http.getText(url, headers = headers) },
+            worker = { tv.own.owntv.core.metadata.TmdbRoutes.sharedWorker(clientId) },
+            spendWorkerShare = budget::tryConsume,
+        )
+    }
     single<tv.own.owntv.core.metadata.MetadataProvider> {
-        tv.own.owntv.core.metadata.TmdbProvider(get(), get(), get(), get())
+        tv.own.owntv.core.metadata.TmdbProvider(get(), get(), get())
     }
     // provider, metadataDao, settings, overrideStore — the on-demand resolve + cache orchestrator.
     single { tv.own.owntv.core.metadata.MetadataRepository(get(), get(), get(), get(), get(), get(), get()) }

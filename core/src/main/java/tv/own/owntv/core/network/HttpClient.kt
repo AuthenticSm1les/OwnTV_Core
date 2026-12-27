@@ -23,7 +23,7 @@ import java.io.InputStream
 class HttpClient(private val client: OkHttpClient) {
 
     /** Non-2xx response. Thrown before the body block runs, so retrying it never re-emits parsed items. */
-    class HttpStatusException(val code: Int, message: String) : IOException(message)
+    class HttpStatusException(val code: Int, message: String, val retryAfterSecs: Long? = null) : IOException(message)
 
     suspend fun <T> get(
         url: String,
@@ -59,7 +59,11 @@ class HttpClient(private val client: OkHttpClient) {
                 call.execute().use { response ->
                     responseReceived = true
                     val headersAt = SystemClock.elapsedRealtime()
-                    if (!response.isSuccessful) throw HttpStatusException(response.code, "HTTP ${response.code} for ${redactUrl(url)}")
+                    if (!response.isSuccessful) throw HttpStatusException(
+                        response.code,
+                        "HTTP ${response.code} for ${redactUrl(url)}",
+                        response.header("Retry-After")?.trim()?.toLongOrNull(),
+                    )
                     val body = response.body
                     val totalBytes = body.contentLength().takeIf { it >= 0 }
                     // Info, not debug, and deliberately so: release builds strip Log.d, and this one

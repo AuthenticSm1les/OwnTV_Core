@@ -111,7 +111,8 @@ enum class MetadataMode {
  * Resolved access configuration for the metadata provider. Precedence (highest first):
  *  1. [customServerUrl] set  → Tier 3 self-host (TMDB-shaped proxy/mirror; no key sent).
  *  2. [tmdbApiKey] set       → Tier 2 advanced (calls api.themoviedb.org directly with the user's key).
- *  3. neither                → Tier 0 default caching Cloudflare Worker (key injected server-side).
+ *  3. neither                → the built-in service: TMDB directly with OwnTV's own key, the shared
+ *                              Worker only when TMDB cannot be reached (see [TmdbRoutes]).
  *
  * [mode] is the source mode; [enabled] is derived from it (enrichment runs unless mode is Provider).
  */
@@ -147,11 +148,11 @@ data class MetadataConfig(
         get() = when {
             customServerUrl.isNotBlank() -> Tier.SELF_HOST
             tmdbApiKey.isNotBlank() -> Tier.OWN_KEY
-            else -> Tier.DEFAULT_WORKER
+            else -> Tier.BUILT_IN
         }
 
     enum class Tier {
-        DEFAULT_WORKER,
+        BUILT_IN,
         OWN_KEY,
         SELF_HOST,
     }
@@ -202,6 +203,9 @@ data class SeasonEpisode(val seasonNumber: Int, val episodeNumber: Int, val deta
 
 /** Enrichment source abstraction. Only [TmdbProvider] exists today; fanart.tv could be added later. */
 interface MetadataProvider {
+
+    /** False while lookups go through the shared Worker, whose quota is for details and Now Trending only. */
+    suspend fun canLoadExtraRows(): Boolean
 
     /**
      * One page of the current daily Trending feed for [type] (MOVIE or TV), or null when
