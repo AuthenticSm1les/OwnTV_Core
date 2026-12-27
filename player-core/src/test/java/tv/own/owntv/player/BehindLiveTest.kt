@@ -51,6 +51,50 @@ class BehindLiveTest {
         assertEquals(13_000L, meter.behindMs(19_000, nowMs = 15_000))
     }
 
+    /** Nine seconds of normal delay, and a player that stops reading at thirty. */
+    private fun pausedFor(ms: Long) {
+        meter.sample(9_000, playing = true, nowMs = 0)
+        meter.sample(9_000, playing = true, nowMs = 21_000)
+        meter.paused(9_000, nowMs = 30_000)
+        meter.resumed(30_000, nowMs = 30_000 + ms)
+    }
+
+    @Test
+    fun `a pause longer than the buffer counts in full`() {
+        pausedFor(50_000)
+        assertEquals(50_000L, meter.behindMs(30_000, nowMs = 81_000))
+        assertEquals(29_000L, meter.unread(30_000, nowMs = 81_000))
+    }
+
+    @Test
+    fun `it already counts while paused and a second pause comes on top`() {
+        pausedFor(25_000)
+        assertEquals(25_000L, meter.behindMs(30_000, nowMs = 56_000))
+        meter.paused(30_000, nowMs = 60_000)
+        assertEquals(35_000L, meter.behindMs(30_000, nowMs = 70_000))
+        meter.resumed(30_000, nowMs = 75_000)
+        assertEquals(40_000L, meter.behindMs(30_000, nowMs = 76_000))
+    }
+
+    @Test
+    fun `a pause that fits into the buffer is only counted once`() {
+        meter.sample(9_000, playing = true, nowMs = 0)
+        meter.sample(9_000, playing = true, nowMs = 21_000)
+        meter.paused(9_000, nowMs = 30_000)
+        meter.resumed(24_000, nowMs = 45_000)
+        assertEquals(15_000L, meter.behindMs(24_000, nowMs = 46_000))
+        assertEquals(0L, meter.unread(24_000, nowMs = 46_000))
+    }
+
+    @Test
+    fun `once the buffer runs down it tells the whole delay again`() {
+        pausedFor(50_000)
+        meter.sample(29_000, playing = true, nowMs = 82_000)
+        assertEquals("still full", 49_000L, meter.behindMs(29_000, nowMs = 82_000))
+        meter.sample(22_000, playing = true, nowMs = 90_000)
+        assertEquals(13_000L, meter.behindMs(22_000, nowMs = 90_000))
+    }
+
     private val cache = """{"cache-end":130.0,"seekable-ranges":[{"start":20.0,"end":60.0},{"start":80.5,"end":130.0}],"eof":false}"""
 
     @Test

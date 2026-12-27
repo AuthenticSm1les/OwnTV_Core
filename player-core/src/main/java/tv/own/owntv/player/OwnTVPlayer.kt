@@ -4639,8 +4639,8 @@ class OwnTVPlayer(
 
     /**
      * Play from the live edge: a jump to the newest pictures mpv holds, at the delay the channel normally
-     * has. Only inside its cache, because a live server cannot be asked to seek; otherwise the channel is
-     * opened again, as after a long pause.
+     * has. Only inside its cache, because a live server cannot be asked to seek; when the newest pictures
+     * are not in it, the channel is opened again, as after a long pause.
      */
     fun goToLiveEdge() {
         if (exoActive || !isLiveContent) return
@@ -4649,7 +4649,9 @@ class OwnTVPlayer(
         scope.launch {
             val state = readProperty("demuxer-cache-state")
             if (load !== asked || currentUrl != url) return@launch // another channel, or loaded again meanwhile
-            val target = BehindLive.mpvJumpTarget(state, _position.value, asked.behindLive.normalDelayMs)
+            val notCached = asked.behindLive.unread(asked.cachedAheadMs, android.os.SystemClock.elapsedRealtime())
+            val target = if (notCached > BehindLive.HIDE_MS) null
+            else BehindLive.mpvJumpTarget(state, _position.value, asked.behindLive.normalDelayMs)
             if (target == null) {
                 LiveDiagnosticsLog.event("mpv go to live — opening the stream again")
                 reloadLive(url, resetRetries = false)
@@ -6218,7 +6220,9 @@ class OwnTVPlayer(
         when (property) {
             "pause" -> {
                 _isPlaying.value = !value && !load.pendingStartPaused
-                load.pausedAtMs = if (value) android.os.SystemClock.elapsedRealtime() else 0L
+                val now = android.os.SystemClock.elapsedRealtime()
+                load.pausedAtMs = if (value) now else 0L
+                if (value) load.behindLive.paused(load.cachedAheadMs, now) else load.behindLive.resumed(load.cachedAheadMs, now)
                 // Paused before its first position: none will come, and the channel must not count as one
                 // that never opened.
                 if (value && isLiveContent && load.fileLoaded) _playbackStarted.value = true
