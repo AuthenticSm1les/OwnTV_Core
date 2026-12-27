@@ -8,6 +8,8 @@ import org.koin.dsl.module
 import tv.own.owntv.core.backup.BackupManager
 import tv.own.owntv.core.database.BulkInsertHelper
 import tv.own.owntv.core.backup.UserDataResolver
+import kotlinx.coroutines.flow.first
+import tv.own.owntv.core.model.MediaType
 import tv.own.owntv.core.customize.CustomizationStore
 import tv.own.owntv.core.download.DownloadEngine
 import tv.own.owntv.core.download.DownloadManager
@@ -429,8 +431,10 @@ val dataModule = module {
     // Safe for a cold start: the constructor sets a flag and launches one background coroutine; the
     // only database read is `recordings` — a handful of rows — and it happens off the main thread.
     single(createdAtStart = true) {
+        val customize = get<CustomizationStore>()
         tv.own.owntv.core.recording.RecordingManager(
             androidContext(), get(), get(), get(), get(), get(), get(), get(), get(),
+            liveSettings = { customize.observe(it, MediaType.LIVE).first() },
         )
     }
     // Programme reminders: context, reminderDao — then reminderDao, scheduler. Eager for the

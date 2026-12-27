@@ -110,6 +110,7 @@ interface RecordingDao {
     /** Move a timer to the showing's new time. Zero when it has started or gone meanwhile: a running row is not moved. */
     @Query(
         "UPDATE recordings SET title = :title, description = :description, programmeStartMs = :programmeStartMs, " +
+            "categories = :categories, year = :year, rating = :rating, lengthMin = :lengthMin, episode = :episode, " +
             "programmeStopMs = :programmeStopMs, startMs = :startMs, stopMs = :stopMs, streamUrl = :streamUrl, " +
             "httpHeaders = :httpHeaders, filePath = :filePath, updatedAt = :timestamp " +
             "WHERE id = :id AND status = 'SCHEDULED'",
@@ -118,6 +119,11 @@ interface RecordingDao {
         id: Long,
         title: String,
         description: String?,
+        categories: String?,
+        year: Int?,
+        rating: String?,
+        lengthMin: Int?,
+        episode: String?,
         programmeStartMs: Long,
         programmeStopMs: Long,
         startMs: Long,
@@ -130,10 +136,16 @@ interface RecordingDao {
 
     /** Let a running recording go on until [stopMs], because its programme now ends later. */
     @Query(
-        "UPDATE recordings SET programmeStopMs = :programmeStopMs, stopMs = MAX(stopMs, :stopMs), updatedAt = :timestamp " +
+        "UPDATE recordings SET programmeStopMs = :programmeStopMs, " +
+            "categories = :categories, year = :year, rating = :rating, lengthMin = :lengthMin, episode = :episode, " +
+            "stopMs = MAX(stopMs, :stopMs), updatedAt = :timestamp " +
             "WHERE id = :id AND status = 'RECORDING'",
     )
-    suspend fun extendRunning(id: Long, programmeStopMs: Long, stopMs: Long, timestamp: Long)
+    suspend fun extendRunning(
+        id: Long, programmeStopMs: Long, stopMs: Long,
+        categories: String?, year: Int?, rating: String?, lengthMin: Int?, episode: String?,
+        timestamp: Long,
+    )
 
     // --- Series rules ---
 
