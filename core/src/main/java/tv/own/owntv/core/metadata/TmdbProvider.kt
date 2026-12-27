@@ -33,12 +33,12 @@ class TmdbProvider(
      * behaves exactly like being offline — provider data still shows, and nothing is poisoned for the
      * next 7 days. A user's own key or server is never metered.
      */
-    private suspend fun fetch(label: String, url: (baseUrl: String, apiKey: String?) -> String): String? {
+    private suspend fun fetch(label: String, allowWorker: Boolean = true, url: (baseUrl: String, apiKey: String?) -> String): String? {
         val cfg = settings.metadataConfig()
         val own = when (cfg.tier) {
             MetadataConfig.Tier.SELF_HOST -> url(cfg.customServerUrl.trimEnd('/'), null)
             MetadataConfig.Tier.OWN_KEY -> url(TMDB_DIRECT_BASE, cfg.tmdbApiKey.trim())
-            MetadataConfig.Tier.BUILT_IN -> return routes.fetch(label, url)
+            MetadataConfig.Tier.BUILT_IN -> return routes.fetch(label, allowWorker, url)
         }
         return runCatching { http.getText(own) }
             .onFailure { Log.w(TAG, "TMDB $label failed: ${it.message}") }
@@ -64,7 +64,7 @@ class TmdbProvider(
         require(page > 0)
         val language = language()
         val path = if (type == MetadataType.TV) list.tvPath else list.moviePath
-        val body = fetch("list=${list.feed} type=$type page=$page") { base, key ->
+        val body = fetch("list=${list.feed} type=$type page=$page", allowWorker = false) { base, key ->
             buildFeedUrl(base, key, language, path, page)
         } ?: return null
         return TmdbTrendingParser.parsePage(type, page, body)
@@ -96,7 +96,7 @@ class TmdbProvider(
         }
         // Transport failure (network down, HTTP 429 rate limit, proxy error) → null, NOT empty:
         // an empty list means "TMDB said no results" and gets negative-cached for 7 days upstream.
-        val json = fetch("search type=$type", ::url) ?: return null
+        val json = fetch("search type=$type", url = ::url) ?: return null
 
         return parseResults(type, json, includeAdult)
     }
@@ -127,7 +127,7 @@ class TmdbProvider(
             append(langParam(language))
             key?.takeIf { it.isNotBlank() }?.let { append("&api_key=").append(enc(it)) }
         }
-        val json = fetch("season bundle tv=$tvId seasons=${wanted.firstOrNull()}..${wanted.lastOrNull()}", ::url)
+        val json = fetch("season bundle tv=$tvId seasons=${wanted.firstOrNull()}..${wanted.lastOrNull()}", url = ::url)
             ?: return null
         return runCatching {
             val root = JSONObject(json)

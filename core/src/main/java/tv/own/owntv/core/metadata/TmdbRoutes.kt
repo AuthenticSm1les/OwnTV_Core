@@ -53,12 +53,17 @@ class TmdbRoutes(
 
     private fun first(): Route = if (now() < preferredUntil) preferred else Route.MAIN
 
-    /** One lookup. [url] builds the address for a base and, on the direct routes, a key. */
-    suspend fun fetch(label: String, url: (baseUrl: String, apiKey: String?) -> String): String? {
+    /**
+     * One lookup. [url] builds the address for a base and, on the direct routes, a key. Without
+     * [allowWorker] a TMDB that cannot be reached directly is "no answer", and nothing of the Worker's
+     * share is spent.
+     */
+    suspend fun fetch(label: String, allowWorker: Boolean = true, url: (baseUrl: String, apiKey: String?) -> String): String? {
         val start = first()
         var unreachable = 0
         var keyRefused = false
         for (route in listOf(start) + (Route.entries - start)) {
+            if (route == Route.WORKER && !allowWorker) continue
             val reply = when {
                 route == Route.WORKER -> askWorker(label, url)
                 keyRefused -> continue
@@ -117,7 +122,7 @@ class TmdbRoutes(
                         newKeyTried = true
                     }
                     429 -> {
-                        waitUntil = now() + (e.retryAfterSecs ?: DEFAULT_WAIT_SECS).coerceIn(1, 60) * 1000
+                        waitUntil = now() + (e.retryAfterSecs ?: DEFAULT_WAIT_SECS).coerceIn(1, MAX_RETRY_AFTER_SECS) * 1000
                         Log.w(TAG, "TMDB asks to wait at $label")
                         if (waited) return Reply.NoAnswer
                         waited = true
@@ -177,6 +182,9 @@ class TmdbRoutes(
         const val REMEMBER_MS = 30 * 60_000L
         const val DIRECT_PER_MINUTE = 240
         private const val DEFAULT_WAIT_SECS = 2L
+        private const val MAX_RETRY_AFTER_SECS = 3_600L
+
+        /** A lookup itself waits no longer than this; until then the ones after it are not sent. */
         private const val MAX_WAIT_MS = 5_000L
 
         /**

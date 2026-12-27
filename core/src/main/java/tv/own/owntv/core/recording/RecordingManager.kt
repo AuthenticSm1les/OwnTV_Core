@@ -416,7 +416,7 @@ class RecordingManager(
             ?: row.filePath
         val moved = row.copy(
             title = programme.title,
-            description = programme.description,
+            description = programme.description ?: row.description,
             programmeStartMs = programme.startMs,
             programmeStopMs = programme.stopMs,
             startMs = window.first,

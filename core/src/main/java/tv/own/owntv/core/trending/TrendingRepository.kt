@@ -8,7 +8,9 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import tv.own.owntv.core.database.dao.MovieDao
 import tv.own.owntv.core.database.dao.SeriesDao
@@ -456,15 +458,18 @@ class TrendingRepository(
         }
     }
 
+    /** The lists are shared by all playlists, whose refreshes can run side by side: only the first one downloads. */
+    private val listLock = Mutex()
+
     /** The list from disk while it is fresh, else from TMDB, else whatever is on disk. */
-    private suspend fun listCandidates(list: TmdbList, language: String): TrendingScheduleStore.Candidates? {
+    private suspend fun listCandidates(list: TmdbList, language: String): TrendingScheduleStore.Candidates? = listLock.withLock {
         val stored = schedule.candidates(list.feed)
         val now = System.currentTimeMillis()
-        if (stored != null && now - stored.fetchedAt < LIST_MAX_AGE_MS) return stored
-        if (!metadataProvider.canLoadExtraRows()) return stored
-        val movies = listPages(list, MetadataType.MOVIE) ?: return stored
-        val series = listPages(list, MetadataType.TV) ?: return stored
-        return TrendingScheduleStore.Candidates(
+        if (stored != null && now - stored.fetchedAt < LIST_MAX_AGE_MS) return@withLock stored
+        if (!metadataProvider.canLoadExtraRows()) return@withLock stored
+        val movies = listPages(list, MetadataType.MOVIE) ?: return@withLock stored
+        val series = listPages(list, MetadataType.TV) ?: return@withLock stored
+        TrendingScheduleStore.Candidates(
             language = language,
             fetchedAt = now,
             movies = movies,

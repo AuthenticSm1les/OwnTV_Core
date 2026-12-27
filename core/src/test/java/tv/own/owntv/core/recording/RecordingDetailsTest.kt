@@ -90,5 +90,7 @@ class RecordingDetailsTest {
         dao.update(moved.copy(status = RecordingStatus.RECORDING))
         dao.extendRunning(id, 1_200_000, 1_210_000, show.categories, show.year, show.rating, 17, show.episode, 2)
         assertEquals(show.details.copy(lengthMin = 17), dao.getById(id)?.details)
+        dao.extendRunning(id, 1_300_000, 1_310_000, null, null, null, null, null, 3)
+        assertEquals("a shorter guide entry takes nothing away", show.details.copy(lengthMin = 17), dao.getById(id)?.details)
     }
 }

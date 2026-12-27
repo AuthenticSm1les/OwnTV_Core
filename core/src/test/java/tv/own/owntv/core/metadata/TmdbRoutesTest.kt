@@ -123,6 +123,24 @@ class TmdbRoutesTest {
     }
 
     @Test
+    fun `a lookup that may not use the Worker spends nothing of its share`() = runTest {
+        answer = { if ("themoviedb" in it || "tmdb.org" in it) throw UnknownHostException() else "ok" }
+        assertNull(routes.fetch("list", allowWorker = false) { base, key -> "$base/3/movie/popular?api_key=$key" })
+        assertEquals(listOf("api.themoviedb.org", "api.tmdb.org"), hosts())
+        assertFalse(routes.onWorker.value)
+    }
+
+    @Test
+    fun `a long wait asked for by TMDB is kept in full`() = runTest {
+        answer = { status(429, retryAfter = 120) }
+        assertNull(lookup())
+        val before = asked.size
+        clock += 61_000
+        assertNull(lookup())
+        assertEquals(before, asked.size)
+    }
+
+    @Test
     fun `a remembered second address that fails goes back to the main one before the Worker`() = runTest {
         answer = { if ("themoviedb" in it) throw IOException() else "ok" }
         lookup()
