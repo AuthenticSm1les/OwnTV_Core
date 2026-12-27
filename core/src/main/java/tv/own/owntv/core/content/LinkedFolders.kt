@@ -3,8 +3,10 @@ package tv.own.owntv.core.content
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.withContext
 import tv.own.owntv.core.customize.placePinned
 import tv.own.owntv.core.database.dao.CustomCategoryDao
 import tv.own.owntv.core.database.dao.PlacedItem
@@ -69,24 +71,25 @@ fun CustomCategoryDao.findSeries(
         seriesChanges(), { linkedSeriesSorted(profileId, contextKey, sourceIds, folders, nameKeyOf(query), SortMode.PLAYLIST.name).map { it.id } }, { it.id }, ::seriesByIds,
     )
 
-/** The first [limit] items as the list shows them: the zap list, the guide's order, a Move. */
+/** The first [limit] items as the list shows them: the zap list, the guide's order, a Move. A linked folder can
+ *  hold 100,000 films, so its order is worked out off the caller's thread, which is often the main one. */
 suspend fun CustomCategoryDao.listChannels(
     profileId: Long, contextKey: String, sourceIds: List<Long>, folders: List<Long>, sort: SortMode, limit: Int,
 ): List<ChannelEntity> =
     if (folders.isEmpty()) snapshotChannels(profileId, contextKey, sourceIds, alpha = sort != SortMode.PLAYLIST, limit)
-    else rowsOf(orderedChannels(profileId, contextKey, sourceIds, folders, sort).inListOrder().take(limit), { it.id }, ::channelsByIds)
+    else rowsOf(withContext(Dispatchers.Default) { orderedChannels(profileId, contextKey, sourceIds, folders, sort).inListOrder().take(limit) }, { it.id }, ::channelsByIds)
 
 suspend fun CustomCategoryDao.listMovies(
     profileId: Long, contextKey: String, sourceIds: List<Long>, folders: List<Long>, sort: SortMode, limit: Int,
 ): List<MovieEntity> =
     if (folders.isEmpty()) snapshotMovies(profileId, contextKey, sourceIds, alpha = sort != SortMode.PLAYLIST, limit)
-    else rowsOf(orderedMovies(profileId, contextKey, sourceIds, folders, sort).inListOrder().take(limit), { it.id }, ::moviesByIds)
+    else rowsOf(withContext(Dispatchers.Default) { orderedMovies(profileId, contextKey, sourceIds, folders, sort).inListOrder().take(limit) }, { it.id }, ::moviesByIds)
 
 suspend fun CustomCategoryDao.listSeries(
     profileId: Long, contextKey: String, sourceIds: List<Long>, folders: List<Long>, sort: SortMode, limit: Int,
 ): List<SeriesEntity> =
     if (folders.isEmpty()) snapshotSeries(profileId, contextKey, sourceIds, alpha = sort != SortMode.PLAYLIST, limit)
-    else rowsOf(orderedSeries(profileId, contextKey, sourceIds, folders, sort).inListOrder().take(limit), { it.id }, ::seriesByIds)
+    else rowsOf(withContext(Dispatchers.Default) { orderedSeries(profileId, contextKey, sourceIds, folders, sort).inListOrder().take(limit) }, { it.id }, ::seriesByIds)
 
 /** How many items the category holds, each counted once, without those filed under a [sealed] category. */
 fun CustomCategoryDao.countItems(
@@ -102,17 +105,17 @@ fun CustomCategoryDao.countItems(
 }
 
 /** Every item id of the category; the order means nothing. */
-suspend fun CustomCategoryDao.allItemIds(profileId: Long, type: MediaType, contextKey: String, folders: List<Long>): Set<Long> {
+suspend fun CustomCategoryDao.allItemIds(profileId: Long, type: MediaType, contextKey: String, folders: List<Long>): Set<Long> = withContext(Dispatchers.Default) {
     val out = itemIds(profileId, type, contextKey).toHashSet()
     if (folders.isNotEmpty()) out += idsInFolders(type, folders)
-    return out
+    out
 }
 
 /** The customization keys of every item of the category (see `CustomizeKeys`). */
-suspend fun CustomCategoryDao.allItemKeys(profileId: Long, type: MediaType, contextKey: String, folders: List<Long>): Set<String> {
+suspend fun CustomCategoryDao.allItemKeys(profileId: Long, type: MediaType, contextKey: String, folders: List<Long>): Set<String> = withContext(Dispatchers.Default) {
     val out = stableItemKeys(profileId, contextKey).toHashSet()
     if (folders.isNotEmpty()) out += keysInFolders(type, folders)
-    return out
+    out
 }
 
 /** The order of the list: moved items at the position they were put at, the rest around them as read. */
