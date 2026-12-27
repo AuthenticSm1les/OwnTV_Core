@@ -1,5 +1,7 @@
 package tv.own.owntv.core.metadata
 
+import tv.own.owntv.core.model.HomeRow
+
 /**
  * TMDB metadata enrichment.
  *
@@ -201,6 +203,16 @@ data class EpisodeDetails(
  */
 data class SeasonEpisode(val seasonNumber: Int, val episodeNumber: Int, val details: EpisodeDetails)
 
+/**
+ * The TMDB lists beside Trending. [feed] is the name a list is stored under, so it never changes;
+ * [moviePath] and [tvPath] are its addresses.
+ */
+enum class TmdbList(val feed: String, val row: HomeRow, val moviePath: String, val tvPath: String) {
+    POPULAR("popular", HomeRow.TMDB_POPULAR, "movie/popular", "tv/popular"),
+    TOP_RATED("top_rated", HomeRow.TMDB_TOP_RATED, "movie/top_rated", "tv/top_rated"),
+    NEW("new", HomeRow.TMDB_NEW, "movie/now_playing", "tv/on_the_air"),
+}
+
 /** Enrichment source abstraction. Only [TmdbProvider] exists today; fanart.tv could be added later. */
 interface MetadataProvider {
 
@@ -212,6 +224,9 @@ interface MetadataProvider {
      * transport/auth/parsing fails. Pages are one-based; merge them with [TrendingFeedPage.merge].
      */
     suspend fun trendingPage(type: MetadataType, page: Int): TrendingFeedPage?
+
+    /** One page of another TMDB [list], ranked as TMDB ranks it. Same contract as [trendingPage]. */
+    suspend fun listPage(list: TmdbList, type: MetadataType, page: Int): TrendingFeedPage?
 
     /**
      * Search movies by cleaned [title] (+ optional [year]). Best matches first.

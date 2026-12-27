@@ -43,6 +43,8 @@ class TrendingRefreshWorker(
                 preservedFailure = outcome is TrendingRefreshOutcome.PreservedFailure,
             )
         }
+        runCatching { repository.refreshLists(sourceId) }
+            .onFailure { Log.w(TAG, "TMDB lists not refreshed sourceId=$sourceId; keeping the rows as they are", it) }
         return Result.success()
     }
 

@@ -59,6 +59,17 @@ class TmdbProvider(
         }
     }
 
+    override suspend fun listPage(list: TmdbList, type: MetadataType, page: Int): TrendingFeedPage? {
+        require(type == MetadataType.MOVIE || type == MetadataType.TV)
+        require(page > 0)
+        val language = language()
+        val path = if (type == MetadataType.TV) list.tvPath else list.moviePath
+        val body = fetch("list=${list.feed} type=$type page=$page") { base, key ->
+            buildFeedUrl(base, key, language, path, page)
+        } ?: return null
+        return TmdbTrendingParser.parsePage(type, page, body)
+    }
+
     override suspend fun searchMovie(title: String, year: Int?, includeAdult: Boolean): List<MetadataSearchResult>? =
         search(MetadataType.MOVIE, title, year, includeAdult)
 
@@ -218,10 +229,14 @@ class TmdbProvider(
             page: Int,
         ): String {
             require(type == MetadataType.MOVIE || type == MetadataType.TV)
-            require(page > 0)
             val mediaPath = if (type == MetadataType.TV) "tv" else "movie"
+            return buildFeedUrl(baseUrl, apiKey, language, "trending/$mediaPath/day", page)
+        }
+
+        internal fun buildFeedUrl(baseUrl: String, apiKey: String?, language: String, path: String, page: Int): String {
+            require(page > 0)
             return buildString {
-                append(baseUrl.trimEnd('/')).append("/3/trending/").append(mediaPath).append("/day")
+                append(baseUrl.trimEnd('/')).append("/3/").append(path)
                 append("?page=").append(page)
                 if (language.isNotBlank()) append("&language=").append(URLEncoder.encode(language, "UTF-8"))
                 apiKey?.takeIf { it.isNotBlank() }

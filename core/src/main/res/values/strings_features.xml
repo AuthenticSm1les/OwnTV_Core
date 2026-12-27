@@ -254,6 +254,18 @@
     <string name="home_trending_unavailable">This version is no longer available</string>
     <!-- Translators: Home row description in Settings for "Continue Watching Movies". -->
     <string name="home_row_continue_movies_description">Movies with a saved position</string>
+    <!-- Translators: A row on Home and its switch in Home settings: the titles most people watch right now, according to TMDB. -->
+    <string name="home_row_popular">Popular</string>
+    <!-- Translators: Description of the "Popular" Home row. Only titles found in the user's own playlists are shown. -->
+    <string name="home_row_popular_description">What people watch most, according to TMDB, from your own playlists</string>
+    <!-- Translators: A row on Home and its switch in Home settings: the best rated films and series on TMDB. -->
+    <string name="home_row_top_rated">Top rated</string>
+    <!-- Translators: Description of the "Top rated" Home row. Only titles found in the user's own playlists are shown. -->
+    <string name="home_row_top_rated_description">The best rated films and series on TMDB, from your own playlists</string>
+    <!-- Translators: A row on Home and its switch in Home settings: films now in cinemas and series with new episodes on TV. -->
+    <string name="home_row_new">New in cinemas and on TV</string>
+    <!-- Translators: Description of the "New in cinemas and on TV" Home row. Only titles found in the user's own playlists are shown. -->
+    <string name="home_row_new_description">Films in cinemas now and series with new episodes, from your own playlists</string>
     <!-- Translators: Home row description in Settings for "Continue Watching Series". -->
     <string name="home_row_continue_series_description">Episodes to resume or play next</string>
     <!-- Translators: Home row description in Settings for "Recent Channels". -->

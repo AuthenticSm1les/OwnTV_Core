@@ -321,7 +321,7 @@
     <!-- Translators: Body of that dialog. Explains the saved key and server address are deleted. -->
     <string name="settings_metadata_clear_advanced_message">Your TMDB API key and self-hosted server address will be deleted from this device, and OwnTV will go back to its built-in service.</string>
     <!-- Translators: Shown only while TMDB cannot be reached on this network and OwnTV's relay server is used. Explains the per-device limit. -->
-    <string name="settings_metadata_fair_share">TMDB can\'t be reached directly on this network, so OwnTV\'s relay is used. Everyone shares it, so each device has a limit per minute, hour and day. When it is used up, TMDB details pause until it refills; playlist information keeps working.</string>
+    <string name="settings_metadata_fair_share">TMDB can\'t be reached directly on this network, so OwnTV\'s relay is used. Everyone shares it, so each device has a limit per minute, hour and day. When it is used up, TMDB details pause until it refills; playlist information keeps working. The Popular, Top rated and New rows on Home are updated again once TMDB can be reached directly.</string>
     <!-- Translators: Shown once per app start when TMDB can only be reached through OwnTV's relay server and this device's share of it is used up. -->
     <string name="settings_metadata_limit_reached">TMDB details are paused: this device\'s share of OwnTV\'s relay is used up. Playlist information keeps working.</string>
     <!-- Translators: Setting label for the metadata language. -->
