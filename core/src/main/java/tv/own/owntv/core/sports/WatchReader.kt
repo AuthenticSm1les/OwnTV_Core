@@ -198,7 +198,7 @@ class RoomWatchData(
         val ids = sources.liveSourceIds
         val isKids = profileDao.getById(sources.profileId)?.isKids == true
         val hiddenCats = if (cust.hiddenCategories.isEmpty() && !isKids || ids.isEmpty()) emptySet()
-        else AdultCategoryClassifier.hiddenCategoryIds(categoryDao.observe(ids, MediaType.LIVE).first(), cust.hiddenCategories, isKids)
+        else AdultCategoryClassifier.hiddenCategoryIds(categoryDao.observe(ids, MediaType.LIVE).first(), cust.hiddenCategories, isKids) - cust.shownLinkedFolderIds
         return Scope(ids, { ch -> CustomizeKeys.channel(ch) !in cust.hiddenItems && (ch.categoryId == null || ch.categoryId !in hiddenCats) }, cust)
     }
 
@@ -209,7 +209,7 @@ class RoomWatchData(
             sources.profileId,
             sources.sources.filter { it.syncLive }.joinToString(",") { "${it.id}@${it.lastSyncAt}" },
             epgDao.newestProgrammeId(),
-            cust.epgMatches.hashCode(), cust.hiddenItems.keys.hashCode(), cust.hiddenCategories.hashCode(),
+            cust.epgMatches.hashCode(), cust.hiddenItems.keys.hashCode(), cust.hiddenCategories.hashCode(), cust.shownLinkedFolderIds.hashCode(),
         ).joinToString("|")
     }
 
