@@ -218,7 +218,7 @@ class HomeFeedReader(
                 movieSourceIds = movieIds,
                 seriesSourceIds = seriesIds,
                 hidden = hidden,
-                sourceOrder = (movieIds + seriesIds).distinct().toList(),
+                sourceOrder = activeSourceIds(settings, sourceDao, profileId),
                 metadataEnabled = metadataConfig.enabled,
                 preferredLanguage = preferredLanguage,
             )
@@ -324,19 +324,20 @@ class HomeFeedReader(
         val movie = customize.observeVisible(profileId, MediaType.MOVIE).first()
         val series = customize.observeVisible(profileId, MediaType.SERIES).first()
         val isKidsProfile = profileDao.getById(profileId)?.isKids == true
-        suspend fun catIds(type: MediaType, hiddenKeys: Set<String>): Set<Long> {
-            if ((hiddenKeys.isEmpty() && !isKidsProfile) || sourceIds.isEmpty()) return emptySet()
+        // A folder the user hid but follows in a category of their own still belongs on Home.
+        suspend fun catIds(type: MediaType, cust: SectionCustomizations): Set<Long> {
+            if ((cust.hiddenCategories.isEmpty() && !isKidsProfile) || sourceIds.isEmpty()) return emptySet()
             return AdultCategoryClassifier.hiddenCategoryIds(
                 categoryDao.observe(sourceIds, type).first(),
-                hiddenKeys,
+                cust.hiddenCategories,
                 isKidsProfile,
-            )
+            ) - cust.shownLinkedFolderIds
         }
         return HiddenState(
             live = live, movie = movie, series = series,
-            liveCats = catIds(MediaType.LIVE, live.hiddenCategories),
-            movieCats = catIds(MediaType.MOVIE, movie.hiddenCategories),
-            seriesCats = catIds(MediaType.SERIES, series.hiddenCategories),
+            liveCats = catIds(MediaType.LIVE, live),
+            movieCats = catIds(MediaType.MOVIE, movie),
+            seriesCats = catIds(MediaType.SERIES, series),
         )
     }
 

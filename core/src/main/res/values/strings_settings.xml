@@ -1499,6 +1499,8 @@
     <string name="settings_sources_resync">Re-sync</string>
     <!-- Translators: Dialog title for source deletion confirmation. 'name' is the source name. -->
     <string name="settings_sources_delete_title">Delete “<xliff:g id="name">%1$s</xliff:g>”?</string>
+    <!-- Translators: Line in a playlist's panel giving its place in the list. 'position' is this playlist's place (1 = top), 'total' is how many playlists there are. -->
+    <string name="settings_sources_place">Playlist <xliff:g id="position">%1$d</xliff:g> of <xliff:g id="total">%2$d</xliff:g>. Lists that show several playlists follow this order.</string>
     <!-- Translators: Description of what deleting a source does. -->
     <string name="settings_sources_delete_message">This removes the source and all its channels, movies and series from every profile. Their favorites, watch history and resume positions go too. Downloads and recordings stay.</string>
     <!-- Translators: Source type display for M3U sources. 'url' is the playlist URL. -->
@@ -2021,6 +2023,14 @@
     <string name="settings_move_category_keep">Keep in “<xliff:g id="name">%1$s</xliff:g>” as well</string>
     <!-- Translators: Action moving an item into the selected category. -->
     <string name="settings_move_category_action">Move</string>
+    <!-- Translators: Action on a category the user created, and the title of its list: the provider's folders whose whole content appears in that category. -->
+    <string name="settings_linked_folders">Linked folders</string>
+    <!-- Translators: Explains the list of provider folders with check marks. 'name' is the category the user created. "Locked" means locked with the category PIN. -->
+    <string name="settings_linked_folders_description">Everything in a ticked folder also shows in “<xliff:g id="name">%1$s</xliff:g>”, including what the provider adds later. A locked folder stays locked.</string>
+    <!-- Translators: Long-press menu action on a provider's folder, and the title of the list that opens: shows everything in the folder in one of the categories the user created. -->
+    <string name="settings_link_folder">Add to a category of mine</string>
+    <!-- Translators: Explains what adding a provider's folder to the user's own category does. 'name' is the folder. -->
+    <string name="settings_link_folder_description">“<xliff:g id="name">%1$s</xliff:g>” stays where it is. Everything in it also shows in the category you pick, including what the provider adds later.</string>
 
     <!-- Translators: Settings row description for custom DNS. -->
     <string name="settings_dns_description">Use a custom DNS server for domain lookups</string>

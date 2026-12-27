@@ -108,7 +108,7 @@ class EpgSyncStoredGuideTest {
             http = http,
             xtream = XtreamClient(http),
             channelDao = db.channelDao(),
-            customize = CustomizationStore(context, CategoryLockView(settings, CategoryUnlockSession(), db.categoryDao())),
+            customize = CustomizationStore(context, CategoryLockView(settings, CategoryUnlockSession(), db.categoryDao(), db.profileDao())),
             settings = settings,
             context = context,
             db = db,

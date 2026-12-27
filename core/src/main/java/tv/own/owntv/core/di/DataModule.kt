@@ -97,7 +97,7 @@ val dataModule = module {
     // session, categoryDao).
     single { tv.own.owntv.core.customize.CategoryUnlockSession() }
     single { tv.own.owntv.core.categorylock.MenuChangeGuard(get(), get(), kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)) }
-    single { tv.own.owntv.core.customize.CategoryLockView(get(), get(), get()) }
+    single { tv.own.owntv.core.customize.CategoryLockView(get(), get(), get(), get()) }
     // One count of wrong PINs per lock (profile, category, Settings) for the whole app, so moving to
     // another category or section does not start a fresh run of guesses, and guessing at one lock never
     // makes another wait. Monotonic clock: changing the time cannot end a wait.
@@ -317,7 +317,7 @@ val dataModule = module {
     // the delete in the same transaction. db, favoriteDao, historyDao, progressDao, customCategoryDao, userData
     single { tv.own.owntv.core.backup.UserDataWriter(get(), get(), get(), get(), get(), get()) }
     // sourceDao, syncManager, userDataResolver, channelDao, movieDao, seriesDao, categoryDao
-    single { SourceRepository(get(), get(), get(), get(), get(), get(), get(), playbackQuirkDao = get(), playbackPrefsDao = get()) }
+    single { SourceRepository(get(), get(), get(), get(), get(), get(), get(), playbackQuirkDao = get(), playbackPrefsDao = get(), customize = get()) }
     // sourceDao, stalkerAuthManager, catalogSyncScheduler, importFinalizer
     single { tv.own.owntv.core.repository.SourceEditor(get(), get(), get(), get(), get(), get()) }
     // settings, sourceRepository, channelDao, movieDao, seriesDao
