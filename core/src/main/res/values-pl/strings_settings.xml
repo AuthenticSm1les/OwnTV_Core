@@ -742,6 +742,7 @@
     <string name="settings_sources_deleting">USUWANIE…</string>
     <string name="settings_sources_resync">Synchronizuj ponownie</string>
     <string name="settings_sources_delete_title">Usunąć „<xliff:g id="name">%1$s</xliff:g>”?</string>
+    <string name="settings_sources_place">Lista odtwarzania <xliff:g id="position">%1$d</xliff:g> z <xliff:g id="total">%2$d</xliff:g>. Gdy kilka list odtwarzania jest wyświetlanych razem, zachowują tę kolejność.</string>
     <string name="settings_sources_delete_message">Spowoduje to usunięcie tego źródła oraz wszystkich jego kanałów, filmów i seriali ze wszystkich profili. Znikną też ich ulubione, historia oglądania i zapisane pozycje. Pobrane pliki i nagrania pozostaną.</string>
     <string name="settings_sources_type_m3u">M3U · <xliff:g id="url">%1$s</xliff:g></string>
     <string name="settings_sources_type_xtream">Xtream · <xliff:g id="url">%1$s</xliff:g></string>
@@ -1045,6 +1046,10 @@
     <string name="settings_move_category_new">＋ Nowa kategoria…</string>
     <string name="settings_move_category_keep">Pozostaw również w „<xliff:g id="name">%1$s</xliff:g>”</string>
     <string name="settings_move_category_action">Przenieś</string>
+    <string name="settings_linked_folders">Połączone foldery</string>
+    <string name="settings_linked_folders_description">Cała zawartość zaznaczonych folderów pojawi się też w kategorii „<xliff:g id="name">%1$s</xliff:g>”, w tym to, co dostawca doda później. Zablokowane foldery pozostaną zablokowane.</string>
+    <string name="settings_link_folder">Dodaj do własnej kategorii</string>
+    <string name="settings_link_folder_description">Folder „<xliff:g id="name">%1$s</xliff:g>” pozostanie na swoim miejscu. Cała jego zawartość pojawi się też w wybranej kategorii, w tym to, co dostawca doda później.</string>
     <string name="settings_dns_description">Używaj niestandardowego serwera DNS do rozpoznawania domen</string>
     <string name="settings_dns_toggle_description">Użyj własnego DNS dla OwnTV i ExoPlayer. mpv korzysta z systemowego DNS.</string>
     <string name="settings_dns_use_custom">Używaj niestandardowego DNS</string>

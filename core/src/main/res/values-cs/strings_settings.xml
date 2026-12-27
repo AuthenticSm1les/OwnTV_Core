@@ -742,6 +742,7 @@
     <string name="settings_sources_deleting">ODSTRAŇOVÁNÍ…</string>
     <string name="settings_sources_resync">Opět synchronizovat</string>
     <string name="settings_sources_delete_title">Odstranit „<xliff:g id="name">%1$s</xliff:g>“?</string>
+    <string name="settings_sources_place">Playlist <xliff:g id="position">%1$d</xliff:g> z <xliff:g id="total">%2$d</xliff:g>. Když se zobrazí více playlistů najednou, řadí se v tomto pořadí.</string>
     <string name="settings_sources_delete_message">Tímto se ze všech profilů odstraní zdroj a všechny jeho kanály, filmy a seriály. Zmizí i jejich položky v oblíbených, historie sledování a uložené pozice. Stažené soubory a nahrávky zůstanou.</string>
     <string name="settings_sources_type_m3u">M3U · <xliff:g id="url">%1$s</xliff:g></string>
     <string name="settings_sources_type_xtream">Xtream · <xliff:g id="url">%1$s</xliff:g></string>
@@ -1045,6 +1046,10 @@
     <string name="settings_move_category_new">＋ Nová kategorie…</string>
     <string name="settings_move_category_keep">Ponechat i v kategorii „<xliff:g id="name">%1$s</xliff:g>“</string>
     <string name="settings_move_category_action">Přesunout</string>
+    <string name="settings_linked_folders">Propojené složky</string>
+    <string name="settings_linked_folders_description">Veškerý obsah zaškrtnutých složek se zobrazí i v kategorii „<xliff:g id="name">%1$s</xliff:g>“, včetně toho, co poskytovatel přidá později. Zamčené složky zůstanou zamčené.</string>
+    <string name="settings_link_folder">Přidat do vlastní kategorie</string>
+    <string name="settings_link_folder_description">Složka „<xliff:g id="name">%1$s</xliff:g>“ zůstane na svém místě. Veškerý její obsah se zobrazí i ve vybrané kategorii, včetně toho, co poskytovatel přidá později.</string>
     <string name="settings_dns_description">Používat k vyhledávání domén vlastní server DNS</string>
     <string name="settings_dns_toggle_description">Použít vlastní DNS pro OwnTV a ExoPlayer. mpv používá systémové DNS.</string>
     <string name="settings_dns_use_custom">Používat vlastní DNS</string>

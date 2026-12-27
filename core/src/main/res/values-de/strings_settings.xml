@@ -732,6 +732,7 @@
     <string name="settings_sources_deleting">WIRD GELÖSCHT…</string>
     <string name="settings_sources_resync">Erneut synchronisieren</string>
     <string name="settings_sources_delete_title">„<xliff:g id="name">%1$s</xliff:g>“ löschen?</string>
+    <string name="settings_sources_place">Wiedergabeliste <xliff:g id="position">%1$d</xliff:g> von <xliff:g id="total">%2$d</xliff:g>. Werden mehrere Wiedergabelisten zusammen angezeigt, gilt diese Reihenfolge.</string>
     <string name="settings_sources_delete_message">Dadurch werden die Quelle sowie alle zugehörigen Sender, Filme und Serien aus jedem Profil entfernt. Auch ihre Favoriten, ihr Wiedergabeverlauf und die gemerkten Positionen werden gelöscht. Downloads und Aufnahmen bleiben.</string>
     <string name="settings_sources_type_m3u">M3U · <xliff:g id="url">%1$s</xliff:g></string>
     <string name="settings_sources_type_xtream">Xtream · <xliff:g id="url">%1$s</xliff:g></string>
@@ -1009,6 +1010,10 @@
     <string name="settings_move_category_new">＋ Neue Kategorie…</string>
     <string name="settings_move_category_keep">Auch in „<xliff:g id="name">%1$s</xliff:g>“ behalten</string>
     <string name="settings_move_category_action">Verschieben</string>
+    <string name="settings_linked_folders">Verknüpfte Ordner</string>
+    <string name="settings_linked_folders_description">Alle Inhalte der markierten Ordner erscheinen auch in „<xliff:g id="name">%1$s</xliff:g>“, auch alles, was dein Anbieter später hinzufügt. Gesperrte Ordner bleiben gesperrt.</string>
+    <string name="settings_link_folder">Zu eigener Kategorie hinzufügen</string>
+    <string name="settings_link_folder_description">„<xliff:g id="name">%1$s</xliff:g>“ bleibt an seinem Platz. Alle Inhalte des Ordners erscheinen auch in der gewählten Kategorie, auch alles, was dein Anbieter später hinzufügt.</string>
     <string name="settings_dns_description">Einen benutzerdefinierten DNS-Server für Domainabfragen verwenden</string>
     <string name="settings_dns_toggle_description">Eigenen DNS-Server für OwnTV und ExoPlayer verwenden. mpv nutzt den DNS-Server des Systems.</string>
     <string name="settings_dns_use_custom">Benutzerdefiniertes DNS verwenden</string>

@@ -732,6 +732,7 @@
     <string name="settings_sources_deleting">SİLİNİYOR…</string>
     <string name="settings_sources_resync">Yeniden eşitle</string>
     <string name="settings_sources_delete_title">“<xliff:g id="name">%1$s</xliff:g>” silinsin mi?</string>
+    <string name="settings_sources_place">Oynatma listesi <xliff:g id="position">%1$d</xliff:g> / <xliff:g id="total">%2$d</xliff:g>. Birden fazla oynatma listesi birlikte gösterildiğinde bu sıra izlenir.</string>
     <string name="settings_sources_delete_message">Bu işlem, kaynağı ve kaynağa ait tüm kanalları, filmleri ve dizileri her profilden kaldırır. Bunlara ait favoriler, izleme geçmişi ve kaldığınız yerler de silinir. İndirilenler ve kayıtlar kalır.</string>
     <string name="settings_sources_type_m3u">M3U · <xliff:g id="url">%1$s</xliff:g></string>
     <string name="settings_sources_type_xtream">Xtream · <xliff:g id="url">%1$s</xliff:g></string>
@@ -1009,6 +1010,10 @@
     <string name="settings_move_category_new">＋ Yeni kategori…</string>
     <string name="settings_move_category_keep">“<xliff:g id="name">%1$s</xliff:g>” kategorisinde de tut</string>
     <string name="settings_move_category_action">Taşı</string>
+    <string name="settings_linked_folders">Bağlı klasörler</string>
+    <string name="settings_linked_folders_description">İşaretli klasörlerdeki tüm içerikler “<xliff:g id="name">%1$s</xliff:g>” kategorisinde de görünür. Sağlayıcınızın daha sonra ekledikleri de buna dahildir. Kilitli klasörler kilitli kalır.</string>
+    <string name="settings_link_folder">Kendi kategorime ekle</string>
+    <string name="settings_link_folder_description">“<xliff:g id="name">%1$s</xliff:g>” klasörü yerinde kalır. İçindeki her şey seçtiğiniz kategoride de görünür. Sağlayıcınızın daha sonra ekledikleri de buna dahildir.</string>
     <string name="settings_dns_description">Alan adı sorguları için özel bir DNS sunucusu kullanın</string>
     <string name="settings_dns_toggle_description">OwnTV ve ExoPlayer için özel DNS kullan. mpv sistem DNS sunucusunu kullanır.</string>
     <string name="settings_dns_use_custom">Özel DNS kullan</string>

@@ -732,6 +732,7 @@
     <string name="settings_sources_deleting">মুছে ফেলা হচ্ছে…</string>
     <string name="settings_sources_resync">পুনরায় সিঙ্ক করুন</string>
     <string name="settings_sources_delete_title">“<xliff:g id="name">%1$s</xliff:g>” মুছবেন?</string>
+    <string name="settings_sources_place">মোট <xliff:g id="total">%2$d</xliff:g>টির মধ্যে <xliff:g id="position">%1$d</xliff:g> নম্বর প্লেলিস্ট। একসঙ্গে একাধিক প্লেলিস্ট দেখালে সেগুলো এই ক্রমেই দেখা যায়।</string>
     <string name="settings_sources_delete_message">এতে উৎসটি এবং এর সব চ্যানেল, সিনেমা ও সিরিজ প্রতিটি প্রোফাইল থেকে সরানো হবে। এগুলোর পছন্দের তালিকা, দেখার ইতিহাস ও যেখানে থেমেছিলেন সেই অবস্থানও মুছে যাবে। ডাউনলোড ও রেকর্ডিং থেকে যাবে।</string>
     <string name="settings_sources_type_m3u">M3U · <xliff:g id="url">%1$s</xliff:g></string>
     <string name="settings_sources_type_xtream">Xtream · <xliff:g id="url">%1$s</xliff:g></string>
@@ -1009,6 +1010,10 @@
     <string name="settings_move_category_new">＋ নতুন বিভাগ…</string>
     <string name="settings_move_category_keep">“<xliff:g id="name">%1$s</xliff:g>”-এও রাখুন</string>
     <string name="settings_move_category_action">সরান</string>
+    <string name="settings_linked_folders">লিঙ্ক করা ফোল্ডার</string>
+    <string name="settings_linked_folders_description">টিক দেওয়া ফোল্ডারগুলোর সব কনটেন্ট “<xliff:g id="name">%1$s</xliff:g>” বিভাগেও দেখা যায়। আপনার প্রোভাইডার পরে যা যোগ করেন তাও দেখা যায়। লক করা ফোল্ডার লকই থাকে।</string>
+    <string name="settings_link_folder">নিজের বিভাগে যোগ করুন</string>
+    <string name="settings_link_folder_description">“<xliff:g id="name">%1$s</xliff:g>” ফোল্ডারটি নিজের জায়গায় থাকে। এর সব কনটেন্ট আপনার বেছে নেওয়া বিভাগেও দেখা যায়। আপনার প্রোভাইডার পরে যা যোগ করেন তাও দেখা যায়।</string>
     <string name="settings_dns_description">ডোমেইন লুকআপের জন্য একটি কাস্টম DNS সার্ভার ব্যবহার করুন</string>
     <string name="settings_dns_toggle_description">OwnTV ও ExoPlayer-এর জন্য কাস্টম DNS ব্যবহার করুন। mpv সিস্টেমের DNS ব্যবহার করে।</string>
     <string name="settings_dns_use_custom">কাস্টম DNS ব্যবহার করুন</string>

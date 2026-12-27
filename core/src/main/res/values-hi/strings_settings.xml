@@ -732,6 +732,7 @@
     <string name="settings_sources_deleting">हटाया जा रहा है…</string>
     <string name="settings_sources_resync">रीसिंक करें</string>
     <string name="settings_sources_delete_title">“<xliff:g id="name">%1$s</xliff:g>” हटाएँ?</string>
+    <string name="settings_sources_place">कुल <xliff:g id="total">%2$d</xliff:g> में से प्लेलिस्ट नंबर <xliff:g id="position">%1$d</xliff:g>। एक साथ कई प्लेलिस्ट दिखाने पर वे इसी क्रम में दिखती हैं।</string>
     <string name="settings_sources_delete_message">इससे स्रोत और उसके सभी चैनल, फ़िल्में और सीरीज़ हर प्रोफ़ाइल से हट जाएँगे। इनके पसंदीदा, देखने का इतिहास और जहाँ रुके थे वे स्थान भी हट जाएँगे। डाउनलोड और रिकॉर्डिंग बनी रहेंगी।</string>
     <string name="settings_sources_type_m3u">M3U · <xliff:g id="url">%1$s</xliff:g></string>
     <string name="settings_sources_type_xtream">Xtream · <xliff:g id="url">%1$s</xliff:g></string>
@@ -1009,6 +1010,10 @@
     <string name="settings_move_category_new">＋ नई श्रेणी…</string>
     <string name="settings_move_category_keep">“<xliff:g id="name">%1$s</xliff:g>” में भी रखें</string>
     <string name="settings_move_category_action">ले जाएँ</string>
+    <string name="settings_linked_folders">लिंक किए गए फ़ोल्डर</string>
+    <string name="settings_linked_folders_description">चुने गए फ़ोल्डरों की सारी सामग्री “<xliff:g id="name">%1$s</xliff:g>” में भी दिखती है। इसमें वह सामग्री भी शामिल है जो आपका प्रोवाइडर बाद में जोड़ता है। लॉक किए गए फ़ोल्डर लॉक ही रहते हैं।</string>
+    <string name="settings_link_folder">अपनी श्रेणी में जोड़ें</string>
+    <string name="settings_link_folder_description">“<xliff:g id="name">%1$s</xliff:g>” फ़ोल्डर अपनी जगह पर रहता है। इसकी सारी सामग्री आपकी चुनी हुई श्रेणी में भी दिखती है। इसमें वह सामग्री भी शामिल है जो आपका प्रोवाइडर बाद में जोड़ता है।</string>
     <string name="settings_dns_description">डोमेन लुकअप के लिए कस्टम DNS सर्वर इस्तेमाल करें</string>
     <string name="settings_dns_toggle_description">OwnTV और ExoPlayer के लिए कस्टम DNS इस्तेमाल करें। mpv सिस्टम का DNS इस्तेमाल करता है।</string>
     <string name="settings_dns_use_custom">कस्टम DNS इस्तेमाल करें</string>

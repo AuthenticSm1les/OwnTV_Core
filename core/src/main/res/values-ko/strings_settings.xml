@@ -727,6 +727,7 @@
     <string name="settings_sources_deleting">삭제 중…</string>
     <string name="settings_sources_resync">다시 동기화</string>
     <string name="settings_sources_delete_title">“<xliff:g id="name">%1$s</xliff:g>”을(를) 삭제하시겠습니까?</string>
+    <string name="settings_sources_place">전체 <xliff:g id="total">%2$d</xliff:g>개 중 <xliff:g id="position">%1$d</xliff:g>번째 플레이리스트입니다. 여러 플레이리스트를 함께 표시할 때 이 순서를 따릅니다.</string>
     <string name="settings_sources_delete_message">모든 프로필에서 이 소스와 소스에 포함된 모든 채널, 영화 및 시리즈가 제거됩니다. 해당 즐겨찾기, 시청 기록, 이어보기 위치도 함께 삭제됩니다. 다운로드와 녹화는 그대로 남습니다.</string>
     <string name="settings_sources_type_m3u">M3U · <xliff:g id="url">%1$s</xliff:g></string>
     <string name="settings_sources_type_xtream">Xtream · <xliff:g id="url">%1$s</xliff:g></string>
@@ -991,6 +992,10 @@
     <string name="settings_move_category_new">＋ 새 카테고리…</string>
     <string name="settings_move_category_keep">“<xliff:g id="name">%1$s</xliff:g>”에도 유지</string>
     <string name="settings_move_category_action">이동</string>
+    <string name="settings_linked_folders">연결된 폴더</string>
+    <string name="settings_linked_folders_description">체크한 폴더의 모든 콘텐츠가 “<xliff:g id="name">%1$s</xliff:g>”에도 표시됩니다. 제공자가 나중에 추가하는 콘텐츠도 포함됩니다. 잠긴 폴더는 잠긴 상태로 유지됩니다.</string>
+    <string name="settings_link_folder">내 카테고리에 추가</string>
+    <string name="settings_link_folder_description">“<xliff:g id="name">%1$s</xliff:g>” 폴더는 원래 위치에 그대로 있습니다. 폴더의 모든 콘텐츠가 선택한 카테고리에도 표시됩니다. 제공자가 나중에 추가하는 콘텐츠도 포함됩니다.</string>
     <string name="settings_dns_description">도메인 조회에 사용자 지정 DNS 서버 사용</string>
     <string name="settings_dns_toggle_description">OwnTV와 ExoPlayer에 맞춤 DNS를 사용합니다. mpv는 시스템 DNS를 사용합니다.</string>
     <string name="settings_dns_use_custom">사용자 지정 DNS 사용</string>

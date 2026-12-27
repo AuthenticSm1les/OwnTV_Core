@@ -788,6 +788,7 @@
     <string name="settings_sources_deleting">ВИДАЛЕННЯ…</string>
     <string name="settings_sources_resync">Синхронізувати знову</string>
     <string name="settings_sources_delete_title">Видалити «<xliff:g id="name">%1$s</xliff:g>»?</string>
+    <string name="settings_sources_place">Плейлист <xliff:g id="position">%1$d</xliff:g> із <xliff:g id="total">%2$d</xliff:g>. Якщо кілька плейлистів показано разом, вони йдуть у цьому порядку.</string>
     <string name="settings_sources_delete_message">Це видаляє джерело та всі його канали, фільми й серіали з кожного профілю. Їхні записи в обраному, історію перегляду та збережені позиції теж буде видалено. Завантаження й записи залишаться.</string>
     <string name="settings_sources_type_m3u">M3U · <xliff:g id="url">%1$s</xliff:g></string>
     <string name="settings_sources_type_xtream">Xtream · <xliff:g id="url">%1$s</xliff:g></string>
@@ -1089,6 +1090,10 @@
     <string name="settings_move_category_new">＋ Нова категорія…</string>
     <string name="settings_move_category_keep">Залишити також у «<xliff:g id="name">%1$s</xliff:g>»</string>
     <string name="settings_move_category_action">Перемістити</string>
+    <string name="settings_linked_folders">Пов’язані папки</string>
+    <string name="settings_linked_folders_description">У категорії «<xliff:g id="name">%1$s</xliff:g>» також з’явиться весь вміст позначених папок, зокрема й те, що провайдер додасть пізніше. Заблоковані папки залишаться заблокованими.</string>
+    <string name="settings_link_folder">Додати до своєї категорії</string>
+    <string name="settings_link_folder_description">Папка «<xliff:g id="name">%1$s</xliff:g>» залишиться на місці. Увесь її вміст також з’явиться у вибраній категорії, зокрема й те, що провайдер додасть пізніше.</string>
     <string name="settings_dns_description">Використовувати власний DNS-сервер для пошуку доменів</string>
     <string name="settings_dns_toggle_description">Використовувати власний DNS для OwnTV і ExoPlayer. mpv використовує системний DNS.</string>
     <string name="settings_dns_use_custom">Використовувати власний DNS</string>

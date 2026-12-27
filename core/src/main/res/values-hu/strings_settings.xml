@@ -771,6 +771,7 @@
     <string name="settings_sources_deleting">TÖRLÉS…</string>
     <string name="settings_sources_resync">Újraszinkronizálás</string>
     <string name="settings_sources_delete_title">Törlöd ezt: „<xliff:g id="name">%1$s</xliff:g>”?</string>
+    <string name="settings_sources_place">Lejátszási lista: <xliff:g id="position">%1$d</xliff:g>/<xliff:g id="total">%2$d</xliff:g>. Ha több lejátszási lista jelenik meg együtt, ezt a sorrendet követik.</string>
     <string name="settings_sources_delete_message">Ez eltávolítja a forrást és annak összes csatornáját, filmjét és sorozatát minden profilból. A hozzájuk tartozó kedvencek, megtekintési előzmények és folytatási pontok is törlődnek. A letöltések és a felvételek megmaradnak.</string>
     <string name="settings_sources_type_m3u">M3U · <xliff:g id="url">%1$s</xliff:g></string>
     <string name="settings_sources_type_xtream">Xtream · <xliff:g id="url">%1$s</xliff:g></string>
@@ -1048,6 +1049,10 @@
     <string name="settings_move_category_new">＋ Új kategória…</string>
     <string name="settings_move_category_keep">Maradjon a(z) „<xliff:g id="name">%1$s</xliff:g>” kategóriában is</string>
     <string name="settings_move_category_action">Áthelyezés</string>
+    <string name="settings_linked_folders">Kapcsolt mappák</string>
+    <string name="settings_linked_folders_description">A bejelölt mappák teljes tartalma a(z) „<xliff:g id="name">%1$s</xliff:g>” kategóriában is megjelenik, beleértve azt is, amit a szolgáltató később ad hozzá. A zárolt mappák zárolva maradnak.</string>
+    <string name="settings_link_folder">Hozzáadás saját kategóriához</string>
+    <string name="settings_link_folder_description">A(z) „<xliff:g id="name">%1$s</xliff:g>” mappa a helyén marad. Teljes tartalma a kiválasztott kategóriában is megjelenik, beleértve azt is, amit a szolgáltató később ad hozzá.</string>
     <string name="settings_dns_description">Egyéni DNS-kiszolgáló használata a domainek feloldásához</string>
     <string name="settings_dns_toggle_description">Egyéni DNS használata az OwnTV és az ExoPlayer számára. Az mpv a rendszer DNS-ét használja.</string>
     <string name="settings_dns_use_custom">Egyéni DNS használata</string>

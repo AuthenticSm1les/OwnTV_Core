@@ -737,6 +737,7 @@
     <string name="settings_sources_deleting">ELIMINAZIONE…</string>
     <string name="settings_sources_resync">Risincronizza</string>
     <string name="settings_sources_delete_title">Eliminare “<xliff:g id="name">%1$s</xliff:g>”?</string>
+    <string name="settings_sources_place">Playlist <xliff:g id="position">%1$d</xliff:g> di <xliff:g id="total">%2$d</xliff:g>. Quando più playlist sono visualizzate insieme, seguono questo ordine.</string>
     <string name="settings_sources_delete_message">Questa operazione rimuove la fonte e tutti i relativi canali, film e serie da ogni profilo. Vengono eliminati anche i relativi preferiti, la cronologia di visione e i punti di ripresa. Download e registrazioni restano.</string>
     <string name="settings_sources_type_m3u">M3U · <xliff:g id="url">%1$s</xliff:g></string>
     <string name="settings_sources_type_xtream">Xtream · <xliff:g id="url">%1$s</xliff:g></string>
@@ -1027,6 +1028,10 @@
     <string name="settings_move_category_new">＋ Nuova categoria…</string>
     <string name="settings_move_category_keep">Mantieni anche in “<xliff:g id="name">%1$s</xliff:g>”</string>
     <string name="settings_move_category_action">Sposta</string>
+    <string name="settings_linked_folders">Cartelle collegate</string>
+    <string name="settings_linked_folders_description">Tutto il contenuto delle cartelle selezionate compare anche in “<xliff:g id="name">%1$s</xliff:g>”, compreso ciò che il fornitore aggiungerà in seguito. Le cartelle bloccate restano bloccate.</string>
+    <string name="settings_link_folder">Aggiungi a una mia categoria</string>
+    <string name="settings_link_folder_description">“<xliff:g id="name">%1$s</xliff:g>” resta al suo posto. Tutto il suo contenuto compare anche nella categoria che scegli, compreso ciò che il fornitore aggiungerà in seguito.</string>
     <string name="settings_dns_description">Usa un server DNS personalizzato per le ricerche dei domini</string>
     <string name="settings_dns_toggle_description">Usa un DNS personalizzato per OwnTV ed ExoPlayer. mpv usa il DNS di sistema.</string>
     <string name="settings_dns_use_custom">Usa DNS personalizzato</string>

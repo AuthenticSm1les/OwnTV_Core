@@ -732,6 +732,7 @@
     <string name="settings_sources_deleting">ഇല്ലാതാക്കുന്നു…</string>
     <string name="settings_sources_resync">വീണ്ടും സമന്വയിപ്പിക്കുക</string>
     <string name="settings_sources_delete_title">“<xliff:g id="name">%1$s</xliff:g>” ഇല്ലാതാക്കണോ?</string>
+    <string name="settings_sources_place">ആകെ <xliff:g id="total">%2$d</xliff:g> പ്ലേലിസ്റ്റുകളിൽ <xliff:g id="position">%1$d</xliff:g>-ാമത്തെ പ്ലേലിസ്റ്റ്. ഒന്നിലധികം പ്ലേലിസ്റ്റുകൾ ഒരുമിച്ച് കാണിക്കുമ്പോൾ ഈ ക്രമം പാലിക്കും.</string>
     <string name="settings_sources_delete_message">ഇത് എല്ലാ പ്രൊഫൈലുകളിൽ നിന്നും ഈ ഉറവിടവും അതിലെ എല്ലാ ചാനലുകളും സിനിമകളും സീരീസും നീക്കംചെയ്യും. അവയുടെ പ്രിയപ്പെട്ടവ, കണ്ടവയുടെ ചരിത്രം, നിർത്തിയ സ്ഥാനങ്ങൾ എന്നിവയും നീക്കംചെയ്യും. ഡൗൺലോഡുകളും റെക്കോർഡിംഗുകളും നിലനിൽക്കും.</string>
     <string name="settings_sources_type_m3u">M3U · <xliff:g id="url">%1$s</xliff:g></string>
     <string name="settings_sources_type_xtream">Xtream · <xliff:g id="url">%1$s</xliff:g></string>
@@ -1009,6 +1010,10 @@
     <string name="settings_move_category_new">＋ പുതിയ വിഭാഗം…</string>
     <string name="settings_move_category_keep">“<xliff:g id="name">%1$s</xliff:g>” എന്ന വിഭാഗത്തിലും നിലനിർത്തുക</string>
     <string name="settings_move_category_action">മാറ്റുക</string>
+    <string name="settings_linked_folders">ലിങ്ക് ചെയ്ത ഫോൾഡറുകൾ</string>
+    <string name="settings_linked_folders_description">ടിക്ക് ചെയ്ത ഫോൾഡറുകളിലെ എല്ലാം “<xliff:g id="name">%1$s</xliff:g>” എന്ന വിഭാഗത്തിലും കാണാം. ദാതാവ് പിന്നീട് ചേർക്കുന്നവയും ഇതിൽ ഉൾപ്പെടും. ലോക്ക് ചെയ്ത ഫോൾഡറുകൾ ലോക്ക് ചെയ്തുതന്നെ തുടരും.</string>
+    <string name="settings_link_folder">എന്റെ വിഭാഗത്തിൽ ചേർക്കുക</string>
+    <string name="settings_link_folder_description">“<xliff:g id="name">%1$s</xliff:g>” ഫോൾഡർ അതേ സ്ഥാനത്ത് തുടരും. അതിലെ എല്ലാം നിങ്ങൾ തിരഞ്ഞെടുക്കുന്ന വിഭാഗത്തിലും കാണാം. ദാതാവ് പിന്നീട് ചേർക്കുന്നവയും ഇതിൽ ഉൾപ്പെടും.</string>
     <string name="settings_dns_description">ഡൊമെയ്ൻ ലുക്കപ്പുകൾക്കായി ഇഷ്ടാനുസൃത DNS സെർവർ ഉപയോഗിക്കുക</string>
     <string name="settings_dns_toggle_description">OwnTV, ExoPlayer എന്നിവയ്ക്ക് ഇഷ്‌ടാനുസൃത DNS ഉപയോഗിക്കുക. mpv സിസ്റ്റം DNS ഉപയോഗിക്കുന്നു.</string>
     <string name="settings_dns_use_custom">ഇഷ്ടാനുസൃത DNS ഉപയോഗിക്കുക</string>

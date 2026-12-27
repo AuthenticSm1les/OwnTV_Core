@@ -771,6 +771,7 @@
     <string name="settings_sources_deleting">DELETING…</string>
     <string name="settings_sources_resync">Re-sync</string>
     <string name="settings_sources_delete_title">Delete “<xliff:g id="name">%1$s</xliff:g>”?</string>
+    <string name="settings_sources_place">لیستی پەخشی <xliff:g id="position">%1$d</xliff:g> لە کۆی <xliff:g id="total">%2$d</xliff:g>. کاتێک چەند لیستێکی پەخش پێکەوە پیشان دەدرێن، بەم ڕیزبەندییە دەردەکەون.</string>
     <string name="settings_sources_delete_message">ئەمە سەرچاوەکە و هەموو کەناڵ و فیلم و زنجیرەکانی لە هەموو پرۆفایلەکان دەسڕێتەوە. دڵخوازەکان و مێژووی بینین و شوێنی بەردەوامبوونیشیان دەسڕدرێنەوە. داگرتن و تۆمارکراوەکان دەمێننەوە.</string>
     <string name="settings_sources_type_m3u">M3U · <xliff:g id="url">%1$s</xliff:g></string>
     <string name="settings_sources_type_xtream">Xtream · <xliff:g id="url">%1$s</xliff:g></string>
@@ -1048,6 +1049,10 @@
     <string name="settings_move_category_new">＋ New category…</string>
     <string name="settings_move_category_keep">Keep in “<xliff:g id="name">%1$s</xliff:g>” as well</string>
     <string name="settings_move_category_action">Move</string>
+    <string name="settings_linked_folders">بوخچە بەستراوەکان</string>
+    <string name="settings_linked_folders_description">هەموو ناوەڕۆکی بوخچە نیشانکراوەکان لە “<xliff:g id="name">%1$s</xliff:g>”یشدا دەردەکەوێت، لەگەڵ هەرچییەک دابینکەر دواتر زیادی دەکات. بوخچە قفڵکراوەکان بە قفڵکراوی دەمێننەوە.</string>
+    <string name="settings_link_folder">زیادکردن بۆ پۆلێکی خۆم</string>
+    <string name="settings_link_folder_description">بوخچەی “<xliff:g id="name">%1$s</xliff:g>” لە شوێنی خۆی دەمێنێتەوە. هەموو ناوەڕۆکەکەی لەو پۆلەشدا دەردەکەوێت کە هەڵیدەبژێریت، لەگەڵ هەرچییەک دابینکەر دواتر زیادی دەکات.</string>
     <string name="settings_dns_description">بۆ دۆزینەوەی ناونیشانی دۆمەینەکان سێرڤەری DNSی تایبەت بەکاربهێنە</string>
     <string name="settings_dns_toggle_description">DNSی تایبەت بۆ OwnTV و ExoPlayer بەکاربهێنە. mpv DNSی سیستەم بەکاردەهێنێت.</string>
     <string name="settings_dns_use_custom">Use custom DNS</string>

@@ -752,6 +752,7 @@
     <string name="settings_sources_deleting">جارٍ الحذف…</string>
     <string name="settings_sources_resync">إعادة المزامنة</string>
     <string name="settings_sources_delete_title">هل تريد حذف «<xliff:g id="name">%1$s</xliff:g>»؟</string>
+    <string name="settings_sources_place">قائمة التشغيل <xliff:g id="position">%1$d</xliff:g> من أصل <xliff:g id="total">%2$d</xliff:g>. عند عرض عدة قوائم تشغيل معًا، تظهر بهذا الترتيب.</string>
     <string name="settings_sources_delete_message">يؤدي ذلك إلى إزالة المصدر وجميع قنواته وأفلامه ومسلسلاته من كل ملف شخصي. وتُحذف معها المفضّلة وسجل المشاهدة ومواضع الاستئناف الخاصة بها. تبقى التنزيلات والتسجيلات.</string>
     <string name="settings_sources_type_m3u">M3U · <xliff:g id="url">%1$s</xliff:g></string>
     <string name="settings_sources_type_xtream">Xtream · <xliff:g id="url">%1$s</xliff:g></string>
@@ -1081,6 +1082,10 @@
     <string name="settings_move_category_new">＋ فئة جديدة…</string>
     <string name="settings_move_category_keep">أبقِه أيضًا ضمن «<xliff:g id="name">%1$s</xliff:g>»</string>
     <string name="settings_move_category_action">نقل</string>
+    <string name="settings_linked_folders">المجلدات المرتبطة</string>
+    <string name="settings_linked_folders_description">تظهر كل محتويات المجلدات المحددة أيضًا في «<xliff:g id="name">%1$s</xliff:g>»، بما في ذلك ما يضيفه مزوّدك لاحقًا. تظل المجلدات المقفلة مقفلة.</string>
+    <string name="settings_link_folder">إضافة إلى إحدى فئاتي</string>
+    <string name="settings_link_folder_description">يبقى المجلد «<xliff:g id="name">%1$s</xliff:g>» في مكانه. وتظهر كل محتوياته أيضًا في الفئة التي تختارها، بما في ذلك ما يضيفه مزوّدك لاحقًا.</string>
     <string name="settings_dns_description">استخدام خادم DNS مخصص لاستعلامات النطاقات</string>
     <string name="settings_dns_toggle_description">استخدم DNS مخصصًا لـ OwnTV وExoPlayer. يستخدم mpv خادم DNS الخاص بالنظام.</string>
     <string name="settings_dns_use_custom">استخدام DNS مخصص</string>

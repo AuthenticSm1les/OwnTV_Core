@@ -742,6 +742,7 @@
     <string name="settings_sources_deleting">УДАЛЕНИЕ…</string>
     <string name="settings_sources_resync">Повторная синхронизация</string>
     <string name="settings_sources_delete_title">Удалить «<xliff:g id="name">%1$s</xliff:g>»?</string>
+    <string name="settings_sources_place">Плейлист <xliff:g id="position">%1$d</xliff:g> из <xliff:g id="total">%2$d</xliff:g>. Если несколько плейлистов отображаются вместе, они идут в этом порядке.</string>
     <string name="settings_sources_delete_message">Источник и все его каналы, фильмы и сериалы будут удалены из каждого профиля. Их записи в избранном, история просмотров и сохранённые позиции тоже будут удалены. Загрузки и записи останутся.</string>
     <string name="settings_sources_type_m3u">M3U · <xliff:g id="url">%1$s</xliff:g></string>
     <string name="settings_sources_type_xtream">Xtream · <xliff:g id="url">%1$s</xliff:g></string>
@@ -1045,6 +1046,10 @@
     <string name="settings_move_category_new">＋ Новая категория…</string>
     <string name="settings_move_category_keep">Также оставить в категории «<xliff:g id="name">%1$s</xliff:g>»</string>
     <string name="settings_move_category_action">Переместить</string>
+    <string name="settings_linked_folders">Связанные папки</string>
+    <string name="settings_linked_folders_description">В категории «<xliff:g id="name">%1$s</xliff:g>» также появится всё содержимое отмеченных папок, включая то, что провайдер добавит позже. Заблокированные папки останутся заблокированными.</string>
+    <string name="settings_link_folder">Добавить в свою категорию</string>
+    <string name="settings_link_folder_description">Папка «<xliff:g id="name">%1$s</xliff:g>» останется на месте. Всё её содержимое также появится в выбранной категории, включая то, что провайдер добавит позже.</string>
     <string name="settings_dns_description">Использовать пользовательский DNS-сервер для разрешения доменных имён</string>
     <string name="settings_dns_toggle_description">Использовать свой DNS для OwnTV и ExoPlayer. mpv использует системный DNS.</string>
     <string name="settings_dns_use_custom">Использовать пользовательский DNS</string>

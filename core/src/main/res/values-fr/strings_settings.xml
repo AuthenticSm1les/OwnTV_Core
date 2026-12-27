@@ -737,6 +737,7 @@
     <string name="settings_sources_deleting">SUPPRESSION…</string>
     <string name="settings_sources_resync">Resynchroniser</string>
     <string name="settings_sources_delete_title">Supprimer « <xliff:g id="name">%1$s</xliff:g> » ?</string>
+    <string name="settings_sources_place">Liste de lecture <xliff:g id="position">%1$d</xliff:g> sur <xliff:g id="total">%2$d</xliff:g>. Lorsque plusieurs listes de lecture sont affichées ensemble, elles suivent cet ordre.</string>
     <string name="settings_sources_delete_message">Cette opération supprime la source ainsi que toutes ses chaînes, tous ses films et toutes ses séries de chaque profil. Leurs favoris, leur historique de visionnage et leurs positions de reprise sont aussi supprimés. Les téléchargements et les enregistrements restent.</string>
     <string name="settings_sources_type_m3u">M3U · <xliff:g id="url">%1$s</xliff:g></string>
     <string name="settings_sources_type_xtream">Xtream · <xliff:g id="url">%1$s</xliff:g></string>
@@ -1027,6 +1028,10 @@
     <string name="settings_move_category_new">＋ Nouvelle catégorie…</string>
     <string name="settings_move_category_keep">Conserver aussi dans « <xliff:g id="name">%1$s</xliff:g> »</string>
     <string name="settings_move_category_action">Déplacer</string>
+    <string name="settings_linked_folders">Dossiers liés</string>
+    <string name="settings_linked_folders_description">Tout le contenu des dossiers cochés apparaît aussi dans « <xliff:g id="name">%1$s</xliff:g> », y compris ce que votre fournisseur ajoutera par la suite. Les dossiers verrouillés restent verrouillés.</string>
+    <string name="settings_link_folder">Ajouter à une de mes catégories</string>
+    <string name="settings_link_folder_description">« <xliff:g id="name">%1$s</xliff:g> » reste à sa place. Tout son contenu apparaît aussi dans la catégorie que vous choisissez, y compris ce que votre fournisseur ajoutera par la suite.</string>
     <string name="settings_dns_description">Utiliser un serveur DNS personnalisé pour la résolution des noms de domaine</string>
     <string name="settings_dns_toggle_description">Utiliser un DNS personnalisé pour OwnTV et ExoPlayer. mpv utilise le DNS du système.</string>
     <string name="settings_dns_use_custom">Utiliser un DNS personnalisé</string>

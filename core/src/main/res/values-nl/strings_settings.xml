@@ -732,6 +732,7 @@
     <string name="settings_sources_deleting">VERWIJDEREN…</string>
     <string name="settings_sources_resync">Opnieuw synchroniseren</string>
     <string name="settings_sources_delete_title">“<xliff:g id="name">%1$s</xliff:g>” verwijderen?</string>
+    <string name="settings_sources_place">Afspeellijst <xliff:g id="position">%1$d</xliff:g> van <xliff:g id="total">%2$d</xliff:g>. Als meerdere afspeellijsten samen worden weergegeven, staan ze in deze volgorde.</string>
     <string name="settings_sources_delete_message">Hiermee worden de bron en alle bijbehorende zenders, films en series uit elk profiel verwijderd. Ook hun favorieten, kijkgeschiedenis en hervatpunten worden verwijderd. Downloads en opnamen blijven.</string>
     <string name="settings_sources_type_m3u">M3U · <xliff:g id="url">%1$s</xliff:g></string>
     <string name="settings_sources_type_xtream">Xtream · <xliff:g id="url">%1$s</xliff:g></string>
@@ -1009,6 +1010,10 @@
     <string name="settings_move_category_new">＋ Nieuwe categorie…</string>
     <string name="settings_move_category_keep">Ook in “<xliff:g id="name">%1$s</xliff:g>” behouden</string>
     <string name="settings_move_category_action">Verplaatsen</string>
+    <string name="settings_linked_folders">Gekoppelde mappen</string>
+    <string name="settings_linked_folders_description">Alles in de aangevinkte mappen verschijnt ook in “<xliff:g id="name">%1$s</xliff:g>”, ook wat je aanbieder later toevoegt. Vergrendelde mappen blijven vergrendeld.</string>
+    <string name="settings_link_folder">Aan eigen categorie toevoegen</string>
+    <string name="settings_link_folder_description">“<xliff:g id="name">%1$s</xliff:g>” blijft op zijn plek. Alles in deze map verschijnt ook in de categorie die je kiest, ook wat je aanbieder later toevoegt.</string>
     <string name="settings_dns_description">Een aangepaste DNS-server gebruiken om domeinnamen op te zoeken</string>
     <string name="settings_dns_toggle_description">Gebruik aangepaste DNS voor OwnTV en ExoPlayer. mpv gebruikt de DNS van het systeem.</string>
     <string name="settings_dns_use_custom">Aangepaste DNS gebruiken</string>

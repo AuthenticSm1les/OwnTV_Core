@@ -732,6 +732,7 @@
     <string name="settings_sources_deleting">TAR BORT…</string>
     <string name="settings_sources_resync">Omsynkronisera</string>
     <string name="settings_sources_delete_title">Ta bort ”<xliff:g id="name">%1$s</xliff:g>”?</string>
+    <string name="settings_sources_place">Spellista <xliff:g id="position">%1$d</xliff:g> av <xliff:g id="total">%2$d</xliff:g>. När flera spellistor visas tillsammans följer de den här ordningen.</string>
     <string name="settings_sources_delete_message">Detta tar bort källan och alla dess kanaler, filmer och serier från varje profil. Deras favoriter, visningshistorik och sparade positioner försvinner också. Nedladdningar och inspelningar blir kvar.</string>
     <string name="settings_sources_type_m3u">M3U · <xliff:g id="url">%1$s</xliff:g></string>
     <string name="settings_sources_type_xtream">Xtream · <xliff:g id="url">%1$s</xliff:g></string>
@@ -1009,6 +1010,10 @@
     <string name="settings_move_category_new">＋ Ny kategori…</string>
     <string name="settings_move_category_keep">Behåll även i “<xliff:g id="name">%1$s</xliff:g>”</string>
     <string name="settings_move_category_action">Flytta</string>
+    <string name="settings_linked_folders">Länkade mappar</string>
+    <string name="settings_linked_folders_description">Allt i de markerade mapparna visas även i ”<xliff:g id="name">%1$s</xliff:g>”, även det som leverantören lägger till senare. Låsta mappar förblir låsta.</string>
+    <string name="settings_link_folder">Lägg till i egen kategori</string>
+    <string name="settings_link_folder_description">”<xliff:g id="name">%1$s</xliff:g>” ligger kvar på samma plats. Allt i mappen visas även i den kategori du väljer, även det som leverantören lägger till senare.</string>
     <string name="settings_dns_description">Använd en anpassad DNS-server för domänuppslagningar</string>
     <string name="settings_dns_toggle_description">Använd anpassad DNS för OwnTV och ExoPlayer. mpv använder systemets DNS.</string>
     <string name="settings_dns_use_custom">Använd anpassad DNS</string>

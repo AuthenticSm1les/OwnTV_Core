@@ -727,6 +727,7 @@
     <string name="settings_sources_deleting">削除中…</string>
     <string name="settings_sources_resync">再同期</string>
     <string name="settings_sources_delete_title">「<xliff:g id="name">%1$s</xliff:g>」を削除しますか？</string>
+    <string name="settings_sources_place">プレイリスト（全 <xliff:g id="total">%2$d</xliff:g> 件中 <xliff:g id="position">%1$d</xliff:g> 件目）。複数のプレイリストをまとめて表示する場合は、この順序で並びます。</string>
     <string name="settings_sources_delete_message">このソースと、そのすべてのチャンネル、映画、シリーズが全プロフィールから削除されます。これらのお気に入り、視聴履歴、再開位置も削除されます。ダウンロードと録画は残ります。</string>
     <string name="settings_sources_type_m3u">M3U · <xliff:g id="url">%1$s</xliff:g></string>
     <string name="settings_sources_type_xtream">Xtream · <xliff:g id="url">%1$s</xliff:g></string>
@@ -991,6 +992,10 @@
     <string name="settings_move_category_new">＋ 新しいカテゴリ…</string>
     <string name="settings_move_category_keep">「<xliff:g id="name">%1$s</xliff:g>」にも残す</string>
     <string name="settings_move_category_action">移動</string>
+    <string name="settings_linked_folders">リンクしたフォルダー</string>
+    <string name="settings_linked_folders_description">チェックを入れたフォルダーの内容はすべて「<xliff:g id="name">%1$s</xliff:g>」にも表示されます。プロバイダーが後から追加する内容も含まれます。ロックされたフォルダーはロックされたままです。</string>
+    <string name="settings_link_folder">自分のカテゴリに追加</string>
+    <string name="settings_link_folder_description">「<xliff:g id="name">%1$s</xliff:g>」は元の場所に残ります。フォルダーの内容はすべて選択したカテゴリにも表示されます。プロバイダーが後から追加する内容も含まれます。</string>
     <string name="settings_dns_description">ドメイン名の名前解決にカスタムDNSサーバーを使用します</string>
     <string name="settings_dns_toggle_description">OwnTV と ExoPlayer でカスタム DNS を使います。mpv はシステムの DNS を使います。</string>
     <string name="settings_dns_use_custom">カスタムDNSを使用</string>

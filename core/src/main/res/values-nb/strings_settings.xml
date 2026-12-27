@@ -732,6 +732,7 @@
     <string name="settings_sources_deleting">SLETTER…</string>
     <string name="settings_sources_resync">Synkroniser på nytt</string>
     <string name="settings_sources_delete_title">Slette «<xliff:g id="name">%1$s</xliff:g>»?</string>
+    <string name="settings_sources_place">Spilleliste <xliff:g id="position">%1$d</xliff:g> av <xliff:g id="total">%2$d</xliff:g>. Når flere spillelister vises sammen, følger de denne rekkefølgen.</string>
     <string name="settings_sources_delete_message">Dette fjerner kilden og alle kanalene, filmene og seriene fra hver profil. Favorittene, seerhistorikken og de lagrede posisjonene deres forsvinner også. Nedlastinger og opptak blir værende.</string>
     <string name="settings_sources_type_m3u">M3U · <xliff:g id="url">%1$s</xliff:g></string>
     <string name="settings_sources_type_xtream">Xtream · <xliff:g id="url">%1$s</xliff:g></string>
@@ -1009,6 +1010,10 @@
     <string name="settings_move_category_new">＋ Ny kategori…</string>
     <string name="settings_move_category_keep">Behold også i «<xliff:g id="name">%1$s</xliff:g>»</string>
     <string name="settings_move_category_action">Flytt</string>
+    <string name="settings_linked_folders">Tilknyttede mapper</string>
+    <string name="settings_linked_folders_description">Alt i de avmerkede mappene vises også i «<xliff:g id="name">%1$s</xliff:g>», også det leverandøren legger til senere. Låste mapper forblir låst.</string>
+    <string name="settings_link_folder">Legg til i egen kategori</string>
+    <string name="settings_link_folder_description">«<xliff:g id="name">%1$s</xliff:g>» blir på samme sted. Alt i mappen vises også i kategorien du velger, også det leverandøren legger til senere.</string>
     <string name="settings_dns_description">Bruk en egendefinert DNS-server for domeneoppslag</string>
     <string name="settings_dns_toggle_description">Bruk egendefinert DNS for OwnTV og ExoPlayer. mpv bruker systemets DNS.</string>
     <string name="settings_dns_use_custom">Bruk egendefinert DNS</string>

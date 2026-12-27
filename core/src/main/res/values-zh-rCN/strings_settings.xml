@@ -727,6 +727,7 @@
     <string name="settings_sources_deleting">正在删除…</string>
     <string name="settings_sources_resync">重新同步</string>
     <string name="settings_sources_delete_title">删除“<xliff:g id="name">%1$s</xliff:g>”？</string>
+    <string name="settings_sources_place">第 <xliff:g id="position">%1$d</xliff:g> 个播放列表，共 <xliff:g id="total">%2$d</xliff:g> 个。同时显示多个播放列表时，会按此顺序排列。</string>
     <string name="settings_sources_delete_message">这将从所有用户档案中移除此源及其所有频道、电影和剧集。它们的收藏、观看记录和续播位置也会一并删除。下载和录制内容会保留。</string>
     <string name="settings_sources_type_m3u">M3U · <xliff:g id="url">%1$s</xliff:g></string>
     <string name="settings_sources_type_xtream">Xtream · <xliff:g id="url">%1$s</xliff:g></string>
@@ -991,6 +992,10 @@
     <string name="settings_move_category_new">＋ 新建分类…</string>
     <string name="settings_move_category_keep">同时保留在“<xliff:g id="name">%1$s</xliff:g>”中</string>
     <string name="settings_move_category_action">移动</string>
+    <string name="settings_linked_folders">已关联的文件夹</string>
+    <string name="settings_linked_folders_description">勾选的文件夹中的所有内容也会显示在“<xliff:g id="name">%1$s</xliff:g>”中，包括提供商以后添加的内容。锁定的文件夹仍会保持锁定。</string>
+    <string name="settings_link_folder">添加到我的分类</string>
+    <string name="settings_link_folder_description">“<xliff:g id="name">%1$s</xliff:g>”会保留在原处。文件夹中的所有内容也会显示在你选择的分类中，包括提供商以后添加的内容。</string>
     <string name="settings_dns_description">使用自定义 DNS 服务器进行域名查询</string>
     <string name="settings_dns_toggle_description">OwnTV 和 ExoPlayer 使用自定义 DNS。mpv 使用系统 DNS。</string>
     <string name="settings_dns_use_custom">使用自定义 DNS</string>

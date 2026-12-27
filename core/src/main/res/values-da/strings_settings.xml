@@ -732,6 +732,7 @@
     <string name="settings_sources_deleting">SLETTER…</string>
     <string name="settings_sources_resync">Synkroniser igen</string>
     <string name="settings_sources_delete_title">Slet “<xliff:g id="name">%1$s</xliff:g>”?</string>
+    <string name="settings_sources_place">Afspilningsliste <xliff:g id="position">%1$d</xliff:g> af <xliff:g id="total">%2$d</xliff:g>. Når flere afspilningslister vises sammen, følger de denne rækkefølge.</string>
     <string name="settings_sources_delete_message">Dette fjerner kilden og alle dens kanaler, film og serier fra samtlige profiler. Deres favoritter, afspilningshistorik og gemte positioner forsvinder også. Downloads og optagelser bliver.</string>
     <string name="settings_sources_type_m3u">M3U · <xliff:g id="url">%1$s</xliff:g></string>
     <string name="settings_sources_type_xtream">Xtream · <xliff:g id="url">%1$s</xliff:g></string>
@@ -1009,6 +1010,10 @@
     <string name="settings_move_category_new">＋ Ny kategori…</string>
     <string name="settings_move_category_keep">Behold også i “<xliff:g id="name">%1$s</xliff:g>”</string>
     <string name="settings_move_category_action">Flyt</string>
+    <string name="settings_linked_folders">Tilknyttede mapper</string>
+    <string name="settings_linked_folders_description">Alt i de afkrydsede mapper vises også i “<xliff:g id="name">%1$s</xliff:g>”, også det, din udbyder tilføjer senere. Låste mapper forbliver låst.</string>
+    <string name="settings_link_folder">Føj til egen kategori</string>
+    <string name="settings_link_folder_description">“<xliff:g id="name">%1$s</xliff:g>” bliver på sin plads. Alt i mappen vises også i den kategori, du vælger, også det, din udbyder tilføjer senere.</string>
     <string name="settings_dns_description">Brug en brugerdefineret DNS-server til domæneopslag</string>
     <string name="settings_dns_toggle_description">Brug brugerdefineret DNS til OwnTV og ExoPlayer. mpv bruger systemets DNS.</string>
     <string name="settings_dns_use_custom">Brug brugerdefineret DNS</string>
