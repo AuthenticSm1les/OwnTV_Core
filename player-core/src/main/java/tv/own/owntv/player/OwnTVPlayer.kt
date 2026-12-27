@@ -66,7 +66,8 @@ import java.util.concurrent.atomic.AtomicInteger
  * A selectable audio/subtitle track. [mpvId] is the mpv track id used for `aid`/`sid` (when ExoPlayer
  * owns playback its tracks reuse this field as an opaque ordinal). [image] flags an image-based subtitle
  * (PGS/VOBSUB/DVB) — selecting one on a VOD hands playback to ExoPlayer to render it. [typeIndex] is the
- * track's 0-based position among tracks of its own type, used to line a picked sub up with ExoPlayer's. */
+ * track's 0-based position among tracks of its own type, used to line a picked sub up with ExoPlayer's; -1
+ * for a [teletext] subtitle, which ExoPlayer does not list. [hearingImpaired] is filled for those only. */
 enum class TrackLabelKind { AUDIO, SUBTITLE }
 
 enum class ExternalSubtitleSource { LOCAL, OPENSUBTITLES }
@@ -82,7 +83,11 @@ data class TrackOption(
     val lang: String? = null,
     val typeIndex: Int = -1,
     val labelKind: TrackLabelKind = TrackLabelKind.AUDIO,
-)
+    val hearingImpaired: Boolean = false,
+) {
+    /** A teletext subtitle of a DVB channel. mpv delivers it as text, one track for each language. */
+    val teletext: Boolean get() = codec.equals("dvb_teletext", ignoreCase = true)
+}
 
 /** Image-based subtitle codecs. They carry no text, so the app-drawn (direct render) overlay can't show
  *  them on mpv's direct path. On VOD we hand playback to ExoPlayer, which renders them on its own layer. */
@@ -5787,19 +5792,24 @@ class OwnTVPlayer(
             // Image-based subtitle (PGS/VOBSUB/DVB): mpv's direct path can't draw it — on VOD, selecting
             // it hands playback to ExoPlayer. typeIndex lines the pick up with ExoPlayer's track order.
             val image = type == "sub" && codec?.lowercase() in BITMAP_SUB_CODECS
-            out.add(
-                TrackOption(
-                    label = title.orEmpty(),
-                    mpvId = id,
-                    selected = selected,
-                    image = image,
-                    codec = codec,
-                    lang = lang,
-                    typeIndex = typeIndex,
-                    labelKind = if (type == "sub") TrackLabelKind.SUBTITLE else TrackLabelKind.AUDIO,
-                ),
+            val track = TrackOption(
+                label = title.orEmpty(),
+                mpvId = id,
+                selected = selected,
+                image = image,
+                codec = codec,
+                lang = lang,
+                typeIndex = typeIndex,
+                labelKind = if (type == "sub") TrackLabelKind.SUBTITLE else TrackLabelKind.AUDIO,
             )
-            typeIndex++
+            if (track.teletext) {
+                // Not counted: ExoPlayer has no such track, and the ones after it must keep its order.
+                val impaired = m.getPropertyBoolean("track-list/$i/hearing-impaired") ?: false
+                out.add(track.copy(typeIndex = -1, hearingImpaired = impaired))
+            } else {
+                out.add(track)
+                typeIndex++
+            }
         }
         return out
     }
@@ -6405,7 +6415,7 @@ class OwnTVPlayer(
         // Embedded sub carried across an Exo→mpv engine toggle: re-select it by ordinal.
         item.pendingSelectSubOrdinal?.let { ord ->
             item.pendingSelectSubOrdinal = null
-            _subTrackList.value.getOrNull(ord)?.let { t ->
+            _subTrackList.value.firstOrNull { it.typeIndex == ord }?.let { t ->
                 mpvAsync {
                     setPropertyInt("sid", t.mpvId)
                     setPropertyString("sub-visibility", "yes")
