@@ -999,6 +999,8 @@
         <item quantity="one">Every <xliff:g id="count">%1$d</xliff:g> day</item>
         <item quantity="other">Every <xliff:g id="count">%1$d</xliff:g> days</item>
     </plurals>
+    <!-- Translators: Play the match on the channel previously chosen for this competition. 'channel' is its name. -->
+    <string name="sports_watch_on">Watch on <xliff:g id="channel">%1$s</xliff:g></string>
     <!-- Translators: Button on a match page: search the user's channels and guide for this match. -->
     <string name="sports_find_channels">Find channels</string>
     <!-- Translators: Under that button, before the search has run. -->

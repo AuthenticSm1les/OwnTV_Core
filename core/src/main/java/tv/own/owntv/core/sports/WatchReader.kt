@@ -97,6 +97,13 @@ class WatchReader(private val data: WatchData) {
             }
         }
 
+    /** Resolve just the competition pick among visible channels, independently of the guide and match cache. */
+    suspend fun remembered(match: Match, rememberedFor: (Match) -> RememberedChannel?): ChannelEntity? {
+        val pick = rememberedFor(match) ?: return null
+        val candidates = data.channelsNamingAll(ftsWords(pick.name))
+        return WatchMatcher.rememberedOptions(candidates, pick).firstOrNull()?.channel
+    }
+
     private suspend fun ranked(raw: Raw, remembered: RememberedChannel?): List<WatchOption> {
         val rememberedCandidates = remembered?.let { data.channelsNamingAll(ftsWords(it.name)) }.orEmpty()
         return WatchMatcher.rank(raw.guide, raw.event, raw.likely, rememberedCandidates, remembered)
