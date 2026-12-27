@@ -98,6 +98,12 @@
     <string name="home_row_on_now">현재 방송 중</string>
     <string name="home_row_hero_description">맨 위에 표시되는 큰 미리보기 행</string>
     <string name="home_row_continue_movies_description">재생 위치가 저장된 영화</string>
+    <string name="home_row_popular">인기 작품</string>
+    <string name="home_row_popular_description">내 플레이리스트에서 TMDB 집계 기준으로 가장 많이 시청한 작품</string>
+    <string name="home_row_top_rated">평점 높은 작품</string>
+    <string name="home_row_top_rated_description">내 플레이리스트에서 TMDB 평점이 가장 높은 영화와 시리즈</string>
+    <string name="home_row_new">극장 및 TV 신작</string>
+    <string name="home_row_new_description">내 플레이리스트에 있는 현재 상영 중인 영화와 새 에피소드가 나온 시리즈</string>
     <string name="home_row_continue_series_description">이어서 보거나 다음 에피소드를 재생할 수 있는 항목</string>
     <string name="home_row_recent_description">최근 시청한 실시간 채널</string>
     <string name="home_row_favorite_description">즐겨찾기에 추가한 실시간 채널</string>
@@ -515,6 +521,7 @@
     <string name="sports_auto_rebuild_app_start">앱을 시작할 때마다</string>
     <string name="sports_calendar_refresh">캘린더 새로고침</string>
     <string name="sports_calendar_refresh_description">저장된 달을 다시 가져오는 주기</string>
+    <string name="sports_watch_on"><xliff:g id="channel">%1$s</xliff:g>에서 시청</string>
     <plurals name="sports_calendar_refresh_days">
         <item quantity="other"><xliff:g id="count">%1$d</xliff:g>일마다</item>
     </plurals>

@@ -104,6 +104,12 @@
     <string name="home_row_on_now">Sänds nu</string>
     <string name="home_row_hero_description">Den stora förhandsvisningsraden längst upp</string>
     <string name="home_row_continue_movies_description">Filmer med en sparad uppspelningsposition</string>
+    <string name="home_row_popular">Populära</string>
+    <string name="home_row_popular_description">De titlar i dina spellistor som flest tittar på enligt TMDB</string>
+    <string name="home_row_top_rated">Högst betyg</string>
+    <string name="home_row_top_rated_description">Filmerna och serierna i dina spellistor med högst betyg på TMDB</string>
+    <string name="home_row_new">Nytt på bio och tv</string>
+    <string name="home_row_new_description">Bioaktuella filmer och serier med nya avsnitt från dina spellistor</string>
     <string name="home_row_continue_series_description">Avsnitt att återuppta eller spela härnäst</string>
     <string name="home_row_recent_description">Livekanaler du nyligen tittat på</string>
     <string name="home_row_favorite_description">Dina favoritkanaler på live-tv</string>
@@ -538,6 +544,7 @@
     <string name="sports_auto_rebuild_app_start">Vid varje appstart</string>
     <string name="sports_calendar_refresh">Kalenderuppdatering</string>
     <string name="sports_calendar_refresh_description">Hur ofta sparade månader hämtas på nytt</string>
+    <string name="sports_watch_on">Titta på <xliff:g id="channel">%1$s</xliff:g></string>
     <plurals name="sports_calendar_refresh_days">
         <item quantity="one">Var <xliff:g id="count">%1$d</xliff:g>:e dag</item>
         <item quantity="other">Var <xliff:g id="count">%1$d</xliff:g>:e dag</item>
