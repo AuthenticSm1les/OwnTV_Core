@@ -7,6 +7,7 @@ import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
@@ -1151,6 +1152,7 @@ class LivePreviewEngine(
      * retry is a channel error, a failed reconnect is a lost connection).
      */
     private fun reprepare(p: ExoPlayer, url: String) {
+        tune.edgeMovedAtMs = 0L
         p.setMediaSource(mediaSourceFor(url))
         p.prepare()
         p.playWhenReady = tune.pausedAtMs == 0L // a reconnect does not end the user's pause
@@ -1355,7 +1357,7 @@ class LivePreviewEngine(
                         _error.value = null; _errorInfo.value = null
                     }
                 _state.value = State.PLAYING; _buffering.value = false
-                tune.hasPlayed = true; deadlineArmed = true; slowServerSteps.set(0); mainHandler.removeCallbacks(stallWatchdog)
+                tune.hasPlayed = true; noteLiveDelay(); deadlineArmed = true; slowServerSteps.set(0); mainHandler.removeCallbacks(stallWatchdog)
                 updateAudioOnlyClassification()
                 if (activeIsHls && !tune.playlistLogged) { tune.playlistLogged = true; logHlsPlaylist("ready") }
                     // Recovery is measured, not assumed: arm the ladder reset and let it fire only if this
@@ -1430,6 +1432,12 @@ class LivePreviewEngine(
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) { _isPlaying.value = isPlaying }
+
+        override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+            if (liveWindow() == null) return
+            tune.edgeMovedAtMs = android.os.SystemClock.elapsedRealtime()
+            noteLiveDelay()
+        }
 
         override fun onRenderedFirstFrame() {
             tune.firstFrameRendered = true
@@ -2128,6 +2136,57 @@ class LivePreviewEngine(
 
     /** How far into the current stream playback is, in ms; 0 with nothing loaded. A saved copy's clock. */
     fun livePositionMs(): Long = player?.currentPosition?.coerceAtLeast(0L) ?: 0L
+
+    // --- Behind live ---------------------------------------------------------------------------
+
+    private val timelineWindow = Timeline.Window()
+
+    /** The live window of an HLS or DASH channel; null for plain MPEG-TS, which has no known live edge even
+     *  though Media3 calls its window live. */
+    private fun liveWindow(): Timeline.Window? {
+        val p = player ?: return null
+        if (activeRoute == StreamRoute.PROGRESSIVE) return null
+        val timeline = p.currentTimeline
+        if (timeline.isEmpty) return null
+        return timeline.getWindow(p.currentMediaItemIndex, timelineWindow)
+            .takeIf { it.isLive && !it.isPlaceholder && it.defaultPositionMs != C.TIME_UNSET }
+    }
+
+    /**
+     * How far the picture is behind where the channel would start now. The window only moves when the
+     * playlist is read again, so the time since then is added: without it the figure would jump up by a
+     * segment and run down again.
+     */
+    private fun liveDelayMs(): Long? {
+        val p = player ?: return null
+        if (currentUrl == null || !tune.hasPlayed || tune.gaveUp || tune.edgeMovedAtMs == 0L) return null
+        val window = liveWindow() ?: return null
+        return window.defaultPositionMs - p.currentPosition + android.os.SystemClock.elapsedRealtime() - tune.edgeMovedAtMs
+    }
+
+    private fun noteLiveDelay() {
+        val p = player ?: return
+        if (p.playbackState != Player.STATE_READY) return
+        tune.behindLive.sample(liveDelayMs() ?: return, p.playWhenReady, android.os.SystemClock.elapsedRealtime())
+    }
+
+    /** How far this HLS or DASH channel is behind live beyond its normal delay; null when it is not, or nobody can tell. */
+    fun behindLiveMs(): Long? = tune.behindLive.behindMs(liveDelayMs(), android.os.SystemClock.elapsedRealtime())
+
+    /** Play from the live edge: a jump inside the live window, or the stream opened again where there is none. */
+    fun goToLiveEdge() {
+        val p = player ?: return
+        if (currentUrl == null) return
+        if (liveDelayMs() == null || p.playbackState == Player.STATE_IDLE || p.playbackState == Player.STATE_ENDED) {
+            LiveDiagnosticsLog.event("go to live — opening the stream again")
+            retry()
+            return
+        }
+        LiveDiagnosticsLog.event("go to live — jumping in the live window")
+        tune.pausedAtMs = 0L
+        p.seekToDefaultPosition()
+        p.play()
+    }
 
     /** Stop playback and free the decoder/connection (e.g. before mpv takes over for fullscreen). Keeps the
      *  ExoPlayer instance alive for the next preview. */
@@ -4203,6 +4262,10 @@ internal data class TuneState(
     var pausedAtMs: Long = 0L,
     /** elapsedRealtime of the last play() call. Its first frame is timed by [FirstFrameGate]. */
     @field:Volatile var playStartedMs: Long = 0L,
+
+    /** When the playlist or manifest last moved the live edge on; 0 before it has. See [LivePreviewEngine.behindLiveMs]. */
+    var edgeMovedAtMs: Long = 0L,
+    val behindLive: BehindLive = BehindLive(),
 )
 
 /**

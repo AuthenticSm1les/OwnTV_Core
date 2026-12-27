@@ -2,6 +2,7 @@ package tv.own.owntv.player
 
 import android.graphics.SurfaceTexture
 import android.os.Looper
+import android.os.SystemClock
 import android.view.Surface
 import androidx.media3.common.C
 import androidx.media3.common.Format
@@ -84,6 +85,18 @@ class LiveEngineReloadTest {
                 ex.responseHeaders.add("Content-Type", "video/mp2t")
                 ex.sendResponseHeaders(200, 0) // no length, as live streams answer: the player knows no duration
                 ex.responseBody.use { it.write(media) }
+            }
+            // A channel with a minute to go back to: a new one-second segment for every second of the clock.
+            createContext("/window/") { ex ->
+                val body = if (!ex.requestURI.path.endsWith(".m3u8")) media else {
+                    val newest = SystemClock.elapsedRealtime() / 1000
+                    ("#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:1\n#EXT-X-MEDIA-SEQUENCE:${newest - 60}\n" +
+                        "#EXT-X-DISCONTINUITY-SEQUENCE:${newest - 60}\n" +
+                        (newest - 60 until newest).joinToString("") { "#EXT-X-DISCONTINUITY\n#EXTINF:1.0,\n$it.ts\n" }).toByteArray()
+                }
+                requests += ex.requestURI.path to ""
+                ex.sendResponseHeaders(200, body.size.toLong())
+                ex.responseBody.use { it.write(body) }
             }
             createContext("/silent/") { ex ->
                 requests += ex.requestURI.path to ex.requestHeaders.getFirst("User-Agent").orEmpty()
@@ -178,6 +191,45 @@ class LiveEngineReloadTest {
         val fresh = url("/live/u/p/1-new.ts")
         untilPlaying { link.complete(fresh) }
         assertEquals(fresh, engine.currentUrl)
+    }
+
+    // --- behind live ---------------------------------------------------------------------------------
+
+    @Test
+    fun aPausedHlsChannelIsBehindLiveAndJumpsBack() {
+        SystemClock.setCurrentTimeMillis(1_000_000L)
+        playing(url("/window/live.m3u8"))
+        pass(24_000)
+        assertEquals("playing at its normal delay", null, engine.behindLiveMs())
+        engine.togglePlayPause()
+        pass(15_000)
+        val behind = engine.behindLiveMs()
+        assertTrue("paused for 15 s: $behind", behind != null && behind in 11_000..18_000)
+        val before = players.size
+        engine.goToLiveEdge()
+        assertTrue(engine.playRequested)
+        pass(3_000)
+        assertEquals(null, engine.behindLiveMs())
+        assertEquals("the same player goes on", before, players.size)
+        assertEquals(LivePreviewEngine.State.PLAYING, engine.state.value)
+        assertEquals(null, engine.error.value)
+    }
+
+    @Test
+    fun aPlainTsChannelSaysNothing() {
+        playing(url("/endless/live/1.ts"))
+        engine.togglePlayPause()
+        pass(25_000)
+        assertEquals(null, engine.behindLiveMs())
+    }
+
+    private fun pass(ms: Long) {
+        var left = ms
+        while (left > 0) {
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50))
+            Thread.sleep(10)
+            left -= 50
+        }
     }
 
     // --- what a rebuilt player is told -------------------------------------------------------------

@@ -4628,6 +4628,41 @@ class OwnTVPlayer(
         if (initialized) mpvAsync { command(arrayOf("cycle", "pause")) }
     }
 
+    /**
+     * How far this live channel is behind live beyond its normal delay: what mpv has read ahead of the
+     * picture is what it could still catch up. Null when it is not behind, or nobody can tell.
+     */
+    fun behindLiveMs(): Long? {
+        if (exoActive || !isLiveContent || !hasActiveStream || _error.value != null) return null
+        return load.behindLive.behindMs(load.cachedAheadMs, android.os.SystemClock.elapsedRealtime())
+    }
+
+    /**
+     * Play from the live edge: a jump to the newest pictures mpv holds, at the delay the channel normally
+     * has. Only inside its cache, because a live server cannot be asked to seek; otherwise the channel is
+     * opened again, as after a long pause.
+     */
+    fun goToLiveEdge() {
+        if (exoActive || !isLiveContent) return
+        val url = currentUrl ?: return
+        val asked = load
+        scope.launch {
+            val state = readProperty("demuxer-cache-state")
+            if (load !== asked || currentUrl != url) return@launch // another channel, or loaded again meanwhile
+            val target = BehindLive.mpvJumpTarget(state, _position.value, asked.behindLive.normalDelayMs)
+            if (target == null) {
+                LiveDiagnosticsLog.event("mpv go to live — opening the stream again")
+                reloadLive(url, resetRetries = false)
+                return@launch
+            }
+            LiveDiagnosticsLog.event("mpv go to live — jumping ${target - _position.value}ms ahead in the cache")
+            mpvAsync {
+                command(MpvLoadCommand.seekToKeyframe(target))
+                setPropertyBoolean("pause", false)
+            }
+        }
+    }
+
     fun seekBy(deltaMs: Long) {
         if (exoActive) { exoEngine?.seekBy(deltaMs); return }
         if (initialized) mpvAsync { command(arrayOf("seek", (deltaMs / 1000).toString(), "relative")) }
@@ -6060,7 +6095,13 @@ class OwnTVPlayer(
             "duration" -> if (_currentMeta.value.programmeLengthMs == null) _duration.value = value * 1000
             // Seconds of demuxed data ahead of the playhead → an absolute media time, so the HUD's ghost
             // means the same thing on both engines.
-            "demuxer-cache-duration" -> _bufferedMs.value = _position.value + value * 1000
+            "demuxer-cache-duration" -> {
+                _bufferedMs.value = _position.value + value * 1000
+                if (isLiveContent && load.fileLoaded && !load.expectingPlayback) {
+                    load.cachedAheadMs = value * 1000
+                    load.behindLive.sample(value * 1000, _isPlaying.value, android.os.SystemClock.elapsedRealtime())
+                }
+            }
             "width" -> {
                 load.currentWidthPx = value.toInt()
                 updateAspect()
@@ -7101,6 +7142,10 @@ internal data class LoadState(
     @field:Volatile var filmCacheRefined: Boolean = false,
     /** "Prefer SDR": the SDR video tracks of an HLS stream that also has HDR ones; null = no restriction. */
     @field:Volatile var sdrTrackIds: Set<Int>? = null,
+
+    /** How much of a live stream mpv has read ahead of the picture, in ms; null before the first figure. */
+    var cachedAheadMs: Long? = null,
+    val behindLive: BehindLive = BehindLive(),
 )
 
 internal data class ItemState(
