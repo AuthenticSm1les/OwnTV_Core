@@ -289,6 +289,7 @@ class RecordingEngineRunTest {
         return RecordingManager(
             context, dao, fake<SourceDao> { _, _ -> null }, settings, OpenStreamRegistry(), engine,
             RecordingScheduler(context, dao), fake<ChannelDao> { _, _ -> null }, fake { _, _ -> null },
+            liveSettings = { tv.own.owntv.core.customize.SectionCustomizations() },
         )
     }
     private val deleted = CopyOnWriteArrayList<Long>()

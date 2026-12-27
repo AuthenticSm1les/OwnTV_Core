@@ -51,6 +51,7 @@ class BackupRoundTripTest {
     private lateinit var feeds: EpgSourceStore
     private lateinit var userData: UserDataResolver
     private lateinit var backup: BackupManager
+    private lateinit var customize: CustomizationStore
     private lateinit var folder: File
 
     @Before
@@ -63,8 +64,9 @@ class BackupRoundTripTest {
             context, db.channelDao(), db.movieDao(), db.seriesDao(), db.profileDao(), db.favoriteDao(), db.historyDao(),
             db.progressDao(), db.contentOrderDao(), db.customCategoryDao(), db.seriesSortOrderDao(), db.tombstoneDao(), db,
         )
+        customize = CustomizationStore(context, CategoryLockView(settings, CategoryUnlockSession(), db.categoryDao(), db.profileDao()))
         backup = BackupManager(
-            db.profileDao(), db.sourceDao(), settings, CustomizationStore(context, CategoryLockView(settings, CategoryUnlockSession(), db.categoryDao())),
+            db.profileDao(), db.sourceDao(), settings, customize,
             userData,
             feeds, ForceMpvStore(context, db.playbackQuirkDao()), VodEngineStore(context, db.playbackQuirkDao()), db,
             MetadataOverrideStore(context), db.metadataDao(), OpenSubtitlesAuthStore(context),
@@ -181,6 +183,28 @@ class BackupRoundTripTest {
         assertEquals("http://list.example/get.php?username=carla&password=hunter2&type=m3u_plus", sources()[0].url)
         assertEquals("s3cr3t", sources()[1].password)
         assertEquals("https://bobby:s3cr3t@meta.example/tmdb", settings.metadataServerUrl.first())
+    }
+
+    @Test
+    fun `the playlist order and the folders a category follows come back, on new playlist numbers`() = runBlocking {
+        seed(*(1L..3L).map { source(it, "P$it", SourceType.M3U, "http://h/$it") }.toTypedArray())
+        db.sourceDao().move(3, up = true, among = listOf(1, 2, 3))
+        customize.importAll(emptyMap())
+        val mine = customize.createCustomCategory(1, MediaType.LIVE, "Mine").id
+        listOf("1:news", "3:sport").forEach { customize.setFolderLinked(1, MediaType.LIVE, mine, it, true) }
+        val file = File(backup.export(folder).getOrThrow())
+
+        forgetEverything()
+        customize.importAll(emptyMap())
+        seed(source(1, "Already here", SourceType.M3U, "http://other/1"))
+        backup.import(file).getOrThrow()
+
+        val named = sources().associate { it.name to it.id }
+        assertEquals(listOf("P1", "P3", "P2"), db.sourceDao().observeForProfile(1).first().map { it.name }.filter { it in named && it != "Already here" })
+        val back = customize.observe(1, MediaType.LIVE).first().customCategories.single()
+        assertEquals("Mine", back.name)
+        assertEquals(setOf("${named["P1"]}:news", "${named["P3"]}:sport"), back.folders)
+        assertTrue("the numbers did change", named["P1"] != 1L)
     }
 
     @Test

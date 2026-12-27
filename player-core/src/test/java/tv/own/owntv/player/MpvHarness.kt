@@ -228,9 +228,9 @@ internal class MpvHarness(attachInitially: Boolean = true) {
     }
 
     /** mpv opened the file and is showing its first picture at [positionSecs]. */
-    fun opened(positionSecs: Long = 1, durationSecs: Long = 0) {
-        // One video and one audio track, as a normal channel lists them.
-        core.props["track-list/count"] = 2
+    fun opened(positionSecs: Long = 1, durationSecs: Long = 0, subtitles: Int = 0) {
+        // One video and one audio track, as a normal channel lists them; subtitles are the test's own.
+        core.props["track-list/count"] = 2 + subtitles
         core.props["track-list/0/type"] = "video"; core.props["track-list/0/id"] = 1
         core.props["track-list/1/type"] = "audio"; core.props["track-list/1/id"] = 1
         core.props["track-list/1/codec"] = "aac"; core.props["track-list/1/selected"] = true

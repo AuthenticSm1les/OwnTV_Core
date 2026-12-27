@@ -272,6 +272,46 @@ class MpvPlaybackStateTest {
         assertEquals("no", h.core.props["sid"])
     }
 
+    @Test
+    fun aTeletextSubtitleIsATextTrackAndKeepsExoPlayersOrderForTheOthers() {
+        h.playLive(A)
+        subtitles("dvb_teletext" to "deu", "dvb_teletext" to "deu", "dvb_subtitle" to "deu", "subrip" to "eng")
+        h.core.props["track-list/3/hearing-impaired"] = true
+        h.opened(subtitles = 4)
+        val tracks = h.player.textTracks()
+        assertEquals(listOf(true, true, false, false), tracks.map { it.teletext })
+        assertEquals(listOf(false, true, false, false), tracks.map { it.hearingImpaired })
+        assertEquals("only the DVB pictures cannot be drawn by mpv", listOf(false, false, true, false), tracks.map { it.image })
+        assertEquals("ExoPlayer lists only the last two", listOf(-1, -1, 0, 1), tracks.map { it.typeIndex })
+        assertFalse("nothing is switched on by itself", tracks.any { it.selected })
+    }
+
+    @Test
+    fun aTeletextSubtitleIsSwitchedOnOnLiveWithoutTouchingTheDecoder() {
+        h.playLive(A)
+        subtitles("dvb_teletext" to "deu")
+        h.opened(subtitles = 1)
+        val hwdec = h.core.props["hwdec"]
+        h.player.selectSubtitle(1)
+        h.settle()
+        assertEquals(1, h.core.props["sid"])
+        assertTrue(h.player.textTracks().single().selected)
+        assertEquals(hwdec, h.core.props["hwdec"])
+        assertEquals(listOf(A), h.core.loads)
+        h.player.disableSubtitles()
+        h.settle()
+        assertEquals("no", h.core.props["sid"])
+    }
+
+    /** Subtitle tracks (codec to language) after the picture and the sound [MpvHarness.opened] lists. */
+    private fun subtitles(vararg tracks: Pair<String, String>) {
+        tracks.forEachIndexed { n, (codec, lang) ->
+            val i = n + 2
+            h.core.props["track-list/$i/type"] = "sub"; h.core.props["track-list/$i/id"] = n + 1
+            h.core.props["track-list/$i/codec"] = codec; h.core.props["track-list/$i/lang"] = lang
+        }
+    }
+
     private fun captionTrackAppears() {
         h.core.props["track-list/2/type"] = "sub"; h.core.props["track-list/2/id"] = 1
         h.core.props["track-list/2/codec"] = "eia_608"; h.core.props["track-list/2/selected"] = true

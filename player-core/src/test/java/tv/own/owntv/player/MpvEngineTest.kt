@@ -776,6 +776,49 @@ class MpvEngineTest {
         assertFalse(h.player.playRequested)
     }
 
+    // --- behind live --------------------------------------------------------------------------------
+
+    /** A live channel that opened with [normalSecs] of cache, has settled, and then fell to [behindSecs]. */
+    private fun fallenBehind(normalSecs: Long, behindSecs: Long) {
+        h.playLive(A)
+        h.opened(positionSecs = 1)
+        h.core.property("demuxer-cache-duration", normalSecs)
+        for (at in 2L..11L) { h.advance(2_100); h.core.property("time-pos", at) }
+        h.core.property("demuxer-cache-duration", normalSecs - 1)
+        h.settle()
+        assertNull(h.player.behindLiveMs())
+        h.core.property("demuxer-cache-duration", behindSecs)
+        h.settle()
+    }
+
+    @Test
+    fun behindLiveCountsFromTheDelayTheChannelOpenedWith() {
+        fallenBehind(normalSecs = 20, behindSecs = 45)
+        assertEquals(25_000L, h.player.behindLiveMs())
+        h.playFilm(F1)
+        h.opened()
+        assertNull("a film is never behind live", h.player.behindLiveMs())
+    }
+
+    @Test
+    fun goToLiveJumpsInsideTheCache() {
+        fallenBehind(normalSecs = 20, behindSecs = 45)
+        h.core.props["demuxer-cache-state"] = """{"seekable-ranges":[{"start":0.0,"end":56.0}]}"""
+        h.player.goToLiveEdge()
+        h.settle()
+        assertTrue("${h.core.commands}", listOf("seek", "36.000", "absolute+keyframes") in h.core.commands)
+        assertEquals("not opened again", 1, h.core.loads.size)
+    }
+
+    @Test
+    fun goToLiveOpensTheChannelAgainWhenTheCacheCannotBeSearched() {
+        fallenBehind(normalSecs = 20, behindSecs = 45)
+        h.player.goToLiveEdge()
+        h.settle()
+        assertEquals(listOf(A, A), h.core.loads)
+        assertFalse(h.core.commands.any { it.first() == "seek" })
+    }
+
     private companion object {
         /** Past the EOF grace and the live reconnect delay, short of the frozen-picture watchdog. */
         const val QUIET_MS = 6_000L

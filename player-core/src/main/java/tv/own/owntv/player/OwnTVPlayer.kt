@@ -66,7 +66,8 @@ import java.util.concurrent.atomic.AtomicInteger
  * A selectable audio/subtitle track. [mpvId] is the mpv track id used for `aid`/`sid` (when ExoPlayer
  * owns playback its tracks reuse this field as an opaque ordinal). [image] flags an image-based subtitle
  * (PGS/VOBSUB/DVB) — selecting one on a VOD hands playback to ExoPlayer to render it. [typeIndex] is the
- * track's 0-based position among tracks of its own type, used to line a picked sub up with ExoPlayer's. */
+ * track's 0-based position among tracks of its own type, used to line a picked sub up with ExoPlayer's; -1
+ * for a [teletext] subtitle, which ExoPlayer does not list. [hearingImpaired] is filled for those only. */
 enum class TrackLabelKind { AUDIO, SUBTITLE }
 
 enum class ExternalSubtitleSource { LOCAL, OPENSUBTITLES }
@@ -82,7 +83,11 @@ data class TrackOption(
     val lang: String? = null,
     val typeIndex: Int = -1,
     val labelKind: TrackLabelKind = TrackLabelKind.AUDIO,
-)
+    val hearingImpaired: Boolean = false,
+) {
+    /** A teletext subtitle of a DVB channel. mpv delivers it as text, one track for each language. */
+    val teletext: Boolean get() = codec.equals("dvb_teletext", ignoreCase = true)
+}
 
 /** Image-based subtitle codecs. They carry no text, so the app-drawn (direct render) overlay can't show
  *  them on mpv's direct path. On VOD we hand playback to ExoPlayer, which renders them on its own layer. */
@@ -4623,6 +4628,43 @@ class OwnTVPlayer(
         if (initialized) mpvAsync { command(arrayOf("cycle", "pause")) }
     }
 
+    /**
+     * How far this live channel is behind live beyond its normal delay: what mpv has read ahead of the
+     * picture is what it could still catch up. Null when it is not behind, or nobody can tell.
+     */
+    fun behindLiveMs(): Long? {
+        if (exoActive || !isLiveContent || !hasActiveStream || _error.value != null) return null
+        return load.behindLive.behindMs(load.cachedAheadMs, android.os.SystemClock.elapsedRealtime())
+    }
+
+    /**
+     * Play from the live edge: a jump to the newest pictures mpv holds, at the delay the channel normally
+     * has. Only inside its cache, because a live server cannot be asked to seek; when the newest pictures
+     * are not in it, the channel is opened again, as after a long pause.
+     */
+    fun goToLiveEdge() {
+        if (exoActive || !isLiveContent) return
+        val url = currentUrl ?: return
+        val asked = load
+        scope.launch {
+            val state = readProperty("demuxer-cache-state")
+            if (load !== asked || currentUrl != url) return@launch // another channel, or loaded again meanwhile
+            val notCached = asked.behindLive.unread(asked.cachedAheadMs, android.os.SystemClock.elapsedRealtime())
+            val target = if (notCached > BehindLive.HIDE_MS) null
+            else BehindLive.mpvJumpTarget(state, _position.value, asked.behindLive.normalDelayMs)
+            if (target == null) {
+                LiveDiagnosticsLog.event("mpv go to live — opening the stream again")
+                reloadLive(url, resetRetries = false)
+                return@launch
+            }
+            LiveDiagnosticsLog.event("mpv go to live — jumping ${target - _position.value}ms ahead in the cache")
+            mpvAsync {
+                command(MpvLoadCommand.seekToKeyframe(target))
+                setPropertyBoolean("pause", false)
+            }
+        }
+    }
+
     fun seekBy(deltaMs: Long) {
         if (exoActive) { exoEngine?.seekBy(deltaMs); return }
         if (initialized) mpvAsync { command(arrayOf("seek", (deltaMs / 1000).toString(), "relative")) }
@@ -5787,19 +5829,24 @@ class OwnTVPlayer(
             // Image-based subtitle (PGS/VOBSUB/DVB): mpv's direct path can't draw it — on VOD, selecting
             // it hands playback to ExoPlayer. typeIndex lines the pick up with ExoPlayer's track order.
             val image = type == "sub" && codec?.lowercase() in BITMAP_SUB_CODECS
-            out.add(
-                TrackOption(
-                    label = title.orEmpty(),
-                    mpvId = id,
-                    selected = selected,
-                    image = image,
-                    codec = codec,
-                    lang = lang,
-                    typeIndex = typeIndex,
-                    labelKind = if (type == "sub") TrackLabelKind.SUBTITLE else TrackLabelKind.AUDIO,
-                ),
+            val track = TrackOption(
+                label = title.orEmpty(),
+                mpvId = id,
+                selected = selected,
+                image = image,
+                codec = codec,
+                lang = lang,
+                typeIndex = typeIndex,
+                labelKind = if (type == "sub") TrackLabelKind.SUBTITLE else TrackLabelKind.AUDIO,
             )
-            typeIndex++
+            if (track.teletext) {
+                // Not counted: ExoPlayer has no such track, and the ones after it must keep its order.
+                val impaired = m.getPropertyBoolean("track-list/$i/hearing-impaired") ?: false
+                out.add(track.copy(typeIndex = -1, hearingImpaired = impaired))
+            } else {
+                out.add(track)
+                typeIndex++
+            }
         }
         return out
     }
@@ -6050,7 +6097,13 @@ class OwnTVPlayer(
             "duration" -> if (_currentMeta.value.programmeLengthMs == null) _duration.value = value * 1000
             // Seconds of demuxed data ahead of the playhead → an absolute media time, so the HUD's ghost
             // means the same thing on both engines.
-            "demuxer-cache-duration" -> _bufferedMs.value = _position.value + value * 1000
+            "demuxer-cache-duration" -> {
+                _bufferedMs.value = _position.value + value * 1000
+                if (isLiveContent && load.fileLoaded && !load.expectingPlayback) {
+                    load.cachedAheadMs = value * 1000
+                    load.behindLive.sample(value * 1000, _isPlaying.value, android.os.SystemClock.elapsedRealtime())
+                }
+            }
             "width" -> {
                 load.currentWidthPx = value.toInt()
                 updateAspect()
@@ -6167,7 +6220,9 @@ class OwnTVPlayer(
         when (property) {
             "pause" -> {
                 _isPlaying.value = !value && !load.pendingStartPaused
-                load.pausedAtMs = if (value) android.os.SystemClock.elapsedRealtime() else 0L
+                val now = android.os.SystemClock.elapsedRealtime()
+                load.pausedAtMs = if (value) now else 0L
+                if (value) load.behindLive.paused(load.cachedAheadMs, now) else load.behindLive.resumed(load.cachedAheadMs, now)
                 // Paused before its first position: none will come, and the channel must not count as one
                 // that never opened.
                 if (value && isLiveContent && load.fileLoaded) _playbackStarted.value = true
@@ -6405,7 +6460,7 @@ class OwnTVPlayer(
         // Embedded sub carried across an Exo→mpv engine toggle: re-select it by ordinal.
         item.pendingSelectSubOrdinal?.let { ord ->
             item.pendingSelectSubOrdinal = null
-            _subTrackList.value.getOrNull(ord)?.let { t ->
+            _subTrackList.value.firstOrNull { it.typeIndex == ord }?.let { t ->
                 mpvAsync {
                     setPropertyInt("sid", t.mpvId)
                     setPropertyString("sub-visibility", "yes")
@@ -7091,6 +7146,10 @@ internal data class LoadState(
     @field:Volatile var filmCacheRefined: Boolean = false,
     /** "Prefer SDR": the SDR video tracks of an HLS stream that also has HDR ones; null = no restriction. */
     @field:Volatile var sdrTrackIds: Set<Int>? = null,
+
+    /** How much of a live stream mpv has read ahead of the picture, in ms; null before the first figure. */
+    var cachedAheadMs: Long? = null,
+    val behindLive: BehindLive = BehindLive(),
 )
 
 internal data class ItemState(

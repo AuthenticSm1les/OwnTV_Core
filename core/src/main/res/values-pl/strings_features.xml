@@ -116,6 +116,12 @@
     <string name="home_row_on_now">Teraz</string>
     <string name="home_row_hero_description">Duży wiersz podglądu u góry</string>
     <string name="home_row_continue_movies_description">Filmy z zapisaną pozycją</string>
+    <string name="home_row_popular">Popularne</string>
+    <string name="home_row_popular_description">Najchętniej oglądane według TMDB tytuły z Twoich list odtwarzania</string>
+    <string name="home_row_top_rated">Najwyżej oceniane</string>
+    <string name="home_row_top_rated_description">Filmy i seriale z Twoich list odtwarzania z najwyższymi ocenami w TMDB</string>
+    <string name="home_row_new">Nowości w kinach i TV</string>
+    <string name="home_row_new_description">Filmy grane teraz w kinach i seriale z nowymi odcinkami z Twoich list odtwarzania</string>
     <string name="home_row_continue_series_description">Odcinki do wznowienia lub odtworzenia jako następne</string>
     <string name="home_row_recent_description">Ostatnio oglądane kanały na żywo</string>
     <string name="home_row_favorite_description">Twoje ulubione kanały na żywo</string>
@@ -584,6 +590,7 @@
     <string name="sports_auto_rebuild_app_start">Przy każdym uruchomieniu aplikacji</string>
     <string name="sports_calendar_refresh">Odświeżanie kalendarza</string>
     <string name="sports_calendar_refresh_description">Jak często zapisane miesiące są pobierane ponownie</string>
+    <string name="sports_watch_on">Oglądaj na <xliff:g id="channel">%1$s</xliff:g></string>
     <plurals name="sports_calendar_refresh_days">
         <item quantity="one">Co <xliff:g id="count">%1$d</xliff:g> dzień</item>
         <item quantity="few">Co <xliff:g id="count">%1$d</xliff:g> dni</item>

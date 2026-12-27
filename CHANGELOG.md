@@ -16,6 +16,13 @@
 
 - **A sideways swipe in movies, episodes and catch-up can be switched off** `7eee1cf9`
 - **Saved audio and subtitle choices can be counted and reset** `f91ce3d9`
+- **Sports: a match offers the channel you used last time first** `719f4d47`
+- **Recordings keep their programme's description, year, category, rating and episode** `71253840`
+- **Film and series details come straight from TMDB, no longer through OwnTV's server** `96a90155`
+- **Home can show TMDB's popular, top rated and new titles from your own playlists** `0d2596f1`
+- **Teletext subtitles are listed by language when mpv plays the channel** `51142653`
+- **A live channel knows how far it is behind live and can jump back** `07daad19`
+- **Playlists can be put in your own order, and a category of your own can follow whole folders** `31f86fe9`
 
 ### 🐛 Fixes
 
@@ -58,6 +65,8 @@
 - **A radio channel opened from the muted preview plays at once** `64b7554c`
 - **Sound only stays on when a channel moves to the other engine by itself** `f671e42d`
 - **mpv, films and engine switches: surface, speed, pause and place stay right; playlist links, RTSP and Dolby Vision 7 play** `fba2f47d`
+- **A rewind after a break in the stream shows how far behind live it really is** `09f657b5`
+- **A recording to a Windows share survives a short loss of the network** `da282dd9`
 
 **Closed:** PRs #109
 
