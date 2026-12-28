@@ -2,13 +2,16 @@ package tv.own.owntv.core.network
 
 import android.os.SystemClock
 import android.util.Log
-import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import okhttp3.Call
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.FilterInputStream
@@ -50,13 +53,10 @@ class HttpClient(private val client: OkHttpClient) {
         while (attempt <= attempts) {
             coroutineContext.ensureActive()
             val call = client.newCall(request)
-            val cancellationHook = coroutineContext[Job]?.invokeOnCompletion { cause ->
-                if (cause is CancellationException) call.cancel()
-            }
             var responseReceived = false
             Log.d(TAG, "GET start url=$safeUrl ua=${ua.take(48)} attempt=$attempt/$attempts")
             try {
-                call.execute().use { response ->
+                return@withContext call.cancelledWithCaller { call.execute().use { response ->
                     responseReceived = true
                     val headersAt = SystemClock.elapsedRealtime()
                     if (!response.isSuccessful) throw HttpStatusException(
@@ -85,11 +85,11 @@ class HttpClient(private val client: OkHttpClient) {
                     )
                     onProgress?.invoke(0, totalBytes)
                     body.byteStream().withProgress(totalBytes, onProgress, safeUrl).use { input ->
-                        return@withContext block(input).also {
+                        block(input).also {
                             Log.d(TAG, "GET body done url=$safeUrl totalMs=${SystemClock.elapsedRealtime() - startedAt}")
                         }
                     }
-                }
+                } }
             } catch (e: IOException) {
                 coroutineContext.ensureActive()
                 // Retry only when the body block never ran: no response at all, or a 5xx/429 status
@@ -104,8 +104,6 @@ class HttpClient(private val client: OkHttpClient) {
                     e,
                 )
                 if (!retrying) throw e
-            } finally {
-                cancellationHook?.dispose()
             }
             delay((RETRY_DELAY_MS * attempt).coerceAtMost(MAX_RETRY_DELAY_MS))
             attempt++
@@ -176,6 +174,27 @@ class HttpClient(private val client: OkHttpClient) {
 
         private val SHORT_XTREAM_PATH =
             Regex("(://[^/\\s]+/)[^/\\s?#]+/[^/\\s?#]+/(\\d+(?:\\.[A-Za-z0-9]+)?)(?=$|[?#:\\s\"'),;\\]>])")
+    }
+}
+
+/**
+ * Runs [block], which executes this call and reads its body on the current thread, and cancels the
+ * call the moment the coroutine is cancelled, so a blocked connect or read returns at once. The caller
+ * then sees the cancellation, not the IOException it caused.
+ */
+internal suspend fun <T> Call.cancelledWithCaller(block: suspend () -> T): T = coroutineScope {
+    var finished = false
+    val watcher = launch(start = CoroutineStart.UNDISPATCHED) {
+        suspendCancellableCoroutine<Unit> { it.invokeOnCancellation { if (!finished) cancel() } }
+    }
+    try {
+        block()
+    } catch (e: IOException) {
+        currentCoroutineContext().ensureActive()
+        throw e
+    } finally {
+        finished = true
+        watcher.cancel()
     }
 }
 
