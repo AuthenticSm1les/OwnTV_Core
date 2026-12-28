@@ -35,7 +35,11 @@ private val Context.epgStore: DataStore<Preferences> by preferencesDataStore(nam
  * top wins ([GuidePriority]). It is one list for the whole app, like the feeds themselves, and a
  * backup carries it as written.
  */
-class EpgSourceStore(private val context: Context) {
+class EpgSourceStore(
+    private val context: Context,
+    /** Clears what is stored elsewhere under a removed feed's id. */
+    private val onRemoved: suspend (Long) -> Unit = {},
+) {
 
     private object Keys {
         val LIST = stringPreferencesKey("sources")
@@ -102,6 +106,7 @@ class EpgSourceStore(private val context: Context) {
         context.epgStore.edit { prefs ->
             prefs[Keys.LIST] = EpgSourceJson.write(EpgSourceJson.parse(prefs[Keys.LIST]).filterNot { it.id == id })
         }
+        onRemoved(id)
     }
 
     /** Stamp a source after a sync attempt (success → error null; failure → error message). */

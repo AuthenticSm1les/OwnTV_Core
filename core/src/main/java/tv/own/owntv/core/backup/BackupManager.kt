@@ -1200,8 +1200,9 @@ class BackupManager(
                 // survive the merge are dropped; the device's other choices are kept (merge).
                 val sourceIds = sourceDao.getAllOnce().map { it.id }.toSet()
                 root.optJSONObject("playlistAutoRefresh")?.let { settings.importPlaylistAutoRefresh(remapKeys(it, sourceIdMap), sourceIds) }
-                root.optJSONObject("epgAutoRefresh")?.let { settings.importEpgAutoRefresh(remapKeys(it, epgIdMap), epgSources.getAll().map { s -> s.id }.toSet()) }
-                root.optJSONObject("epgUseLogos")?.let { settings.importEpgUseLogos(remapKeys(it, epgIdMap), epgSources.getAll().map { s -> s.id }.toSet()) }
+                // A guide the file does not carry is dropped: its number may be another guide here.
+                root.optJSONObject("epgAutoRefresh")?.let { settings.importEpgAutoRefresh(remapProfileKeys(it, epgIdMap), epgSources.getAll().map { s -> s.id }.toSet()) }
+                root.optJSONObject("epgUseLogos")?.let { settings.importEpgUseLogos(remapProfileKeys(it, epgIdMap), epgSources.getAll().map { s -> s.id }.toSet()) }
                 if (root.has("defaultSourceId")) {
                     // Only a source that actually took part in this restore may become the default.
                     // Falling back to the file's raw id was an id-collision bug: an unmapped id still
@@ -1274,7 +1275,9 @@ class BackupManager(
                         if (e.optString("kind") !in kinds) continue
                         val fileP = e.optLong("p", -1)
                         if (fileP in heldBackFileIds) continue
-                        val p = profileIdMap[fileP] ?: if (applySources) continue else fileP
+                        // Unmapped = not on this device; its number may be someone else here. Only a file that
+                        // lists no profiles at all has nothing better than its own numbers.
+                        val p = profileIdMap[fileP] ?: if (root.has("profiles")) continue else fileP
                         if (p in holdBack) continue
                         e.put("p", p)
                         val src = e.optLong("src", -1)
@@ -1514,21 +1517,30 @@ class BackupManager(
             val fileId = e.optLong("id", -1).takeIf { it > 0 } ?: continue
             val openSubFileId = if (e.has("openSubFileId")) e.optLong("openSubFileId") else null
             val fileName = e.optString("fileName").takeIf { it.isNotBlank() } ?: continue
+            val bytes = e.optString("file").takeIf { it.isNotBlank() }?.let { files[it] }
             // Already here? Reuse it — the file cache is device-level and shared across profiles, so a
-            // second copy of the same download would only waste space and split the dedupe.
+            // second copy of the same download would only waste space and split the dedupe. A local file
+            // is the same one only with the same content: every film can have its own "English.srt".
             val existing = runCatching {
-                if (openSubFileId != null) dao.findByOpenSubFileId(openSubFileId) else dao.findLocalByFileName(fileName)
+                if (openSubFileId != null) {
+                    dao.findByOpenSubFileId(openSubFileId)
+                } else {
+                    dao.localsByFileName(fileName).firstOrNull { row ->
+                        val copy = File(row.cachedPath)
+                        bytes != null && copy.length() == bytes.size.toLong() && copy.readBytes().contentEquals(bytes)
+                    }
+                }
             }.getOrNull()
             if (existing != null) {
                 cacheIdMap[fileId] = existing.id
                 continue
             }
-            val bytes = e.optString("file").takeIf { it.isNotBlank() }?.let { files[it] } ?: continue
+            if (bytes == null) continue
             val written = runCatching {
                 if (!subtitlesDir.exists()) subtitlesDir.mkdirs()
                 // Never reuse the backup's own file name verbatim: it came from another device and may
                 // collide with a file already here for a different subtitle.
-                File(subtitlesDir, "restored_${System.currentTimeMillis()}_${File(fileName).name}")
+                File(subtitlesDir, "restored_${System.currentTimeMillis()}_${fileId}_${File(fileName).name}")
                     .also { it.writeBytes(bytes) }
             }.getOrNull() ?: continue
             val newId = runCatching {
@@ -2086,7 +2098,7 @@ internal fun restoredSourceOrder(device: List<SourceEntity>, file: List<PlacedSo
 
 /**
  * [remapKeys] for maps keyed by **profile** id (startup modes, Customize PINs, home layouts, "hide new
- * categories"). An id with no entry in [profileIdMap] belongs to someone who is not on this device —
+ * categories"), and by guide id. An id with no entry in [profileIdMap] belongs to someone who is not on this device —
  * profiles are matched by name, so every person who is here is mapped — and is dropped. Passing it
  * through, as [remapKeys] does for sources, handed that person's layout or PIN to whoever holds the
  * same number here. Non-numeric keys pass through.
