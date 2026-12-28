@@ -105,6 +105,8 @@ class BackupManager(
          * download switch never travel this way.
          */
         profileSettings: Boolean = false,
+        /** The download folder and its server travel too; a local sync leaves them to each device. */
+        storage: Boolean = recordAsBackup,
     ): Result<String> = withContext(Dispatchers.IO) {
         runCatching {
             // Profile scoping: only the ticked profiles' rows and per-profile data enter the file.
@@ -132,10 +134,10 @@ class BackupManager(
                 settings.activeProfileId.first().takeIf { it in pids }?.let { put("activeProfileId", it) }
                 // Include shared storage with password-protected playlist backups, too.
                 // Keep local sync scoped to the sections explicitly selected for sync.
-                val withStorage = recordAsBackup && seal != null && Section.SOURCES in sections
-                val storage = if (withStorage || Section.SETTINGS in sections) downloadServerProfile?.export(seal) else null
+                val withStorage = storage && seal != null && Section.SOURCES in sections
+                val server = if (withStorage || Section.SETTINGS in sections) downloadServerProfile?.export(seal) else null
                 if (withStorage) {
-                    if (Section.SETTINGS !in sections) put("download_server", storage)
+                    if (Section.SETTINGS !in sections) put("download_server", server)
                     put("download_root", settings.downloadRoot.first())
                 }
                 // Every address below leaves through this: as it is in a sealed file, without the account in a
@@ -212,7 +214,7 @@ class BackupManager(
                     if (seal != null && openSubtitlesKey.isNotEmpty()) s.put("opensub_api_key_enc", seal(openSubtitlesKey))
                     val theIntroDbKey = settings.currentTheIntroDbApiKey()
                     if (seal != null && theIntroDbKey.isNotEmpty()) s.put("theintrodb_key_enc", seal(theIntroDbKey))
-                    storage?.let { s.put("download_server", it) }
+                    server?.let { s.put("download_server", it) }
                     put("settings", s)
                     // Which device wrote this, so a restore can hold back the hardware settings when
                     // it lands somewhere else (see DeviceIdentity).
