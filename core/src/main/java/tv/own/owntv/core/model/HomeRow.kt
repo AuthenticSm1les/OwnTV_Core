@@ -18,7 +18,7 @@ enum class HomeRow {
     CONTINUE_MOVIES,
     CONTINUE_SERIES,
 
-    /** Titles of TMDB's own lists that the user's playlists have; off until switched on ([tmdbLists]). */
+    /** Titles of TMDB's own lists that the user's playlists have ([tmdbLists]). */
     TMDB_POPULAR,
     TMDB_TOP_RATED,
     TMDB_NEW;
@@ -57,7 +57,7 @@ enum class HeroKind {
 @Immutable
 data class HomeConfig(
     val order: List<HomeRow> = HomeRow.entries.toList(),
-    val hidden: Set<HomeRow> = HomeRow.tmdbLists + HomeRow.RECENT_CHANNELS,
+    val hidden: Set<HomeRow> = setOf(HomeRow.RECENT_CHANNELS),
     val heroIncludeLive: Boolean = true,
     val heroIncludeMovies: Boolean = true,
     val heroIncludeSeries: Boolean = true,
@@ -102,8 +102,7 @@ data class HomeConfig(
                 else HomeConfig().hidden
             return HomeConfig(
                 order = mergeOrder(storedOrder),
-                // A config saved before these rows existed does not name them anywhere; they start off.
-                hidden = hidden + (HomeRow.tmdbLists - storedOrder.toSet()),
+                hidden = hidden,
                 heroIncludeLive = readBool(obj, "heroLive", "heroIncludeLive", default = true),
                 heroIncludeMovies = readBool(obj, "heroMovies", "heroIncludeMovies", default = true),
                 heroIncludeSeries = readBool(obj, "heroSeries", "heroIncludeSeries", default = true),
