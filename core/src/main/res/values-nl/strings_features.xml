@@ -138,6 +138,20 @@
     <string name="update_damaged_download">De update is niet volledig gedownload. Controleer je verbinding en probeer het opnieuw.</string>
     <string name="update_install_rejected">Het installatieprogramma van het systeem heeft de update geweigerd: <xliff:g id="reason">%1$s</xliff:g></string>
     <string name="update_ready">OwnTV v<xliff:g id="available">%1$s</xliff:g> staat klaar (je hebt v<xliff:g id="current">%2$s</xliff:g>).</string>
+    <string name="goback_title">Teruggaan naar de vorige versie</string>
+    <string name="goback_button">Teruggaan</string>
+    <string name="goback_looking">Vorige versie zoeken…</string>
+    <string name="goback_not_offered">Voor deze release is er geen eerdere versie om naar terug te gaan.</string>
+    <string name="goback_no_room">Teruggaan is niet mogelijk. De update heeft de database gewijzigd en er was niet genoeg vrije opslag om een kopie van de oude te bewaren.</string>
+    <string name="goback_body">OwnTV gaat terug naar versie <xliff:g id="version">%1$s</xliff:g>. Je playlists, favorieten, geschiedenis en instellingen blijven behouden, ook wat je sinds de update hebt gewijzigd. Wanneer het downloaden klaar is, vraagt het systeem je die versie te installeren.</string>
+    <string name="goback_downloading">Vorige versie downloaden… <xliff:g id="percent">%1$d</xliff:g>%%</string>
+    <string name="goback_saving">Je gegevens opslaan…</string>
+    <string name="goback_not_saved">Je gegevens konden niet worden opgeslagen, dus OwnTV is niet teruggegaan. Er is niets gewijzigd.</string>
+    <string name="goback_failed">De vorige versie kon niet worden gedownload of geïnstalleerd. Controleer je verbinding en de vrije opslag en probeer het opnieuw.</string>
+    <string name="goback_rescue_title">OwnTV start niet</string>
+    <string name="goback_rescue_body">OwnTV is drie keer achter elkaar gesloten tijdens het starten. Je kunt teruggaan naar de vorige versie of het opnieuw proberen.</string>
+    <string name="goback_rescue_not_saved">Je gegevens konden niet worden opgeslagen. Als je toch teruggaat, zijn je playlists, favorieten, geschiedenis en instellingen weer zoals vóór de update. Wat je sindsdien hebt gewijzigd, gaat verloren.</string>
+    <string name="goback_anyway">Toch teruggaan</string>
     <string name="recovery_title">OwnTV kon de database niet openen</string>
     <string name="recovery_data_safe_full">Je profielen, afspeellijsten, favorieten en kijkgeschiedenis zijn NIET verwijderd — dit is een mislukte database-upgrade en de gegevens staan nog steeds op dit apparaat.\n\nMeld dit zodat het kan worden opgelost en voeg het onderstaande bericht toe.</string>
     <string name="recovery_retry">Opnieuw proberen</string>

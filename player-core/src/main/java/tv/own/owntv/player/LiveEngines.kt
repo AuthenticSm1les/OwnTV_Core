@@ -206,7 +206,6 @@ class EnginePair(private val exo: LivePreviewEngine, private val mpv: OwnTVPlaye
         subtitle = request.meta.subtitle,
         logoUrl = request.meta.logoUrl,
         isLive = true,
-        muted = false,
         startPaused = request.startPaused,
         userAgent = request.userAgent,
         httpHeaders = request.httpHeaders,

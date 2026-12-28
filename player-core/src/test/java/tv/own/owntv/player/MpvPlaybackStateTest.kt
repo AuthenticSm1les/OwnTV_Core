@@ -1,13 +1,16 @@
 package tv.own.owntv.player
 
+import android.graphics.Bitmap
 import android.graphics.SurfaceTexture
 import android.view.Surface
+import androidx.media3.exoplayer.ExoPlayer
 import dev.jdtech.mpv.MPVLib.MpvEndFileReason
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -61,6 +64,30 @@ class MpvPlaybackStateTest {
         h.settle()
         rebuildCore()
         assertEquals(VolumeCurve.mpvVolume(40), h.core.props["volume"])
+    }
+
+    @Test
+    fun theDefaultVolumeIsGivenToAFreshCoreAndARebuiltOne() {
+        runBlocking { h.settings.setDefaultVolume(70) }
+        h.settle()
+        try {
+            h.playLive(A)
+            assertEquals(VolumeCurve.mpvVolume(70), h.core.props["volume"])
+            rebuildCore()
+            assertEquals(VolumeCurve.mpvVolume(70), h.core.props["volume"])
+        } finally {
+            runBlocking { h.settings.setDefaultVolume(100) }
+        }
+    }
+
+    @Test
+    fun theSpeedGoesAlongToExoPlayer() {
+        h.playFilm(F1)
+        h.opened(positionSecs = 600, durationSecs = 6_000)
+        h.player.setSpeed(1.5)
+        h.settle()
+        switchToExoPlayer()
+        assertEquals(1.5f, exoPlayer().playbackParameters.speed, 0f)
     }
 
     // --- sound without a picture --------------------------------------------------------------------
@@ -138,6 +165,19 @@ class MpvPlaybackStateTest {
     }
 
     @Test
+    fun anAudioItemIsNotRetriedForItsMissingDecoderOverHalfAMinute() {
+        h.player.playEpisodes(listOf(PlaylistItem(F1, MediaMeta(title = "1", kind = MediaKind.AUDIO))), startIndex = 0)
+        h.settle()
+        h.openedSoundOnly(positionSecs = 1, durationSecs = 200)
+        for (second in 2L..31L) {
+            h.core.property("time-pos", second)
+            h.advance(1_000)
+        }
+        assertEquals(listOf(F1), h.core.loads)
+        assertNull(h.player.error.value)
+    }
+
+    @Test
     fun anMpeg4FileNoDecoderOpensForGoesStraightToSoftware() {
         h.playFilm(F1)
         h.core.props["track-list/count"] = 1
@@ -163,6 +203,67 @@ class MpvPlaybackStateTest {
         h.opened()
         h.advance(2 * OwnTVPlayer.DECODE_CHECK_MS)
         assertEquals(listOf(A, B), h.core.loads)
+    }
+
+    @Test
+    fun aZapWhileTheDecodeCheckReadsMpvLeavesTheNewChannelAlone() {
+        h.playLive(A)
+        h.opened()
+        h.core.props["hwdec-current"] = "no"
+        h.advance(OwnTVPlayer.DECODE_CHECK_MS - 200)
+        h.core.holdRead = "hwdec-current"
+        h.advance(400)
+        assertTrue("the check is reading", h.core.enteredRead.await(2, TimeUnit.SECONDS))
+        h.playLive(B)
+        h.core.releaseRead.countDown()
+        h.settle()
+        h.opened()
+        h.advance(2 * OwnTVPlayer.DECODE_CHECK_MS)
+        assertEquals(listOf(A, B), h.core.loads)
+    }
+
+    // --- picture subtitles ------------------------------------------------------------------------------
+
+    @Test
+    fun aStopDuringTheHandOverForPictureSubtitlesLeavesNoStillPicture() {
+        pickPictureSubtitle()
+        // The still of mpv's last frame: there is no real surface here to copy it from.
+        OwnTVPlayer::class.java.getDeclaredMethod("setFreezeFrame", Bitmap::class.java)
+            .apply { isAccessible = true }
+            .invoke(h.player, Bitmap.createBitmap(2, 2, Bitmap.Config.ARGB_8888))
+        assertNotNull(h.player.freezeFrame.value)
+        h.player.stop()
+        h.settle()
+        assertNull(h.player.freezeFrame.value)
+    }
+
+    @Test
+    fun switchingPictureSubtitlesOffGoesBackToMpvAtTheSamePlace() {
+        pickPictureSubtitle()
+        h.advance(OwnTVPlayer.DECODER_RELEASE_MS + 50)
+        h.recreateSurface()
+        assertTrue(h.player.exoActiveState.value)
+        h.player.disableSubtitles()
+        h.settle()
+        h.advance(OwnTVPlayer.DECODER_RELEASE_MS + 50)
+        h.recreateSurface()
+        assertFalse(h.player.exoActiveState.value)
+        assertEquals(listOf(F1, F1), h.core.loads)
+        assertEquals(600_000L, h.player.position.value)
+    }
+
+    /** F1 at ten minutes on mpv, and a subtitle made of pictures picked. */
+    private fun pickPictureSubtitle() {
+        h.playFilm(F1)
+        subtitles("hdmv_pgs_subtitle" to "eng")
+        h.opened(positionSecs = 600, durationSecs = 6_000, subtitles = 1)
+        h.player.selectSubtitle(1)
+        h.settle()
+    }
+
+    private fun exoPlayer(): ExoPlayer {
+        val engine = OwnTVPlayer::class.java.getDeclaredField("exoEngine").apply { isAccessible = true }.get(h.player)
+        return ExoSubtitleEngine::class.java.getDeclaredField("player").apply { isAccessible = true }.get(engine) as ExoPlayer
     }
 
     // --- positions, ends and addresses ----------------------------------------------------------------
@@ -424,6 +525,19 @@ class MpvPlaybackStateTest {
     // --- the queue -------------------------------------------------------------------------------------
 
     @Test
+    fun anEpisodeQueueWithoutASurfaceRunsIntoTheNextEpisode() {
+        val episodes = listOf(F1, F2).map { PlaylistItem(it, MediaMeta(title = it, seasonNumber = 1)) }
+        h.player.playEpisodes(episodes, startIndex = 0)
+        h.settle()
+        h.opened(positionSecs = 5_999, durationSecs = 6_000)
+        h.player.detachSurface()
+        h.settle()
+        h.core.endFile(MpvEndFileReason.EOF)
+        h.advance(OwnTVPlayer.DECODER_RELEASE_MS + OwnTVPlayer.SURFACE_WAIT_MS + 300)
+        assertEquals(listOf(F1, F2), h.core.loads)
+    }
+
+    @Test
     fun retryAsksAgainForTheEpisodeWhoseLinkFailed() {
         var asked = 0
         val episodes = listOf(
@@ -432,7 +546,7 @@ class MpvPlaybackStateTest {
         )
         h.player.playEpisodes(episodes, startIndex = 0)
         h.settle()
-        h.opened(positionSecs = 10, durationSecs = 6_000)
+        h.opened(positionSecs = 600, durationSecs = 6_000)
         h.player.next()
         h.settle()
         assertEquals(PlaybackFailure.StreamLink, h.player.error.value)
@@ -441,6 +555,8 @@ class MpvPlaybackStateTest {
         assertEquals(2, asked)
         assertEquals(listOf(F1, F2), h.core.loads)
         assertNull(h.player.error.value)
+        assertEquals("2", h.player.currentMeta.value.title)
+        assertEquals(0L, h.player.position.value)
     }
 
     /** The portal's stored address is one command for a whole season, so only the queue knows what is next. */

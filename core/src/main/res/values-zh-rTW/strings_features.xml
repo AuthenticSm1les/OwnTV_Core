@@ -132,6 +132,20 @@
     <string name="update_damaged_download">更新未完整下載。請檢查網路連線後再試一次。</string>
     <string name="update_install_rejected">系統安裝程式拒絕了此更新：<xliff:g id="reason">%1$s</xliff:g></string>
     <string name="update_ready">OwnTV v<xliff:g id="available">%1$s</xliff:g> 已準備就緒（目前為 v<xliff:g id="current">%2$s</xliff:g>）。</string>
+    <string name="goback_title">返回上一個版本</string>
+    <string name="goback_button">返回舊版</string>
+    <string name="goback_looking">正在尋找上一個版本…</string>
+    <string name="goback_not_offered">此版本沒有可返回的更早版本。</string>
+    <string name="goback_no_room">無法返回。此更新變更了資料庫，而當時沒有足夠的可用儲存空間來保留舊資料庫的副本。</string>
+    <string name="goback_body">OwnTV 將返回版本 <xliff:g id="version">%1$s</xliff:g>。您的播放清單、我的最愛、觀看記錄和設定都會保留，包括更新後所做的變更。下載完成後，系統會要求您安裝該版本。</string>
+    <string name="goback_downloading">正在下載上一個版本… <xliff:g id="percent">%1$d</xliff:g>%%</string>
+    <string name="goback_saving">正在儲存您的資料…</string>
+    <string name="goback_not_saved">無法儲存您的資料，因此 OwnTV 沒有返回舊版。未做任何變更。</string>
+    <string name="goback_failed">無法下載或安裝上一個版本。請檢查連線和可用儲存空間，然後再試一次。</string>
+    <string name="goback_rescue_title">OwnTV 無法啟動</string>
+    <string name="goback_rescue_body">OwnTV 啟動時連續關閉了三次。您可以返回上一個版本或再試一次。</string>
+    <string name="goback_rescue_not_saved">無法儲存您的資料。如果仍要返回，您的播放清單、我的最愛、觀看記錄和設定會回到更新前的狀態。之後所做的變更將會遺失。</string>
+    <string name="goback_anyway">仍要返回</string>
     <string name="recovery_title">OwnTV 無法開啟其資料庫</string>
     <string name="recovery_data_safe_full">您的使用者檔案、播放清單、我的最愛和觀看記錄並未遭到刪除——這是資料庫升級失敗，資料仍保存在此裝置上。\n\n請回報此問題以便修正，並附上以下訊息。</string>
     <string name="recovery_retry">再試一次</string>

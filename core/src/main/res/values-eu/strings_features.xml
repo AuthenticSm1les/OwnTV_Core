@@ -188,6 +188,20 @@
     <string name="update_damaged_download">Eguneraketa ez da guztiz deskargatu. Egiaztatu konexioa eta saiatu berriro.</string>
     <string name="update_install_rejected">Sistemaren instalatzaileak eguneraketa baztertu du: <xliff:g id="reason">%1$s</xliff:g></string>
     <string name="update_ready">OwnTV v<xliff:g id="available">%1$s</xliff:g> prest dago (v<xliff:g id="current">%2$s</xliff:g> duzu).</string>
+    <string name="goback_title">Itzuli aurreko bertsiora</string>
+    <string name="goback_button">Itzuli</string>
+    <string name="goback_looking">Aurreko bertsioa bilatzen…</string>
+    <string name="goback_not_offered">Argitalpen honetarako ez dago itzultzeko bertsio zaharragorik.</string>
+    <string name="goback_no_room">Ezin da itzuli. Eguneraketak datu-basea aldatu zuen, eta ez zegoen biltegiratze libre nahikorik zaharraren kopia bat gordetzeko.</string>
+    <string name="goback_body">OwnTV <xliff:g id="version">%1$s</xliff:g> bertsiora itzuliko da. Zure zerrendak, gogokoak, historia eta ezarpenak mantendu egingo dira, eguneratu ondoren aldatu duzuna barne. Deskarga amaitzean, sistemak bertsio hori instalatzeko eskatuko dizu.</string>
+    <string name="goback_downloading">Aurreko bertsioa deskargatzen… <xliff:g id="percent">%1$d</xliff:g>%%</string>
+    <string name="goback_saving">Zure datuak gordetzen…</string>
+    <string name="goback_not_saved">Ezin izan dira zure datuak gorde; beraz, OwnTV ez da itzuli. Ez da ezer aldatu.</string>
+    <string name="goback_failed">Ezin izan da aurreko bertsioa deskargatu edo instalatu. Egiaztatu konexioa eta biltegiratze librea, eta saiatu berriro.</string>
+    <string name="goback_rescue_title">OwnTV ez da abiarazten</string>
+    <string name="goback_rescue_body">OwnTV hiru aldiz jarraian itxi da abiaraztean. Aurreko bertsiora itzul zaitezke edo berriro saiatu.</string>
+    <string name="goback_rescue_not_saved">Ezin izan dira zure datuak gorde. Hala ere itzultzen bazara, zure zerrendak, gogokoak, historia eta ezarpenak eguneratu aurretik bezala geratuko dira. Ordutik aldatu duzuna galdu egingo da.</string>
+    <string name="goback_anyway">Itzuli hala ere</string>
     <string name="recovery_title">OwnTVk ezin izan du bere datu-basea ireki</string>
     <string name="recovery_data_safe_full">Zure profilak, erreprodukzio-zerrendak, gogokoak eta historia EZ dira ezabatu — datu-baseen bertsio-berritzeak huts egin du, eta datuak gailu honetan daude oraindik.\n\nInformatu hau konpon dadin, eta sartu beheko mezua.</string>
     <string name="recovery_retry">Saiatu berriro</string>

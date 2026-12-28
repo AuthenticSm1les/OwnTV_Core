@@ -934,8 +934,9 @@ class LivePreviewEngine(
                     )
                 }
                 // Audio output health. Runs in EVERY surround mode including "Surround" — a user who asked
-                // for 5.1 did not ask for silence — and cannot be turned off. On a hit the session latches
-                // to stereo (which every engine reads) and this channel is rebuilt on a stereo-only sink.
+                // for 5.1 did not ask for silence — and cannot be turned off. On a hit the session usually latches
+                // to stereo (which every engine reads) and this channel is rebuilt on a stereo-only sink; the cases
+                // that do otherwise are decided below.
                 // A muted preview deselects the audio track (applyMute), so nothing plays out by design: that is
                 // not "no sound". Measured: a preview left on for ~10s rebuilt its player as the user opened it
                 // full screen. Unmuting re-selects the track, whose format change re-arms the watchdog.
@@ -3710,7 +3711,7 @@ class LivePreviewEngine(
         // hide the cull anyway (the EOF still forces a re-prepare).
         //
         // The byte cap does the same job for high-bitrate streams: on a ~25 Mbps UHD TS, TARGET_BUFFER_BYTES
-        // is reached at under MIN_BUFFER_MS of media, so loading resumes on every drain — effectively a
+        // is reached at under the buffer's time floor, so loading resumes on every drain — effectively a
         // continuous read. It also bounds what a 4K channel pins on the app heap.
         //
         // The start thresholds stay tiny (1s to first play, 2s after a rebuffer): they, not the buffer
@@ -4055,13 +4056,8 @@ class LivePreviewEngine(
         internal const val SESSION_RELEASE_MS = 2_000L
 
         // --- LoadControl (see [build]) ----------------------------------------------------------
-        /** Resume reading the socket once the buffer drains to this. */
-        private const val MIN_BUFFER_MS = 8_000
-        /** Stop reading at this. Only [MAX_BUFFER_MS] − [MIN_BUFFER_MS] above the resume point, so a raw-TS
-         *  socket is never parked long enough for a provider to cull it. */
-        private const val MAX_BUFFER_MS = 10_000
-        /** Binds below [MIN_BUFFER_MS] on a UHD stream (≈7s at 25 Mbps) → a continuous read there, and a
-         *  hard bound on what a 4K channel pins on the app heap. */
+        /** The default byte cap. On a UHD stream (≈7s at 25 Mbps) it binds before the buffer's time floor, so
+         *  the socket is read continuously there; also a hard bound on what a 4K channel pins on the app heap. */
         private const val TARGET_BUFFER_BYTES = 24 * 1024 * 1024
         /** TV-class/low-RAM devices: still above ExoPlayer's ~13 MB video default. */
         private const val LOW_RAM_TARGET_BYTES = 16 * 1024 * 1024

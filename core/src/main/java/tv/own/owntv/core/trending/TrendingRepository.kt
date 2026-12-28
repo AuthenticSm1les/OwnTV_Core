@@ -493,12 +493,14 @@ class TrendingRepository(
         enabled: SyncContentTypes,
         language: String,
     ) {
+        // Home leaves out of the new titles what Popular shows, so more of them are kept to fill the row.
+        val keep = TrendingMatcher.MAX_PER_MEDIA_TYPE * if (list == TmdbList.NEW) 2 else 1
         val none = TrendingMatchResult(emptyList(), 0, 0, 0)
         val movies = if (!enabled.movies) none else TrendingMatcher.matchMedia(
             candidates = candidates.movies,
             mediaType = MediaType.MOVIE,
             preferredLanguage = language,
-            limit = TrendingMatcher.MAX_PER_MEDIA_TYPE,
+            limit = keep,
             exactLookup = { movieDao.trendingExact(sourceId, it) },
             ftsLookup = { query, limit -> movieDao.trendingFts(sourceId, query, limit) },
         ) { _, _ -> }
@@ -506,7 +508,7 @@ class TrendingRepository(
             candidates = candidates.series,
             mediaType = MediaType.SERIES,
             preferredLanguage = language,
-            limit = TrendingMatcher.MAX_PER_MEDIA_TYPE,
+            limit = keep,
             exactLookup = { seriesDao.trendingExact(sourceId, it) },
             ftsLookup = { query, limit -> seriesDao.trendingFts(sourceId, query, limit) },
         ) { _, _ -> }

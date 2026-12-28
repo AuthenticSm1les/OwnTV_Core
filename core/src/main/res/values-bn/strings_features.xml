@@ -138,6 +138,20 @@
     <string name="update_damaged_download">আপডেটটি সম্পূর্ণ ডাউনলোড হয়নি। আপনার সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।</string>
     <string name="update_install_rejected">সিস্টেম ইনস্টলার আপডেটটি প্রত্যাখ্যান করেছে: <xliff:g id="reason">%1$s</xliff:g></string>
     <string name="update_ready">OwnTV v<xliff:g id="available">%1$s</xliff:g> প্রস্তুত (আপনার কাছে v<xliff:g id="current">%2$s</xliff:g> আছে)।</string>
+    <string name="goback_title">আগের সংস্করণে ফিরে যান</string>
+    <string name="goback_button">আগেরটিতে ফিরুন</string>
+    <string name="goback_looking">আগের সংস্করণ খোঁজা হচ্ছে…</string>
+    <string name="goback_not_offered">এই রিলিজের জন্য ফিরে যাওয়ার মতো আগের কোনো সংস্করণ নেই।</string>
+    <string name="goback_no_room">ফিরে যাওয়া সম্ভব নয়। আপডেটটি ডেটাবেস বদলে দিয়েছে, আর পুরনোটির একটি কপি রাখার মতো যথেষ্ট খালি স্টোরেজ ছিল না।</string>
+    <string name="goback_body">OwnTV সংস্করণ <xliff:g id="version">%1$s</xliff:g>-এ ফিরে যাবে। আপনার প্লেলিস্ট, পছন্দেরগুলো, ইতিহাস ও সেটিংস থেকে যাবে, আপডেটের পরে করা পরিবর্তনসহ। ডাউনলোড শেষ হলে সিস্টেম আপনাকে সেই সংস্করণটি ইনস্টল করতে বলবে।</string>
+    <string name="goback_downloading">আগের সংস্করণ ডাউনলোড হচ্ছে… <xliff:g id="percent">%1$d</xliff:g>%%</string>
+    <string name="goback_saving">আপনার ডেটা সংরক্ষণ করা হচ্ছে…</string>
+    <string name="goback_not_saved">আপনার ডেটা সংরক্ষণ করা যায়নি, তাই OwnTV ফিরে যায়নি। কিছুই বদলানো হয়নি।</string>
+    <string name="goback_failed">আগের সংস্করণটি ডাউনলোড বা ইনস্টল করা যায়নি। আপনার সংযোগ ও খালি স্টোরেজ পরীক্ষা করে আবার চেষ্টা করুন।</string>
+    <string name="goback_rescue_title">OwnTV চালু হচ্ছে না</string>
+    <string name="goback_rescue_body">চালু হওয়ার সময় OwnTV পরপর তিনবার বন্ধ হয়ে গেছে। আপনি আগের সংস্করণে ফিরে যেতে বা আবার চেষ্টা করতে পারেন।</string>
+    <string name="goback_rescue_not_saved">আপনার ডেটা সংরক্ষণ করা যায়নি। তবুও ফিরে গেলে আপনার প্লেলিস্ট, পছন্দেরগুলো, ইতিহাস ও সেটিংস আপডেটের আগের মতো হয়ে যাবে। তারপর থেকে করা পরিবর্তনগুলো হারিয়ে যাবে।</string>
+    <string name="goback_anyway">তবুও ফিরে যান</string>
     <string name="recovery_title">OwnTV এর ডেটাবেস খুলতে পারেনি</string>
     <string name="recovery_data_safe_full">আপনার প্রোফাইলগুলো, প্লেলিস্টগুলো, পছন্দেরগুলো ও ইতিহাস মোটেও মোছা হয়নি — এটি ডেটাবেস আপগ্রেড ব্যর্থ হওয়ার ঘটনা, এবং ডেটা এখনও এই ডিভাইসেই রয়েছে।\n\nঅনুগ্রহ করে সমস্যাটি জানান, যাতে এটি ঠিক করা যায়, এবং নিচের বার্তাটি সঙ্গে দিন।</string>
     <string name="recovery_retry">আবার চেষ্টা করুন</string>
