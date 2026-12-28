@@ -77,9 +77,7 @@ internal class FakeMpvCore : MpvCore {
     fun taggedStart(id: Long) = onEventThread {
         observers.forEach { it.fileEvent(this, MPVLib.MpvEvent.MPV_EVENT_START_FILE, id, 0, 0) }
     }
-    var rejectLoad = false
     override fun command(cmd: Array<String>): Long {
-        if (rejectLoad && cmd.firstOrNull() == "loadfile") return -4
         if (cmd.firstOrNull() == "stop") { enteredStop.countDown(); holdStop?.await() }
         commands += cmd.toList()
         return if (cmd.firstOrNull() == "loadfile") ++entry else 0L
@@ -91,7 +89,18 @@ internal class FakeMpvCore : MpvCore {
     override fun setPropertyDouble(property: String, value: Double) { props[property] = value }
     override fun getPropertyBoolean(property: String): Boolean? = props[property] as? Boolean
     override fun setPropertyBoolean(property: String, value: Boolean) { props[property] = value }
-    override fun getPropertyString(property: String): String? = props[property]?.toString()
+    /** Set to keep a read of this property inside mpv, answering what it held when asked. */
+    @Volatile var holdRead: String? = null
+    val enteredRead = java.util.concurrent.CountDownLatch(1)
+    val releaseRead = java.util.concurrent.CountDownLatch(1)
+    override fun getPropertyString(property: String): String? {
+        val value = props[property]?.toString()
+        if (property == holdRead) {
+            enteredRead.countDown()
+            releaseRead.await(5, java.util.concurrent.TimeUnit.SECONDS)
+        }
+        return value
+    }
     override fun setPropertyString(property: String, value: String) { props[property] = value }
     override fun observeProperty(property: String, format: Int) {}
     override fun addObserver(o: MPVLib.EventObserver) { observers += o }

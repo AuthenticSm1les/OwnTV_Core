@@ -9,11 +9,13 @@ import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.common.TrackGroup
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlaybackException
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.mediacodec.MediaCodecUtil
 import androidx.media3.test.utils.robolectric.ShadowMediaCodecConfig
 import com.sun.net.httpserver.HttpServer
@@ -48,6 +50,7 @@ import tv.own.owntv.core.stalker.ReconnectUrlProvider
 import java.net.InetSocketAddress
 import java.time.Duration
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 
 /**
@@ -66,6 +69,10 @@ class LiveEngineReloadTest {
     private val threads = Executors.newCachedThreadPool()
     /** How often the channel started playing. The sample is over in a second, often between two looks. */
     private var starts = 0
+    /** "/held/" answers once this is counted down. */
+    private val held = CountDownLatch(1)
+    /** "/guard/" refuses the default User-Agent while set. */
+    @Volatile private var refuseDefaultAgent = false
     private val states = CoroutineScope(Dispatchers.Unconfined)
     private lateinit var server: HttpServer
     private lateinit var settings: SettingsRepository
@@ -95,6 +102,39 @@ class LiveEngineReloadTest {
                         (newest - 60 until newest).joinToString("") { "#EXT-X-DISCONTINUITY\n#EXTINF:1.0,\n$it.ts\n" }).toByteArray()
                 }
                 requests += ex.requestURI.path to ""
+                ex.sendResponseHeaders(200, body.size.toLong())
+                ex.responseBody.use { it.write(body) }
+            }
+            createContext("/held/") { ex ->
+                held.await()
+                ex.responseHeaders.add("Content-Type", "video/mp2t")
+                ex.sendResponseHeaders(200, media.size.toLong())
+                ex.responseBody.use { it.write(media) }
+            }
+            createContext("/guard/") { ex ->
+                val agent = ex.requestHeaders.getFirst("User-Agent").orEmpty()
+                requests += ex.requestURI.path to agent
+                if (refuseDefaultAgent && agent == HttpClient.DEFAULT_USER_AGENT) {
+                    ex.sendResponseHeaders(403, -1)
+                    ex.close()
+                } else {
+                    ex.responseHeaders.add("Content-Type", "video/mp2t")
+                    ex.sendResponseHeaders(200, media.size.toLong())
+                    ex.responseBody.use { it.write(media) }
+                }
+            }
+            // An HLS channel with one English subtitle rendition.
+            createContext("/subs/") { ex ->
+                fun vod(segment: String) =
+                    "#EXTM3U\n#EXT-X-TARGETDURATION:1\n#EXT-X-MEDIA-SEQUENCE:0\n#EXTINF:1.0,\n$segment\n#EXT-X-ENDLIST\n"
+                val body = when (ex.requestURI.path.substringAfterLast('/')) {
+                    "master.m3u8" -> "#EXTM3U\n#EXT-X-MEDIA:TYPE=SUBTITLES,GROUP-ID=\"s\",NAME=\"English\",LANGUAGE=\"en\"," +
+                        "DEFAULT=NO,AUTOSELECT=YES,URI=\"en.m3u8\"\n#EXT-X-STREAM-INF:BANDWIDTH=1000000,SUBTITLES=\"s\"\nvideo.m3u8\n"
+                    "video.m3u8" -> vod("seg.ts")
+                    "en.m3u8" -> vod("en.vtt")
+                    "en.vtt" -> "WEBVTT\n\n00:00.000 --> 00:01.000\nHello\n"
+                    else -> null
+                }?.toByteArray() ?: media
                 ex.sendResponseHeaders(200, body.size.toLong())
                 ex.responseBody.use { it.write(body) }
             }
@@ -255,6 +295,9 @@ class LiveEngineReloadTest {
         settle()
         playing(a)
         assertEquals(0.6f, players.last().volume)
+
+        untilPlaying { fail(players.last(), PlaybackException.ERROR_CODE_DECODING_FAILED) }
+        assertEquals("and keeps it over a reconnect", 0.6f, players.last().volume)
     }
 
     @Test
@@ -335,14 +378,97 @@ class LiveEngineReloadTest {
         runUntil { players.size > following }
     }
 
+    @Test
+    fun subtitlesSwitchedOffEndWithTheChannelAndThePreferredLanguageIsShownOnTheNext() {
+        runBlocking { settings.setPreferredSubLang("eng") }
+        settle()
+        try {
+            engine.play(url("/subs/a/master.m3u8"), muted = false)
+            runUntil { textSelected(players.last()) }
+            engine.disableSubtitles()
+            runUntil { !textSelected(players.last()) }
+
+            engine.play("http://localhost:${server.address.port}/subs/b/master.m3u8", muted = false)
+            runUntil { textSelected(players.last()) }
+        } finally {
+            runBlocking { settings.setPreferredSubLang("") }
+        }
+    }
+
+    // --- sound output that fails ---------------------------------------------------------------------
+
+    @Test
+    fun aStereoOutputThatFailsTwiceRebuildsTheChannelOnce() {
+        AudioOutputPolicy.clearLatch()
+        soundFailsTwice(channels = 2)
+        assertFalse("stereo was not at fault, surround stays allowed", AudioOutputPolicy.stereoLatched)
+    }
+
+    @Test
+    fun aSurroundChannelAlreadyHeldToStereoIsRebuiltOnce() {
+        AudioOutputPolicy.latchStereo("test")
+        try {
+            soundFailsTwice(channels = 6)
+        } finally {
+            AudioOutputPolicy.clearLatch()
+        }
+    }
+
+    @Test
+    fun fourUnderrunsWhilePlayingSwitchToStereo() {
+        AudioOutputPolicy.clearLatch()
+        try {
+            playingContinuously()
+            val watchdog = watchdog()
+            watchdog.onAudioInputFormatChanged(eventTime, aac(channels = 6), null)
+            repeat(AudioOutputPolicy.UNDERRUN_LIMIT) { watchdog.onAudioUnderrun(eventTime, 4_096, 100L, 10L) }
+            runUntil { players.size == 2 }
+            assertTrue(AudioOutputPolicy.stereoLatched)
+        } finally {
+            AudioOutputPolicy.clearLatch()
+        }
+    }
+
     // --- failures ------------------------------------------------------------------------------------
+
+    @Test
+    fun aUserAgentRefusedAfterASettingChangeIsStillSwapped() {
+        LiveStreamQuirks.clearForTest()
+        try {
+            playing(url("/guard/u/p/1.ts"))
+            refuseDefaultAgent = true
+            runBlocking { settings.setNightMode(true) }
+            runUntil(60_000) {
+                requests.any { it.second == HttpClient.FALLBACK_USER_AGENT } &&
+                    engine.state.value == LivePreviewEngine.State.PLAYING
+            }
+            assertEquals(null, engine.error.value)
+        } finally {
+            LiveStreamQuirks.clearForTest()
+        }
+    }
+
+    @Test
+    fun aPauseWhileBufferingOutlivesTheDataArriving() {
+        engine.play(url("/held/u/p/1.ts"), muted = false)
+        settle()
+        assertEquals(LivePreviewEngine.State.LOADING, engine.state.value)
+        engine.togglePlayPause()
+        held.countDown()
+        runUntil { players.last().playbackState == Player.STATE_READY }
+        settle()
+        assertFalse(players.last().playWhenReady)
+        assertFalse(engine.playRequested)
+    }
 
     @Test
     fun aDecoderFailureWhilePlayingReconnectsOnTheSamePlayer() {
         playing(a)
         val asked = requests.size
+        val generation = engine.surfaceGeneration.value
         untilPlaying { fail(players.last(), PlaybackException.ERROR_CODE_DECODING_FAILED) }
         assertTrue(requests.size > asked)
+        assertEquals("the surface stays", generation, engine.surfaceGeneration.value)
         assertEquals("the reconnect gets its new decoder without a new player", 1, players.size)
         assertEquals(null, engine.error.value)
     }
@@ -455,6 +581,39 @@ class LiveEngineReloadTest {
 
     private fun overrides(p: ExoPlayer) = p.trackSelectionParameters.overrides.keys.toSet()
     private fun textOff(p: ExoPlayer) = C.TRACK_TYPE_TEXT in p.trackSelectionParameters.disabledTrackTypes
+
+    private fun textSelected(p: ExoPlayer) = p.currentTracks.groups.any { it.type == C.TRACK_TYPE_TEXT && it.isSelected }
+
+    private val eventTime = AnalyticsListener.EventTime(0, Timeline.EMPTY, 0, null, 0, Timeline.EMPTY, 0, null, 0, 0)
+
+    private fun aac(channels: Int) = Format.Builder().setSampleMimeType(MimeTypes.AUDIO_AAC)
+        .setChannelCount(channels).setSampleRate(48_000).build()
+
+    private fun watchdog() = field("audioWatchdog") as AudioWatchdog
+
+    /** A channel that goes on playing, so the health check keeps running. */
+    private fun playingContinuously() {
+        SystemClock.setCurrentTimeMillis(1_000_000L)
+        playing(url("/window/live.m3u8"))
+    }
+
+    /** The output of one channel dies, and dies again on the rebuilt player. */
+    private fun soundFailsTwice(channels: Int) {
+        val pending = AudioWatchdog::class.java.getDeclaredField("pendingReason").apply { isAccessible = true }
+        fun fails() {
+            val watchdog = watchdog()
+            watchdog.onAudioInputFormatChanged(eventTime, aac(channels), null)
+            watchdog.onAudioSinkError(eventTime, IllegalStateException("dead output"))
+            runUntil { pending.get(watchdog) == null } // the health check has taken it
+        }
+        playingContinuously()
+        val first = starts
+        fails()
+        runUntil { players.size == 2 && starts > first }
+        fails()
+        pass(3_000)
+        assertEquals("one rebuild only", 2, players.size)
+    }
 
     private fun field(name: String): Any? =
         LivePreviewEngine::class.java.getDeclaredField(name).apply { isAccessible = true }.get(engine)

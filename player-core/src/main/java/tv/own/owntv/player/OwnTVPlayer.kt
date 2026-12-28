@@ -200,7 +200,7 @@ enum class ZoomMode(@param:androidx.annotation.StringRes val labelRes: Int, val 
  *    rather than going through the executor, and [assertMainThread] enforces it in debug builds.
  * 3. **Event callbacks ([event], [eventProperty]) arrive on mpv's own event thread** and are posted to the
  *    main thread in arrival order; the event thread keeps only the synchronous reads of the file just
- *    opened and the stop-credit bookkeeping. Anything that issues a libmpv call still hops via [mpvAsync].
+ *    opened and which entry an event belongs to. Anything that issues a libmpv call still hops via [mpvAsync].
  *
  * A future change that breaks rule 1 or 2 fails loudly in a debug build instead of racing intermittently
  * on one TV model.
@@ -351,9 +351,6 @@ class OwnTVPlayer(
         /** A playlist file may name another playlist file; a third is not followed. */
         private const val MAX_REDIRECTS = 2
         const val MAX_AUTO_RETRIES = 3 // silent retries (backoff) before showing the error UI
-        // Ceiling on outstanding app-caused END_FILE credits (see incrementPendingStopCounter). A handoff
-        // issues at most a stop + a loadfile, so anything beyond a small number means credits are leaking.
-        const val MAX_PENDING_STOP_CREDITS = 4
         /** Longest a load waits for the title's original language (TMDB on a first play) before giving up. */
         const val ORIGINAL_LANGUAGE_WAIT_MS = 4_000L
         const val END_TOLERANCE_MS = 8_000L // how close to the duration still counts as "finished"
@@ -714,7 +711,6 @@ class OwnTVPlayer(
         }
     /** Stable engine-pin key of the loaded item (see [MediaMeta.contentKey]); null = key on the URL. */
     private var currentContentKey: String? = null
-    private var currentSeasonNumber: Int? = null
     private var currentEpisodeNumber: Int? = null
     private var currentRewindStartMs: Long? = null
 
@@ -1251,18 +1247,6 @@ class OwnTVPlayer(
         mpvHasActiveFile.set(active)
     }
 
-    private fun MpvCore.incrementPendingStopCounter(reason: String): Boolean {
-        if (!mpvHasActiveFile.get()) return false
-        if (pendingStopEndFiles.credit() == MAX_PENDING_STOP_CREDITS) {
-            android.util.Log.w(TAG, "pendingStopEndFiles at cap $MAX_PENDING_STOP_CREDITS ($reason)")
-        }
-        return true
-    }
-
-    private fun MpvCore.rollbackPendingStopCounter(reason: String) {
-        pendingStopEndFiles.rollback()
-    }
-
     /**
      * The playlist entry a core is playing. A core of its own each: one that hangs inside `loadfile` holds
      * this lock for good, and what it reports later is no longer the player's.
@@ -1280,47 +1264,33 @@ class OwnTVPlayer(
     }
     @Volatile private var playing = PlayingEntry()
 
-    private fun MpvCore.loadfileWithStopClassification(url: String, reason: String, generation: Int) {
+    private fun MpvCore.loadfileWithStopClassification(url: String, generation: Int) {
         val entry = playing
         synchronized(entry) {
-            val counted = incrementPendingStopCounter(reason)
-            try {
-                // A document has no path for mpv to open, so it is handed an already-open descriptor
-                // instead. Everything else passes through untouched.
-                val playable = contentFds.playable(sourceUrl(url))
-                // Files attaches its matching subtitles explicitly so both engines use the same tracks.
-                val status = if (currentMetaSnapshot().localFile != null) {
-                    command(arrayOf("loadfile", playable, "replace", "-1", "sub-auto=no"))
-                } else {
-                    command(arrayOf("loadfile", playable))
-                }
-                check(status > 0) { status }
-                entry.id = status
-                entry.redirectsLeft = MAX_REDIRECTS
-                entry.awaitsNext = false
-                entry.fromPlaylist = false
-                entry.following = 0
-                entry.generation = generation
-                markActiveFile(true)
-            } catch (t: Throwable) {
-                if (counted) rollbackPendingStopCounter(reason)
-                throw t
+            // A document has no path for mpv to open, so it is handed an already-open descriptor
+            // instead. Everything else passes through untouched.
+            val playable = contentFds.playable(sourceUrl(url))
+            // Files attaches its matching subtitles explicitly so both engines use the same tracks.
+            val status = if (currentMetaSnapshot().localFile != null) {
+                command(arrayOf("loadfile", playable, "replace", "-1", "sub-auto=no"))
+            } else {
+                command(arrayOf("loadfile", playable))
             }
+            check(status > 0) { status }
+            entry.id = status
+            entry.redirectsLeft = MAX_REDIRECTS
+            entry.awaitsNext = false
+            entry.fromPlaylist = false
+            entry.following = 0
+            entry.generation = generation
+            markActiveFile(true)
         }
     }
 
-    private fun MpvCore.stopWithStopClassification(reason: String) {
-        val counted = incrementPendingStopCounter(reason)
-        try {
-            check(command(arrayOf("stop")) >= 0)
-            markActiveFile(false)
-        } catch (t: Throwable) {
-            if (counted) rollbackPendingStopCounter(reason)
-            throw t
-        }
+    private fun MpvCore.stopWithStopClassification() {
+        check(command(arrayOf("stop")) >= 0)
+        markActiveFile(false)
     }
-
-    private fun consumePendingStopEndFile(): Boolean = pendingStopEndFiles.consume()
 
     /** Every setting this engine reads, as one process-wide snapshot — see [PlaybackSettings]. */
     private val playbackSettings = PlaybackSettings.of(settings)
@@ -1504,9 +1474,6 @@ class OwnTVPlayer(
     private val audioRescue = AudioRescue()
 
     @Volatile private var loadGeneration = 0
-    // App-issued loadfile/stop commands can leave a cleanup END_FILE behind. Track those separately
-    // so mpv's event thread can classify them as STOP instead of startup failure or reconnect.
-    private val pendingStopEndFiles = PendingStopCredits(MAX_PENDING_STOP_CREDITS)
     private val mpvHasActiveFile = AtomicBoolean(false)
     private var errorCheckJob: Job? = null
     private var videoCheckJob: Job? = null
@@ -1608,10 +1575,6 @@ class OwnTVPlayer(
     var currentTitle: String? = null
         private set
     var currentSubtitle: String? = null
-        private set
-    var currentYear: String? = null
-        private set
-    var currentLogoUrl: String? = null
         private set
     var isLiveContent: Boolean = false
         private set
@@ -1733,7 +1696,7 @@ class OwnTVPlayer(
         load.expectingPlayback = false
         val stopped = kotlinx.coroutines.CompletableDeferred<Unit>()
         mpvAsync {
-            try { stopWithStopClassification("live eof check") } finally { stopped.complete(Unit) }
+            try { stopWithStopClassification() } finally { stopped.complete(Unit) }
         }
         if (kotlinx.coroutines.withTimeoutOrNull(MPV_READ_TIMEOUT_MS) { stopped.await() } == null) {
             if (gen != loadGeneration || currentUrl != url) return
@@ -2805,7 +2768,7 @@ class OwnTVPlayer(
         val failedOnExo = exoActive
         deactivateExo()
         if (failedOnExo) _engineChip.value = "EXO" // the error screen names the engine that was playing
-        if (initialized) mpvAsync { stopWithStopClassification("file gone") }
+        if (initialized) mpvAsync { stopWithStopClassification() }
         _isPlaying.value = false
         _buffering.value = false
         _error.value = PlaybackFailure.FileGone
@@ -3102,7 +3065,7 @@ class OwnTVPlayer(
         if (mpv == null) { start(); return }
         mpvAsync {
             if (mpvHasActiveFile.get()) {
-                runCatching { stopWithStopClassification(reason) }.onFailure { android.util.Log.w(TAG, "mpv stop failed ($reason): $it") }
+                runCatching { stopWithStopClassification() }.onFailure { android.util.Log.w(TAG, "mpv stop failed ($reason): $it") }
             }
             releaseSurface()
             start()
@@ -3373,7 +3336,7 @@ class OwnTVPlayer(
         if (initialized) applyMpvAudioFilter()
     }
 
-    /** Play a single item (movie / live channel) — clears any queue. [muted] is used by the live preview.
+    /** Play a single item (movie / live channel) — clears any queue.
      *  [userAgent] is the per-source custom UA from source settings; null means use the default. */
     fun play(
         url: String,
@@ -3383,7 +3346,6 @@ class OwnTVPlayer(
         logoUrl: String? = null,
         isLive: Boolean = false,
         startPositionMs: Long = 0,
-        muted: Boolean = false,
         /** Catch-up / live-rewind archive stream — see [ItemState.archiveThisItem]. */
         isArchive: Boolean = false,
         startPaused: Boolean = false,
@@ -3447,7 +3409,7 @@ class OwnTVPlayer(
         playlistIndex = 0
         updateNav()
         _zoomMode.value = defaultZoom // start new content at the user's default zoom
-        if (!muted) setVolume(defaultVolume) // …and at the default volume; loadUrl re-applies any per-item override
+        setVolume(defaultVolume) // …and at the default volume; loadUrl re-applies any per-item override
         loadUrl(
             url,
             MediaMeta(
@@ -3456,7 +3418,6 @@ class OwnTVPlayer(
             ),
             isLive,
             startPositionMs,
-            muted,
             isArchive = isArchive,
             startPaused = startPaused || pausedWhileWaiting,
         )
@@ -3531,6 +3492,8 @@ class OwnTVPlayer(
     /** The queue load whose URL is still being fetched (a Jellyfin PlaybackInfo, a Stalker link), or -1.
      *  The previous track keeps playing meanwhile, and its end must not advance the queue a second time. */
     private var resolvingQueueGeneration = -1
+    /** True while that link is fetched: the title and length on show are still the previous item's. */
+    internal val fetchingLink: Boolean get() = resolvingQueueGeneration == queueLoadGeneration
     /** Loads the queue item whose link could not be fetched again, for [retry]: until its link is there, the
      *  address, title and position are still the previous item's. */
     private var failedQueueLoad: (() -> Unit)? = null
@@ -3887,7 +3850,6 @@ class OwnTVPlayer(
         meta: MediaMeta,
         isLive: Boolean,
         startPositionMs: Long,
-        muted: Boolean = false,
         resetRetries: Boolean = true,
         isArchive: Boolean = false,
         startPaused: Boolean = false,
@@ -3948,9 +3910,6 @@ class OwnTVPlayer(
         if (resetRetries) deactivateExo() // a brand-new item always plays on mpv (drops any Exo handoff)
         currentTitle = meta.title
         currentSubtitle = meta.subtitle
-        currentYear = meta.year
-        currentLogoUrl = meta.logoUrl
-        currentSeasonNumber = meta.seasonNumber
         currentEpisodeNumber = meta.episodeNumber
         currentRewindStartMs = meta.rewindStartMs
         // reactive — refreshes the HUD title / "now watching" card on every load
@@ -4121,9 +4080,8 @@ class OwnTVPlayer(
             )
             return
         }
-        // Mute is a global mpv property, so set it now (applies whenever the file actually loads). The
-        // live preview mutes; everything else plays with sound.
-        mpvAsync { setPropertyBoolean("mute", muted) }
+        // Mute is a global mpv property, so set it now (applies whenever the file actually loads).
+        mpvAsync { setPropertyBoolean("mute", false) }
         // Defer the actual loadfile until a surface exists, otherwise mpv inits video output with no
         // surface and falls back to audio-only. attachSurface() flushes the pending load.
         // A back-to-back >1080p (4K-class) load on the SAME reused Surface throws Realtek 0x80001000 / a
@@ -4191,7 +4149,7 @@ class OwnTVPlayer(
                             // panel saw.
                             LiveDiagnosticsLog.event("mpv live open timed out after ${openingMs}ms — surfacing error")
                             showLiveOpenFailure()
-                            mpvAsync { stopWithStopClassification("live open timeout") }
+                            mpvAsync { stopWithStopClassification() }
                             return@launch
                         }
                         continue
@@ -4553,18 +4511,13 @@ class OwnTVPlayer(
                 onMain { if (gen == loadGeneration) onEndFile(gen) }
                 return@mpvAsync
             }
-            loadfileWithStopClassification(url, "replacement loadfile", gen)
+            loadfileWithStopClassification(url, gen)
             setPropertyBoolean("pause", false)
         }
         // mpv only fires the "pause" observer on a *change*; at startup pause is already false, so the
         // observer never fires and nothing would move this off its initial value. Seed it here —
         // otherwise the HUD sits on a stale paused state while the stream is actually running.
         _isPlaying.value = !load.pendingStartPaused
-    }
-
-    /** Mute/unmute without reloading — lets preview → fullscreen reuse the same stream connection. */
-    fun setMuted(muted: Boolean) {
-        if (initialized) mpvAsync { setPropertyBoolean("mute", muted) }
     }
 
     /** The live tune still waiting to open, which Play and Pause are for until an engine has its stream. */
@@ -5014,7 +4967,7 @@ class OwnTVPlayer(
         errorCheckJob?.cancel()
         videoCheckJob?.cancel()
         liveStallJob?.cancel()
-        if (initialized) mpvAsync { stopWithStopClassification("stop") }
+        if (initialized) mpvAsync { stopWithStopClassification() }
         currentUrl = null
         abandonedLiveUrl = null
         pendingUrl = null
@@ -5162,9 +5115,6 @@ class OwnTVPlayer(
         loadGeneration++
         pendingUrl = null
         load.exoStarting = false
-        // The core about to be destroyed owes these END_FILEs; the fresh one must not inherit them, or
-        // its first genuine failure would be misclassified as our own cleanup.
-        pendingStopEndFiles.reset()
         markActiveFile(false)
         oldMpv?.let(::retireCore)
         // Force the UI to recreate the SurfaceView, so the fresh mpv instance gets a clean decoder binding
@@ -6059,7 +6009,7 @@ class OwnTVPlayer(
     // They arrive on mpv's own event thread. Each is posted to the main thread, in arrival order, and
     // handled there with everything else that changes playback state; the event thread keeps only what
     // must be read while mpv still describes the event (the opened file's tracks, the END_FILE reason and
-    // the stop credits, which mpv's command thread hands out).
+    // which entry it belongs to).
     private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
 
     private fun onMain(block: () -> Unit) {
@@ -6199,7 +6149,7 @@ class OwnTVPlayer(
         load.expectingPlayback = false
         errorCheckJob?.cancel()
         pendingUrl = null
-        mpvAsync { stopWithStopClassification("decodeGuard") }
+        mpvAsync { stopWithStopClassification() }
         scope.launch {
             _isPlaying.value = false
             _buffering.value = false
@@ -6312,10 +6262,7 @@ class OwnTVPlayer(
                 val count = core.getPropertyInt("playlist-count") ?: 1
                 current.following = (count - 1 - (core.getPropertyInt("playlist-pos") ?: 0)).coerceAtLeast(0)
             }
-            if (entry != current.id || current.generation != loadGeneration) {
-                if (eventId == MPVLib.MpvEvent.MPV_EVENT_END_FILE) consumePendingStopEndFile()
-                return
-            }
+            if (entry != current.id || current.generation != loadGeneration) return
             if (eventId == MPVLib.MpvEvent.MPV_EVENT_START_FILE) startedGeneration = current.generation
             if (eventId == MPVLib.MpvEvent.MPV_EVENT_END_FILE) {
                 current.id = 0
@@ -6339,10 +6286,7 @@ class OwnTVPlayer(
             current.generation
         }
         if (eventId == MPVLib.MpvEvent.MPV_EVENT_END_FILE) {
-            if (reason == MPVLib.MpvEndFileReason.STOP) {
-                consumePendingStopEndFile()
-                return
-            }
+            if (reason == MPVLib.MpvEndFileReason.STOP) return
             markActiveFile(false)
             onMain { onEndFile(generation) }
         } else if (eventId == MPVLib.MpvEvent.MPV_EVENT_FILE_LOADED) {
@@ -6357,21 +6301,6 @@ class OwnTVPlayer(
             MPVLib.MpvEvent.MPV_EVENT_FILE_LOADED -> {
                 // Stale FILE_LOADED from mpv's own stop() during a handoff to Exo, not a real load.
                 if (exoActive) return
-                // Observation only — do NOT clear the counter here. Each app-issued loadfile/stop credits
-                // exactly one cleanup END_FILE, and that END_FILE can legitimately arrive *after* the new
-                // file's FILE_LOADED. The old `getAndSet(0)` threw those credits away, so the late END_FILE
-                // was misread as a playback failure and triggered a spurious retry/hard reset. Credits are
-                // consumed only by consumePendingStopEndFile(), one event each; the increment side is
-                // bounded so an unmatched credit can't accumulate.
-                val pendingStops = pendingStopEndFiles.peek()
-                if (pendingStops > 0) {
-                    android.util.Log.i(
-                        TAG,
-                        "FILE_LOADED with pendingStopEndFiles=$pendingStops generation=$loadGeneration " +
-                            "live=$isLiveContent; awaiting their END_FILEs",
-                    )
-                }
-                // mpv's own state, beside the credits mpv's command thread hands out against it.
                 markActiveFile(true)
                 val gen = generation
                 val m = mpv
@@ -6751,7 +6680,7 @@ class OwnTVPlayer(
         enforceDecodeGuard()
     }
 
-    /** An END_FILE that no credit absorbed and that was not our own stop (see [event]). */
+    /** An END_FILE of the current entry that was not our own stop (see [event]). */
     private fun onEndFile(gen: Int, serverFileChecked: Boolean = false) {
         // The file that ended belonged to a load since replaced or stopped; what follows is about this one.
         if (gen != loadGeneration) {

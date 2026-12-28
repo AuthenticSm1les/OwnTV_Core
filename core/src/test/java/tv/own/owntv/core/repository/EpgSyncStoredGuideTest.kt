@@ -316,6 +316,33 @@ class EpgSyncStoredGuideTest {
     }
 
     @Test
+    fun `a guide known never to close is downloaded once and removes nothing`() = runBlocking {
+        val store = EpgSourceStore(context)
+        val source = store.add("Guide", url)
+        body = feed(programme("plain", 1, 2, "next")).substringBefore("</tv>").toByteArray()
+        refreshEpgSource(source, repository, store)
+        requests.set(0)
+        val before = titles("replay")
+        assertEquals(1, refreshEpgSource(source, repository, store))
+        assertEquals(1, requests.get())
+        assertEquals(before, titles("replay"))
+        assertEquals("the good copy", cache.readText())
+        assertNull(store.getAll().first { it.id == source.id }.lastError)
+        store.remove(source.id)
+    }
+
+    @Test
+    fun `a feed cut off inside a programme is downloaded twice every time`() = runBlocking {
+        val store = EpgSourceStore(context)
+        val source = store.add("Guide", url)
+        body = feed(programme("plain", 1, 2, "next"), programme("plain", 2, 3, "cut title"))
+            .substringBefore("title</title>").toByteArray()
+        repeat(2) { assertEquals(1, refreshEpgSource(source, repository, store)) }
+        assertEquals(4, requests.get())
+        store.remove(source.id)
+    }
+
+    @Test
     fun `deleting old rows goes through an index`() = runBlocking {
         db.epgDao().upsertProgrammes((0 until 3000).map { stored("c${it % 50}", it / 50 - 40, it / 50 - 39, "p$it") })
         BulkInsertHelper(db).analyzeTables("epg_programmes")

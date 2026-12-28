@@ -23,6 +23,8 @@
 - **Teletext subtitles are listed by language when mpv plays the channel** `51142653`
 - **A live channel knows how far it is behind live and can jump back** `07daad19`
 - **Playlists can be put in your own order, and a category of your own can follow whole folders** `31f86fe9`
+- **Go back to the previous version without losing data** `b743a4d8`
+- **Popular, top rated and new titles are on Home by default** `27d23f8e`
 
 ### 🐛 Fixes
 
@@ -67,6 +69,15 @@
 - **mpv, films and engine switches: surface, speed, pause and place stay right; playlist links, RTSP and Dolby Vision 7 play** `fba2f47d`
 - **A rewind after a break in the stream shows how far behind live it really is** `09f657b5`
 - **A recording to a Windows share survives a short loss of the network** `da282dd9`
+- **Two recordings of one name keep their files in order on every system** `4c65155d`
+- **A guide that never writes its closing tag is loaded once, not twice** `44792322`
+- **A recording or downloaded episode opens in the player chosen for its section** `f31b19c6`
+- **A restore never gives data to the wrong profile, guide or subtitle** `5063ded9`
+- **Leaving a screen stops its download at once** `fa2b46dc`
+- **A manual recording keeps its times when the clocks change** `9303c560`
+- **Pausing a download that has just finished no longer marks it as paused** `5a736c62`
+- **Downloaded subtitles and skip times stay with their own film** `257b930f`
+- **"New in cinemas and on TV" no longer repeats the titles of Popular** `d2980079`
 
 **Closed:** PRs #109
 

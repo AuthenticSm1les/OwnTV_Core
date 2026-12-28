@@ -150,6 +150,20 @@
     <string name="update_damaged_download">Обновление скачалось не полностью. Проверьте подключение и повторите попытку.</string>
     <string name="update_install_rejected">Системный установщик отклонил обновление: <xliff:g id="reason">%1$s</xliff:g></string>
     <string name="update_ready">OwnTV v<xliff:g id="available">%1$s</xliff:g> готова к установке (у вас v<xliff:g id="current">%2$s</xliff:g>).</string>
+    <string name="goback_title">Вернуться к предыдущей версии</string>
+    <string name="goback_button">Вернуться</string>
+    <string name="goback_looking">Поиск предыдущей версии…</string>
+    <string name="goback_not_offered">Для этого выпуска нет более ранней версии, к которой можно вернуться.</string>
+    <string name="goback_no_room">Вернуться невозможно. Обновление изменило базу данных, а свободного места для копии старой базы не хватило.</string>
+    <string name="goback_body">OwnTV вернётся к версии <xliff:g id="version">%1$s</xliff:g>. Ваши плейлисты, избранное, история и настройки сохранятся, включая изменения, сделанные после обновления. Когда загрузка завершится, система предложит установить эту версию.</string>
+    <string name="goback_downloading">Загрузка предыдущей версии… <xliff:g id="percent">%1$d</xliff:g>%%</string>
+    <string name="goback_saving">Сохранение ваших данных…</string>
+    <string name="goback_not_saved">Не удалось сохранить ваши данные, поэтому OwnTV не вернулась к предыдущей версии. Ничего не изменено.</string>
+    <string name="goback_failed">Не удалось скачать или установить предыдущую версию. Проверьте соединение и свободное место, затем повторите попытку.</string>
+    <string name="goback_rescue_title">OwnTV не запускается</string>
+    <string name="goback_rescue_body">OwnTV три раза подряд закрылась при запуске. Можно вернуться к предыдущей версии или попробовать ещё раз.</string>
+    <string name="goback_rescue_not_saved">Не удалось сохранить ваши данные. Если всё равно вернуться, плейлисты, избранное, история и настройки станут такими, какими были до обновления. Изменения, сделанные после него, будут потеряны.</string>
+    <string name="goback_anyway">Всё равно вернуться</string>
     <string name="recovery_title">OwnTV не удалось открыть базу данных</string>
     <string name="recovery_data_safe_full">Ваши профили, плейлисты, избранное и история НЕ удалены — произошёл сбой обновления базы данных, а данные всё ещё находятся на этом устройстве.\n\nПожалуйста, сообщите об этом, чтобы проблему можно было устранить, и приложите сообщение ниже.</string>
     <string name="recovery_retry">Попробовать ещё раз</string>
