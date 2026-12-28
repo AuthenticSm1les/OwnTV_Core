@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -40,6 +41,7 @@ class EpgSourceStore(private val context: Context) {
         val LIST = stringPreferencesKey("sources")
         val NEXT_ID = longPreferencesKey("next_id") // counts down: -1, -2, …
         val MIGRATED = longPreferencesKey("migrated_v1")
+        val NEVER_CLOSES = stringSetPreferencesKey("never_closes")
     }
 
     val sources: Flow<List<EpgSource>> = context.epgStore.data.map { prefs ->
@@ -118,6 +120,16 @@ class EpgSourceStore(private val context: Context) {
     suspend fun markError(id: Long, message: String?) {
         context.epgStore.edit { prefs ->
             prefs[Keys.LIST] = EpgSourceJson.write(EpgSourceJson.parse(prefs[Keys.LIST]).map { if (it.id == id) it.copy(lastError = message) else it })
+        }
+    }
+
+    /** Whether the feed at [url] is known to be written without its closing tag. */
+    suspend fun neverCloses(url: String): Boolean = url in context.epgStore.data.first()[Keys.NEVER_CLOSES].orEmpty()
+
+    suspend fun setNeverCloses(url: String, neverCloses: Boolean) {
+        context.epgStore.edit { prefs ->
+            val known = prefs[Keys.NEVER_CLOSES].orEmpty()
+            if (neverCloses != (url in known)) prefs[Keys.NEVER_CLOSES] = if (neverCloses) known + url else known - url
         }
     }
 
