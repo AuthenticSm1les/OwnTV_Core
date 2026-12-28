@@ -1952,9 +1952,12 @@ class SettingsRepository(private val context: Context, private val localeStore: 
     val externalPlayerSeries: Flow<Boolean> = prefsFlow { it[Keys.EXTERNAL_PLAYER_SERIES] ?: it[Keys.EXTERNAL_PLAYER] ?: false }
     val externalPlayerLive: Flow<Boolean> = prefsFlow { it[Keys.EXTERNAL_PLAYER_LIVE] ?: false }
 
-    /** A download is a movie or an episode, so it follows that section's setting. */
-    fun externalPlayerFor(mediaType: tv.own.owntv.core.model.MediaType): Flow<Boolean> =
-        if (mediaType == tv.own.owntv.core.model.MediaType.SERIES) externalPlayerSeries else externalPlayerMovies
+    /** A file on the drive follows the setting of the section it came from: a recording is Live TV, an episode Series. */
+    fun externalPlayerFor(mediaType: tv.own.owntv.core.model.MediaType): Flow<Boolean> = when (mediaType) {
+        tv.own.owntv.core.model.MediaType.LIVE -> externalPlayerLive
+        tv.own.owntv.core.model.MediaType.MOVIE -> externalPlayerMovies
+        tv.own.owntv.core.model.MediaType.SERIES, tv.own.owntv.core.model.MediaType.EPISODE -> externalPlayerSeries
+    }
 
     suspend fun setExternalPlayer(section: ExternalPlayerSection, enabled: Boolean) {
         val key = when (section) {
