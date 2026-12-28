@@ -100,6 +100,12 @@ class TimeshiftHoleTest {
         rewindBySixtySeconds()
     }
 
+    @Test
+    fun `a rewind of a minute stays one after the numbers started again at zero`() {
+        saveAcrossReset(restartAt = 0, before = 5_000)
+        rewindBySixtySeconds()
+    }
+
     private fun piece(durationMs: Long) {
         session.beginPiece()
         session.write(byteArrayOf(1), 0, 1)
@@ -114,7 +120,7 @@ class TimeshiftHoleTest {
         session.markGap()
         now.addAndGet(60_000)
         repeat(3) { piece(2_000) }
-        val afterHole = session.wallStartOf(3)!!
+        val afterHole = session.gaps().single().last + 1
         assertEquals(3L, session.pieceAt(afterHole - 10_000))
         assertEquals(3L, session.pieceAt(afterHole - 10_000, watchingWallMs = afterHole + 5_000))
         assertEquals(2L, session.pieceAt(afterHole - 10_000, watchingWallMs = afterHole + 1_000))

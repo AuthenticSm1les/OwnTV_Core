@@ -207,9 +207,6 @@ class TimeshiftSession(
 
     val isEmpty: Boolean get() = synchronized(lock) { pieces.isEmpty() }
 
-    /** The piece a player at the live edge starts from — the one being written. */
-    fun livePieceIndex(): Long? = synchronized(lock) { pieces.lastOrNull()?.index }
-
     /** The wall-clock instant the oldest saved picture belongs to. */
     fun oldestWallMs(): Long? = synchronized(lock) { pieces.firstOrNull()?.wallStartMs }
 
@@ -224,9 +221,6 @@ class TimeshiftSession(
      * from the clock, not from its own edge.
      */
     fun playableEdgeWallMs(): Long? = liveEdgeWallMs()?.coerceAtMost(clock())
-
-    /** Where piece [index] starts on the wall clock, or null once it has been dropped. */
-    fun wallStartOf(index: Long): Long? = synchronized(lock) { pieces.firstOrNull { it.index == index }?.wallStartMs }
 
     /**
      * The piece holding wall-clock instant [wallMs]; the oldest when that has already been dropped.
