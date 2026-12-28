@@ -130,6 +130,15 @@ sealed interface TrendingHomeItem {
     ) : TrendingHomeItem
 }
 
+/** A row of a TMDB list: films and series in turns, best placed first, [without] the titles another row shows. */
+internal fun tmdbRow(items: List<TrendingHomeItem>, without: Set<String>): List<TrendingHomeItem> {
+    fun best(type: MediaType) = items.filter { it.snapshot.mediaType == type && it.stableKey !in without }
+        .sortedBy { it.snapshot.trendingRank }
+        .take(TrendingMatcher.MAX_PER_MEDIA_TYPE)
+    return interleave(best(MediaType.MOVIE), best(MediaType.SERIES))
+        .takeIf { it.size >= TrendingDao.MIN_ELIGIBLE_ITEMS }.orEmpty()
+}
+
 /** The guide behind a live rail in "On now" mode: the channels, and their programmes in the window. */
 @Immutable
 data class GuideSliceState(
@@ -222,8 +231,10 @@ class HomeFeedReader(
                 metadataEnabled = metadataConfig.enabled,
                 preferredLanguage = preferredLanguage,
             )
+            // Popular comes first: what it shows is left out of the new titles, which TMDB lists there too.
+            var popular = emptySet<String>()
             val tmdbRows = TmdbList.entries.filter { it.row in config.visibleTmdbLists }.associate { list ->
-                list.row to buildTrendingItems(
+                val items = buildTrendingItems(
                     movieSourceIds = movieIds,
                     seriesSourceIds = seriesIds,
                     hidden = hidden,
@@ -231,7 +242,10 @@ class HomeFeedReader(
                     metadataEnabled = metadataConfig.enabled,
                     preferredLanguage = preferredLanguage,
                     feed = list.feed,
+                    without = if (list == TmdbList.NEW) popular else emptySet(),
                 )
+                if (list == TmdbList.POPULAR) popular = items.mapTo(mutableSetOf()) { it.stableKey }
+                list.row to items
             }.filterValues { it.isNotEmpty() }
             val trendingSeriesIds = trending.filterIsInstance<TrendingHomeItem.Series>().map { it.series.id }
             val trendingSeasonCounts = if (trendingSeriesIds.isEmpty()) emptyMap() else {
@@ -381,6 +395,7 @@ class HomeFeedReader(
         metadataEnabled: Boolean,
         preferredLanguage: String,
         feed: String = TRENDING_FEED,
+        without: Set<String> = emptySet(),
     ): List<TrendingHomeItem> {
         if (!metadataEnabled) return emptyList()
         val sourceIds = (movieSourceIds + seriesSourceIds).toList()
@@ -417,15 +432,13 @@ class HomeFeedReader(
                         .thenBy { it.snapshot.position },
                 )
             }
+        if (feed != TRENDING_FEED) return tmdbRow(deduplicated, without)
         val movies = deduplicated.filter { it.snapshot.mediaType == MediaType.MOVIE }
             .sortedBy { it.snapshot.trendingRank }
             .take(TrendingMatcher.MAX_PER_MEDIA_TYPE)
         val series = deduplicated.filter { it.snapshot.mediaType == MediaType.SERIES }
             .sortedBy { it.snapshot.trendingRank }
             .take(TrendingMatcher.MAX_PER_MEDIA_TYPE)
-        if (feed != TRENDING_FEED) {
-            return interleave(movies, series).takeIf { it.size >= TrendingDao.MIN_ELIGIBLE_ITEMS }.orEmpty()
-        }
         val seriesTarget = if (movies.size >= 5) 5 else TrendingMatcher.MAX_TOTAL - movies.size
         val selectedSeries = series.take(seriesTarget)
         val selectedMovies = movies.take(TrendingMatcher.MAX_TOTAL - selectedSeries.size)
