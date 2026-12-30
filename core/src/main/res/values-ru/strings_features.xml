@@ -627,7 +627,7 @@
         <item quantity="one"><xliff:g id="count">%1$d</xliff:g> час</item>
         <item quantity="few"><xliff:g id="count">%1$d</xliff:g> часа</item>
         <item quantity="many"><xliff:g id="count">%1$d</xliff:g> часов</item>
-        <item quantity="other"><xliff:g id="count">%1$d</xliff:g> часа</item>
+        <item quantity="other"><xliff:g id="count">%1$d</xliff:g> часов</item>
     </plurals>
     <string name="sports_add_league">Добавить лигу</string>
     <string name="sports_add_league_description">Найти на ESPN лигу, которой нет в списке</string>

@@ -627,7 +627,7 @@
         <item quantity="one"><xliff:g id="count">%1$d</xliff:g> godzina</item>
         <item quantity="few"><xliff:g id="count">%1$d</xliff:g> godziny</item>
         <item quantity="many"><xliff:g id="count">%1$d</xliff:g> godzin</item>
-        <item quantity="other"><xliff:g id="count">%1$d</xliff:g> godziny</item>
+        <item quantity="other"><xliff:g id="count">%1$d</xliff:g> godzin</item>
     </plurals>
     <string name="sports_add_league">Dodaj ligę</string>
     <string name="sports_add_league_description">Wyszukaj w ESPN ligę, której brakuje na liście</string>

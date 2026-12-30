@@ -626,7 +626,7 @@
     <plurals name="sports_find_channels_hours">
         <item quantity="one"><xliff:g id="count">%1$d</xliff:g> hodina</item>
         <item quantity="few"><xliff:g id="count">%1$d</xliff:g> hodiny</item>
-        <item quantity="many"><xliff:g id="count">%1$d</xliff:g> hodiny</item>
+        <item quantity="many"><xliff:g id="count">%1$d</xliff:g> hodin</item>
         <item quantity="other"><xliff:g id="count">%1$d</xliff:g> hodin</item>
     </plurals>
     <string name="sports_add_league">Přidat ligu</string>
