@@ -5011,9 +5011,10 @@ class OwnTVPlayer(
      *  never arrives without ever reporting an error, so the spinner would otherwise never clear. */
     fun abandonLive(reason: String) {
         val url = currentUrl
+        val fallback = if (item.accountInUse) PlaybackFailure.AccountInUse else PlaybackFailure.Channel
         stop()
         abandonedLiveUrl = url
-        _error.value = PlayerErrors.visibleFailure(reason, url, PlaybackFailure.Channel)
+        _error.value = PlayerErrors.visibleFailure(reason, url, fallback)
     }
 
     /** The channel [abandonLive] gave up on, for [retry]; cleared by the next load and by [stop]. */
@@ -6065,6 +6066,7 @@ class OwnTVPlayer(
                     load.expectingPlayback = false // playback actually started
                     _playbackStarted.value = true
                     item.hasPlayed = true
+                    item.accountInUse = false
                     item.playedUrl = null // the address on hand is the one that plays
                 }
                 logLiveFirstPosition()
@@ -6772,6 +6774,7 @@ class OwnTVPlayer(
                     _error.value = PlaybackFailure.NoInternet
                     return@launch
                 }
+                if (load.lastMpvError?.let { PlayerErrors.httpStatusIn(it) } == 458) item.accountInUse = true
                 // A LIVE stream that retried once and still won't start may be on a panel that only
                 // serves HLS — try the `.m3u8` variant of the same channel before erroring (we
                 // default to `.ts` since it's more widely supported, with this as the safety net).
@@ -7112,6 +7115,9 @@ internal data class ItemState(
     /** Silent auto-retry budget for a load that fails to start (cold-boot decoder-busy, a provider 5xx,
      *  the surface-timing race). Counts up across retries with backoff, then the error UI takes over. */
     @field:Volatile var autoRetries: Int = 0,
+    /** The provider answered an open of this item with "account already in use" and it has not played since.
+     *  Kept across the retries: the one on hand when the player gives up has often heard nothing yet. */
+    @field:Volatile var accountInUse: Boolean = false,
     /** Set when the user hits "Cancel" on the next-episode countdown card - suppresses the automatic
      *  end-of-file advance for the CURRENT item only. */
     var autoNextCancelled: Boolean = false,

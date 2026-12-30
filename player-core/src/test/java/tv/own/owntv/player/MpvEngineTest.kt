@@ -777,6 +777,19 @@ class MpvEngineTest {
         assertFalse("still paused when ExoPlayer has it", h.player.playRequested)
     }
 
+    /** The give-up alarm can ring when the retry on hand has heard nothing yet. */
+    @Test
+    fun givingUpOnAChannelTheProviderRefusedSaysTheAccountIsInUse() {
+        h.playLive(A)
+        failToOpen("ffmpeg: https: HTTP error 458 ")
+        h.player.abandonLive("no picture within 30s of tuning")
+        assertEquals(PlaybackFailure.AccountInUse, h.player.error.value)
+
+        h.playLive(B)
+        h.player.abandonLive("no picture within 30s of tuning")
+        assertEquals("the next channel starts clean", PlaybackFailure.Channel, h.player.error.value)
+    }
+
     @Test
     fun aStoppedPlayerHasNothingToRetry() {
         h.playLive(A)
