@@ -5,6 +5,7 @@ import android.app.ApplicationExitInfo
 import android.content.Context
 import android.os.Build
 import androidx.annotation.RequiresApi
+import tv.own.owntv.core.network.HttpClient
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -39,7 +40,7 @@ object AppExitReport {
             .joinToString("\n") { exit ->
                 buildString {
                     append("[${stamp.format(Date(exit.timestamp))}] ${reasonName(exit.reason)} · status ${exit.status} · importance ${exit.importance}")
-                    exit.description?.takeIf { it.isNotBlank() }?.let { append("\n  $it") }
+                    exit.description?.takeIf { it.isNotBlank() }?.let { append("\n  ${HttpClient.redactUrl(it)}") }
                     runCatching { trace(exit) }.getOrNull()?.let { append("\n").append(it.prependIndent("  ")) }
                 }
             }
@@ -100,7 +101,7 @@ object AppExitReport {
             ?.firstOrNull { it.number == 2 }?.bytes?.let(::protoFields).orEmpty()
         val lines = buildList {
             signal.text(2)?.let { add("signal: $it ${signal.text(4).orEmpty()}".trim()) }
-            fields.text(14)?.let { add("abort: $it") }
+            fields.text(14)?.let { add("abort: ${HttpClient.redactUrl(it)}") } // a library may name the stream in it
             thread.text(2)?.let { add("thread: $it") }
             thread.filter { it.number == 4 }.take(MAX_FRAMES).forEachIndexed { i, field ->
                 val frame = field.bytes?.let(::protoFields).orEmpty()

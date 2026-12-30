@@ -101,6 +101,9 @@ class SportsLeagueFinderTest {
     @Test fun `no pages is empty, no answer is a failure`() {
         source.months = { throw SportsHttpException(400) }
         assertEquals(LeagueCheck.EMPTY, runBlocking { finder.check(australia) })
+        source.months = { if (it.monthValue == 1) MonthBoard(emptyList(), now - 200 * day) else throw SportsHttpException(404) }
+        source.rows = listOf(StandingsRow(1, Team("1", "A"), 0, 0, 0, 0, 0, 0, "0", 0))
+        assertEquals("one month without a page", LeagueCheck.OK, runBlocking { finder.check(australia) })
         source.months = { throw SportsHttpException(503) }
         assertEquals(LeagueCheck.FAILED, runBlocking { finder.check(australia) })
     }
@@ -116,6 +119,13 @@ class SportsLeagueFinderTest {
         assertTrue("another profile does not get it", SportsConfig.fromJson("""{"leagues":["${mexico.key}"]}""").leagues.isEmpty())
         val without = c.withoutLeague(mexico.key)
         assertTrue(without.addedLeagues.isEmpty() && without.leagues.isEmpty())
+    }
+
+    @Test fun `a league that no longer fits is not chosen either`() {
+        val full = (1..SportsConfig.MAX_ADDED_LEAGUES).fold(SportsConfig()) { c, i -> c.withLeague(mexico.copy(slug = "x.$i")) }
+        assertEquals(SportsConfig.MAX_ADDED_LEAGUES, full.addedLeagues.size)
+        assertEquals(full, full.withLeague(mexico))
+        assertEquals("one it has already", full, full.withLeague(mexico.copy(slug = "x.1")))
     }
 
     @Test fun `a built-in league is only chosen`() {

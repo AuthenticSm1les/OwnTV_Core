@@ -135,6 +135,15 @@ internal class RecordingOutput(
     /** All of the recording's files together. */
     val totalBytes: Long get() = earlier + size
 
+    /** Drops what was written after [total] bytes: the start of a segment that is fetched again as a whole. */
+    fun cutBack(total: Long) {
+        val file = (current as? MediaTarget.Path)?.file ?: return
+        val left = total - earlier
+        if (left !in 1 until size) return
+        java.io.RandomAccessFile(file, "rw").use { it.setLength(left) }
+        size = left
+    }
+
     fun usableSpace(): Long = current.usableSpace()
 
     /** Time for the next file, at the next place one can begin. */
@@ -268,6 +277,7 @@ internal class RecordingOutput(
 private class FragmentClock(init: ByteArray) {
     private val scales = mutableMapOf<Int, Long>()
     private var originSeconds: Long? = null
+    private var newest = 0.0
     private var buffer = ByteBuffer.allocate(16)
     private var remaining = 0L
     private var collecting = false
@@ -333,8 +343,12 @@ private class FragmentClock(init: ByteArray) {
                     val ticks = if (wide) time.getLong(4) else time.getInt(4).toLong() and 0xffffffffL
                     if (ticks < 0) return@decode
                     // Leave a second for sound that starts just before the first picture.
-                    val base = originSeconds ?: (ticks / scale - 1).coerceAtLeast(0L).also { originSeconds = it }
+                    var base = originSeconds ?: (ticks / scale - 1).coerceAtLeast(0L)
+                    // The stream's clock was set back: go on behind what is written already.
+                    if (ticks.toDouble() / scale - base < newest - CLOCK_BACK_SECONDS) base = ticks / scale - newest.toLong() - CLOCK_STEP_SECONDS
+                    originSeconds = base
                     val shifted = (ticks - base * scale).coerceAtLeast(0L)
+                    newest = maxOf(newest, shifted.toDouble() / scale)
                     if (wide) time.putLong(4, shifted) else time.putInt(4, shifted.toInt())
                 }
             }
@@ -395,5 +409,13 @@ private class FragmentClock(init: ByteArray) {
                 remaining = if (size < header) Long.MAX_VALUE else size - header
             }
         }
+    }
+
+    private companion object {
+        /** Picture and sound of one moment are never this far apart. */
+        const val CLOCK_BACK_SECONDS = 30
+
+        /** How long the last piece may have been: what follows must not lie on top of it. */
+        const val CLOCK_STEP_SECONDS = 10
     }
 }

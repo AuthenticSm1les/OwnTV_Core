@@ -4118,6 +4118,7 @@
 4	technical	core/src/main/java/tv/own/owntv/core/recording/RecordingOutput.kt	mp4
 1	log	core/src/main/java/tv/own/owntv/core/recording/RecordingOutput.kt	no further file can be made
 1	log	core/src/main/java/tv/own/owntv/core/recording/RecordingOutput.kt	recording goes on in file $number
+1	protocol	core/src/main/java/tv/own/owntv/core/recording/RecordingOutput.kt	rw
 1	protocol	core/src/main/java/tv/own/owntv/core/recording/RecordingOutput.kt	tfdt
 1	protocol	core/src/main/java/tv/own/owntv/core/recording/RecordingOutput.kt	tfhd
 1	protocol	core/src/main/java/tv/own/owntv/core/recording/RecordingOutput.kt	tkhd
@@ -7213,7 +7214,7 @@
 5	empty	core/src/main/java/tv/own/owntv/core/util/AppExitReport.kt	\0
 1	technical	core/src/main/java/tv/own/owntv/core/util/AppExitReport.kt	"main"
 1	technical	core/src/main/java/tv/own/owntv/core/util/AppExitReport.kt	#$i ${java.lang.Long.toHexString(offset)} $library ${frame.text(4).orEmpty()}
-1	technical	core/src/main/java/tv/own/owntv/core/util/AppExitReport.kt	$it
+1	protocol	core/src/main/java/tv/own/owntv/core/util/AppExitReport.kt	${HttpClient.redactUrl(it)}
 1	technical	core/src/main/java/tv/own/owntv/core/util/AppExitReport.kt	ANR
 1	technical	core/src/main/java/tv/own/owntv/core/util/AppExitReport.kt	CRASH
 1	technical	core/src/main/java/tv/own/owntv/core/util/AppExitReport.kt	CRASH_NATIVE
@@ -7231,7 +7232,7 @@
 1	technical	core/src/main/java/tv/own/owntv/core/util/AppExitReport.kt	USER_STOPPED
 1	technical	core/src/main/java/tv/own/owntv/core/util/AppExitReport.kt	Unknown wire type
 1	technical	core/src/main/java/tv/own/owntv/core/util/AppExitReport.kt	[${stamp.format(Date(exit.timestamp))}] ${reasonName(exit.reason)} · status ${exit.status} · importance ${exit.importance}
-1	technical	core/src/main/java/tv/own/owntv/core/util/AppExitReport.kt	abort: $it
+1	log	core/src/main/java/tv/own/owntv/core/util/AppExitReport.kt	abort: ${HttpClient.redactUrl(it)}
 1	technical	core/src/main/java/tv/own/owntv/core/util/AppExitReport.kt	signal: $it ${signal.text(4).orEmpty()}
 1	technical	core/src/main/java/tv/own/owntv/core/util/AppExitReport.kt	thread: $it
 1	technical	core/src/main/java/tv/own/owntv/core/util/AppExitReport.kt	yyyy-MM-dd HH:mm:ss

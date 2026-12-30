@@ -69,20 +69,26 @@ class SportsLeagueFinder(
         return try {
             var season: Long? = null
             for (m in listOf(month, month.plusMonths(1), month.minusMonths(1))) {
-                val board = gate.call { source.month(league, m) }
+                val board = pageOrNull { source.month(league, m) } ?: continue
                 if (board.matches.isNotEmpty()) return LeagueCheck.OK
                 season = board.seasonStartMs ?: season
             }
             // Between two seasons only the table is left. A league the source stopped following keeps its last one for good.
             val current = season != null && clock() - season < SEASON_MS
-            if (current && league.hasTable && gate.call { source.standings(league) }.groups.any { it.rows.isNotEmpty() }) LeagueCheck.OK
+            if (current && league.hasTable && pageOrNull { source.standings(league) }?.groups.orEmpty().any { it.rows.isNotEmpty() }) LeagueCheck.OK
             else LeagueCheck.EMPTY
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            // 400 and 404 are the source's answer for a league it lists but has no pages for.
-            if ((e as? SportsHttpException)?.code in NO_PAGES) LeagueCheck.EMPTY else LeagueCheck.FAILED
+            LeagueCheck.FAILED
         }
+    }
+
+    /** Null for 400 and 404, the source's answer where it has no such page; another month can still have matches. */
+    private suspend fun <T> pageOrNull(ask: suspend () -> T): T? = try {
+        gate.call { ask() }
+    } catch (e: SportsHttpException) {
+        if (e.code in NO_PAGES) null else throw e
     }
 
     internal companion object {

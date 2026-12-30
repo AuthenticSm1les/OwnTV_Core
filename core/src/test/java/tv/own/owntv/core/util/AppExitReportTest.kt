@@ -38,6 +38,12 @@ class AppExitReportTest {
     }
 
     @Test
+    fun `a stream address in the abort message is masked`() {
+        val file = number(6, 1) + text(14, "cannot open http://host/live/user/secret/1.ts") + thread(1, "main", frame(1, "poll", "libc.so"))
+        assertFalse(AppExitReport.nativeCrashOf(file)!!.contains("secret"))
+    }
+
+    @Test
     fun `the log section of a crash file never reaches the report`() {
         val file = number(6, 1) + text(18, "http://host/user/secret/1.ts") + thread(1, "main", frame(1, "poll", "libc.so"))
         assertFalse(AppExitReport.nativeCrashOf(file)!!.contains("secret"))

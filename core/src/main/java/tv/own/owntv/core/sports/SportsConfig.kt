@@ -123,6 +123,7 @@ data class SportsConfig(
     /** With [league] added and chosen. One the catalogue has is only chosen. */
     fun withLeague(league: League): SportsConfig {
         val own = if (SportsCatalog.isBuiltIn(league.key)) addedLeagues else SettingsImportRules.sportsAddedLeagues(addedLeagues + league)
+        if (!SportsCatalog.isBuiltIn(league.key) && own.none { it.key == league.key }) return this // the list is full
         SportsCatalog.register(own)
         return copy(addedLeagues = own, leagues = (leagues + league.key).distinct())
     }

@@ -1106,14 +1106,18 @@ class RecordingEngine(
         var wholeArchive = false
         var mediaMs: Long? = null
         var isDash = false
+        private val saved = BooleanArray(2)
 
         // Save the clocks and both segment cursors together. The sink closes a segment just before
         // the source advances its cursor, so include the segment that just finished.
         fun save(file: File, track: HlsTrack? = null, sequence: Long = -1) {
+            if (track != null) saved[track.ordinal] = true
+            // A picture without any sound yet cannot be joined, so it must not count as recorded.
+            if (pair != null && !saved.all { it }) return
             val positions = if (isDash) dash.tracks.map { it.lastNumber }
                 else listOf(hls.main.lastSequence, hls.sound.lastSequence)
             val state = listOf(ts.startMs, ts.clockMs, ts.flagsKeyframes, mediaMs, isDash) +
-                positions.mapIndexed { i, n -> if (track?.ordinal == i) sequence else n }
+                positions.mapIndexed { i, n -> if (track?.ordinal == i) sequence else n } + output.totalBytes
             try {
                 val temp = File(file.parentFile, file.name + ".tmp")
                 temp.writeText(state.joinToString(","))
@@ -1125,12 +1129,14 @@ class RecordingEngine(
 
         fun restore(file: File) {
             val fields = runCatching { file.readText().split(',') }.getOrNull() ?: return
-            if (fields.size != 7) return
+            if (fields.size != 8) return
             ts.startMs = fields[0].toLongOrNull()
             ts.clockMs = fields[1].toLongOrNull()
             ts.flagsKeyframes = fields[2].toBoolean()
             mediaMs = fields[3].toLongOrNull()
             isDash = fields[4].toBoolean()
+            // Where the clock decides, what is there twice is left out by it.
+            if (ts.startMs == null) fields[7].toLongOrNull()?.let(output::cutBack)
             for (i in 0..1) {
                 val n = fields[5 + i].toLongOrNull() ?: continue
                 if (isDash) dash.tracks[i].done(n) else (if (i == 0) hls.main else hls.sound).done(n)

@@ -219,6 +219,37 @@ class TsRecorderTest {
     }
 
     @Test
+    fun `fragments whose clock is set back go on behind what is there`() {
+        fun int(value: Int) = ByteBuffer.allocate(4).putInt(value).array()
+        fun box(type: String, data: ByteArray) = int(data.size + 8) + type.toByteArray() + data
+        fun fragment(seconds: Int) = box("moof", box("traf", box("tfhd", int(0) + int(1)) + box("tfdt", int(0) + int(seconds * 1_000))))
+        val header = box("moov", box("trak", box("tkhd", ByteArray(12) + int(1)) + box("mdia", box("mdhd", ByteArray(12) + int(1_000)))))
+        val out = output()
+        out.beginFragments(header)
+        // 1005 is only sound that comes a little early; 5 is a clock set back.
+        for (at in listOf(1_000, 1_010, 1_005, 5, 11)) {
+            out.beginSegment(false)
+            fragment(at).let { out.write(it, 0, it.size) }
+            out.endSegment()
+        }
+        assertArrayEquals(header + fragment(1) + fragment(11) + fragment(6) + fragment(21) + fragment(27), File(dir, "News.mp4").readBytes())
+    }
+
+    @Test
+    fun `the start of a segment that is fetched again is cut off`() {
+        file.writeBytes(ByteArray(10) { it.toByte() })
+        val out = output()
+        out.cutBack(20)
+        assertEquals("nothing to cut", 10L, out.totalBytes)
+        out.cutBack(6)
+        out.beginSegment(false)
+        out.write(byteArrayOf(9), 0, 1)
+        out.endSegment()
+        assertArrayEquals(byteArrayOf(0, 1, 2, 3, 4, 5, 9), file.readBytes())
+        assertEquals(7L, out.totalBytes)
+    }
+
+    @Test
     fun `fragments go into an mp4 behind their header, another header into another file`() {
         val output = output()
         output.beginFragments("init1".toByteArray())
