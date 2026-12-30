@@ -620,7 +620,6 @@
     <string name="sports_rebuild_failed">Не вдалося оновити спортивні дані</string>
     <string name="sports_refresh_data_now">Оновити спортивні дані зараз</string>
     <string name="sports_last_updated">Востаннє оновлено <xliff:g id="time">%1$s</xliff:g></string>
-    <string name="sports_find_channels_from">Канали можна знайти з <xliff:g id="time">%1$s</xliff:g>, за 30 хвилин до початку.</string>
     <string name="sports_find_channels_ended">Цей матч закінчився, тож каналів для пошуку немає.</string>
     <string name="sports_tab_broadcasts">Трансляції</string>
     <string name="sports_broadcasts_guide">У вашій програмі передач</string>

@@ -572,7 +572,6 @@
     <string name="sports_rebuild_failed">സ്പോർട്സ് ഡാറ്റ അപ്ഡേറ്റ് ചെയ്യാനായില്ല</string>
     <string name="sports_refresh_data_now">സ്പോർട്സ് ഡാറ്റ ഇപ്പോൾ പുതുക്കുക</string>
     <string name="sports_last_updated">അവസാനം അപ്ഡേറ്റ് ചെയ്തത്: <xliff:g id="time">%1$s</xliff:g></string>
-    <string name="sports_find_channels_from"><xliff:g id="time">%1$s</xliff:g> മുതൽ, കിക്കോഫിന് 30 മിനിറ്റ് മുമ്പ്, ചാനലുകൾ തിരയാം.</string>
     <string name="sports_find_channels_ended">ഈ മത്സരം കഴിഞ്ഞു, അതിനാൽ കണ്ടെത്താൻ ചാനലുകളില്ല.</string>
     <string name="sports_tab_broadcasts">സംപ്രേഷണം</string>
     <string name="sports_broadcasts_guide">നിങ്ങളുടെ ഗൈഡിൽ</string>

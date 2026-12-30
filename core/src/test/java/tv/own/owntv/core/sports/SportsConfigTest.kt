@@ -32,6 +32,7 @@ class SportsConfigTest {
         alerts = GoalAlerts(true, true, setOf(AlertKind.GOALS, AlertKind.RED_CARDS), myTeams = false, followedLeagues = true, liveCard = false),
         reminderLeadMinutes = 30,
         calendarRefreshDays = 14,
+        watchWindowMinutes = 180,
     )
 
     @Test
@@ -45,6 +46,25 @@ class SportsConfigTest {
         SportsConfig.CALENDAR_REFRESH_CHOICES.forEach { v ->
             assertEquals(v, SportsConfig.fromJson(JSONObject().put("calendarRefreshDays", v).toString()).calendarRefreshDays)
         }
+    }
+
+    @Test
+    fun `watch window - 30 min by default, kept through a round-trip, held to the stepper's values`() {
+        assertEquals(30, SportsConfig().watchWindowMinutes)
+        assertEquals(180, SportsConfig.fromJson(full.toJson().toString()).watchWindowMinutes)
+        assertEquals("a blob from before the setting", 30, SportsConfig.fromJson(JSONObject().put("reminderLead", 15).toString()).watchWindowMinutes)
+        listOf(0, 15, 45, 720, -2, 99999).forEach { v ->
+            assertEquals("$v", 30, SportsConfig.fromJson(JSONObject().put("watchWindow", v).toString()).watchWindowMinutes)
+        }
+        SportsConfig.WATCH_WINDOW_CHOICES.forEach { v ->
+            assertEquals(v, SportsConfig.fromJson(JSONObject().put("watchWindow", v).toString()).watchWindowMinutes)
+        }
+        assertEquals(30 * 60_000L, SportsConfig().watchBeforeMs())
+        assertEquals(30 * 60_000L, SportsConfig().watchAfterMs())
+        assertEquals(180 * 60_000L, SportsConfig(watchWindowMinutes = 180).watchBeforeMs())
+        assertEquals(180 * 60_000L, SportsConfig(watchWindowMinutes = 180).watchAfterMs())
+        assertNull(SportsConfig(watchWindowMinutes = SportsConfig.WATCH_ALWAYS).watchBeforeMs())
+        assertNull(SportsConfig(watchWindowMinutes = SportsConfig.WATCH_ALWAYS).watchAfterMs())
     }
 
     @Test

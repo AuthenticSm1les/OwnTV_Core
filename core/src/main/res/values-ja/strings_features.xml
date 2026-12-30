@@ -548,7 +548,6 @@
     <string name="sports_rebuild_failed">スポーツデータを更新できませんでした</string>
     <string name="sports_refresh_data_now">スポーツデータを今すぐ更新</string>
     <string name="sports_last_updated">最終更新：<xliff:g id="time">%1$s</xliff:g></string>
-    <string name="sports_find_channels_from">チャンネルは <xliff:g id="time">%1$s</xliff:g>（試合開始 30 分前）から探せます。</string>
     <string name="sports_find_channels_ended">この試合は終了したため、探すチャンネルはありません。</string>
     <string name="sports_tab_broadcasts">放送</string>
     <string name="sports_broadcasts_guide">あなたの番組表</string>

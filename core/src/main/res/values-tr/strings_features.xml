@@ -572,7 +572,6 @@
     <string name="sports_rebuild_failed">Spor verileri güncellenemedi</string>
     <string name="sports_refresh_data_now">Spor verilerini şimdi yenile</string>
     <string name="sports_last_updated">Son güncelleme: <xliff:g id="time">%1$s</xliff:g></string>
-    <string name="sports_find_channels_from">Kanallar <xliff:g id="time">%1$s</xliff:g> itibarıyla, başlama vuruşundan 30 dakika önce aranabilir.</string>
     <string name="sports_find_channels_ended">Bu maç bitti, bulunacak kanal yok.</string>
     <string name="sports_tab_broadcasts">Yayınlar</string>
     <string name="sports_broadcasts_guide">Rehberinde</string>

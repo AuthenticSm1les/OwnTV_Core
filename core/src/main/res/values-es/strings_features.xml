@@ -596,7 +596,6 @@
     <string name="sports_rebuild_failed">No se han podido actualizar los datos deportivos</string>
     <string name="sports_refresh_data_now">Actualizar datos deportivos ahora</string>
     <string name="sports_last_updated">Última actualización: <xliff:g id="time">%1$s</xliff:g></string>
-    <string name="sports_find_channels_from">Los canales se pueden buscar desde <xliff:g id="time">%1$s</xliff:g>, 30 minutos antes del inicio.</string>
     <string name="sports_find_channels_ended">Este partido ha terminado, así que no hay canales que buscar.</string>
     <string name="sports_tab_broadcasts">Retransmisiones</string>
     <string name="sports_broadcasts_guide">En tu guía</string>

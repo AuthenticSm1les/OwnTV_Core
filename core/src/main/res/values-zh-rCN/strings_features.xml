@@ -548,7 +548,6 @@
     <string name="sports_rebuild_failed">无法更新体育数据</string>
     <string name="sports_refresh_data_now">立即刷新体育数据</string>
     <string name="sports_last_updated">上次更新：<xliff:g id="time">%1$s</xliff:g></string>
-    <string name="sports_find_channels_from">可从 <xliff:g id="time">%1$s</xliff:g> 起查找频道，即开赛前 30 分钟。</string>
     <string name="sports_find_channels_ended">这场比赛已结束，无需查找频道。</string>
     <string name="sports_tab_broadcasts">转播</string>
     <string name="sports_broadcasts_guide">你的节目指南中</string>

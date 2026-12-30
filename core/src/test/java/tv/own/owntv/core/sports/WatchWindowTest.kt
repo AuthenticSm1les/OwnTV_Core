@@ -6,7 +6,7 @@ import tv.own.owntv.core.sports.model.Match
 import tv.own.owntv.core.sports.model.MatchState
 import tv.own.owntv.core.sports.model.Sport
 
-/** Find channels' window: 30 min before kick-off until 30 min after the real end. */
+/** Find channels' window: 30 min before kick-off until 30 min after the real end, or the configured span. */
 class WatchWindowTest {
 
     private val min = 60_000L
@@ -30,6 +30,25 @@ class WatchWindowTest {
         assertEquals(WatchWindow.Ended, WatchWindow.of(match(MatchState.POST), end, end + 30 * min))
         assertEquals(WatchWindow.Open, WatchWindow.of(match(MatchState.POST), null, kickoff + 149 * min))
         assertEquals(WatchWindow.Ended, WatchWindow.of(match(MatchState.POST), null, kickoff + 150 * min))
+    }
+
+    @Test fun `a configured window opens and closes the same span before kick-off and after the end`() {
+        val pre = match(MatchState.PRE)
+        assertEquals(WatchWindow.TooEarly(kickoff - 180 * min), WatchWindow.of(pre, null, kickoff - 181 * min, beforeMs = 180 * min))
+        assertEquals(WatchWindow.Open, WatchWindow.of(pre, null, kickoff - 180 * min, beforeMs = 180 * min))
+        val end = kickoff + 140 * min
+        assertEquals(WatchWindow.Open, WatchWindow.of(match(MatchState.POST), end, end + 359 * min, afterMs = 360 * min))
+        assertEquals(WatchWindow.Ended, WatchWindow.of(match(MatchState.POST), end, end + 360 * min, afterMs = 360 * min))
+    }
+
+    @Test fun `any time - null on either side keeps the window open`() {
+        val pre = match(MatchState.PRE)
+        val post = match(MatchState.POST)
+        assertEquals(WatchWindow.Open, WatchWindow.of(pre, null, kickoff - 24 * 60 * min, beforeMs = null))
+        assertEquals(WatchWindow.Open, WatchWindow.of(pre, null, kickoff - 24 * 60 * min, beforeMs = null, afterMs = null))
+        assertEquals(WatchWindow.Open, WatchWindow.of(post, kickoff + 140 * min, kickoff + 30 * 24 * 60 * min, afterMs = null))
+        assertEquals(WatchWindow.Open, WatchWindow.of(post, kickoff + 140 * min, kickoff + 30 * 24 * 60 * min, beforeMs = null, afterMs = null))
+        assertEquals("postponed and cancelled stay closed", WatchWindow.Ended, WatchWindow.of(match(MatchState.POSTPONED), null, kickoff, beforeMs = null, afterMs = null))
     }
 
     @Test fun `postponed and cancelled never open`() {

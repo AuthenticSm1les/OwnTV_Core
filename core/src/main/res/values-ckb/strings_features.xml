@@ -571,7 +571,6 @@
     <string name="sports_rebuild_failed">نە’توانرا داتای وەرزشی نوێ بکرێتەوە</string>
     <string name="sports_refresh_data_now">داتای وەرزشی ئێستا نوێ بکەرەوە</string>
     <string name="sports_last_updated">دوا نوێکردنەوە <xliff:g id="time">%1$s</xliff:g></string>
-    <string name="sports_find_channels_from">کەناڵەکان دەدۆزرێنەوە لە <xliff:g id="time">%1$s</xliff:g>, 30 خولەک پێش دەست-پێکی یاری.</string>
     <string name="sports_find_channels_ended">ئەم یارییە تەواو بووە, بۆیە هیچ کەناڵێک نییە بۆ دۆزینەوە.</string>
     <string name="sports_tab_broadcasts">پەخشەکان</string>
     <string name="sports_broadcasts_guide">لە ڕێبەری پەخشی تۆدا</string>

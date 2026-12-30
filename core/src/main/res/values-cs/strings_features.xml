@@ -620,7 +620,6 @@
     <string name="sports_rebuild_failed">Sportovní data se nepodařilo aktualizovat</string>
     <string name="sports_refresh_data_now">Aktualizovat sportovní data teď</string>
     <string name="sports_last_updated">Naposledy aktualizováno <xliff:g id="time">%1$s</xliff:g></string>
-    <string name="sports_find_channels_from">Kanály lze hledat od <xliff:g id="time">%1$s</xliff:g>, 30 minut před výkopem.</string>
     <string name="sports_find_channels_ended">Tento zápas skončil, takže není co hledat.</string>
     <string name="sports_tab_broadcasts">Vysílání</string>
     <string name="sports_broadcasts_guide">Ve vašem průvodci</string>

@@ -5559,6 +5559,7 @@
 2	json	core/src/main/java/tv/own/owntv/core/sports/SportsConfig.kt	strict
 2	json	core/src/main/java/tv/own/owntv/core/sports/SportsConfig.kt	t
 2	json	core/src/main/java/tv/own/owntv/core/sports/SportsConfig.kt	teams
+2	json	core/src/main/java/tv/own/owntv/core/sports/SportsConfig.kt	watchWindow
 1	log	core/src/main/java/tv/own/owntv/core/sports/SportsGate.kt	paused
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsHomeRow.kt	\0
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsLeagues.kt	${league.key}#$teamId

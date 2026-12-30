@@ -572,7 +572,6 @@
     <string name="sports_rebuild_failed">Sportgegevens konden niet worden bijgewerkt</string>
     <string name="sports_refresh_data_now">Sportgegevens nu vernieuwen</string>
     <string name="sports_last_updated">Laatst bijgewerkt <xliff:g id="time">%1$s</xliff:g></string>
-    <string name="sports_find_channels_from">Zenders zijn te zoeken vanaf <xliff:g id="time">%1$s</xliff:g>, 30 minuten voor de aftrap.</string>
     <string name="sports_find_channels_ended">Deze wedstrijd is voorbij, dus er zijn geen zenders te zoeken.</string>
     <string name="sports_tab_broadcasts">Uitzendingen</string>
     <string name="sports_broadcasts_guide">In je gids</string>

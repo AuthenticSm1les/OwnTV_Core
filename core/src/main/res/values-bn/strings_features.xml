@@ -572,7 +572,6 @@
     <string name="sports_rebuild_failed">খেলার ডেটা আপডেট করা যায়নি</string>
     <string name="sports_refresh_data_now">এখনই খেলার ডেটা রিফ্রেশ করুন</string>
     <string name="sports_last_updated">শেষ আপডেট: <xliff:g id="time">%1$s</xliff:g></string>
-    <string name="sports_find_channels_from"><xliff:g id="time">%1$s</xliff:g> থেকে, অর্থাৎ খেলা শুরুর ৩০ মিনিট আগে, চ্যানেল খোঁজা যাবে।</string>
     <string name="sports_find_channels_ended">এই ম্যাচ শেষ, তাই খোঁজার মতো কোনো চ্যানেল নেই।</string>
     <string name="sports_tab_broadcasts">সম্প্রচার</string>
     <string name="sports_broadcasts_guide">আপনার গাইডে</string>

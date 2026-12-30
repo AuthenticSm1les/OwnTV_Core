@@ -572,7 +572,6 @@
     <string name="sports_rebuild_failed">Nem sikerült frissíteni a sportadatokat</string>
     <string name="sports_refresh_data_now">Sportadatok frissítése most</string>
     <string name="sports_last_updated">Utoljára frissítve: <xliff:g id="time">%1$s</xliff:g></string>
-    <string name="sports_find_channels_from">A csatornák <xliff:g id="time">%1$s</xliff:g>-tól kereshetők, 30 perccel a kezdés előtt.</string>
     <string name="sports_find_channels_ended">Ez a meccs véget ért, így nincs keresnivaló csatorna.</string>
     <string name="sports_tab_broadcasts">Közvetítések</string>
     <string name="sports_broadcasts_guide">A műsorújságodban</string>

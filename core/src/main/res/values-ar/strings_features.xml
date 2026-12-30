@@ -668,7 +668,6 @@
     <string name="sports_rebuild_failed">تعذّر تحديث بيانات الرياضة</string>
     <string name="sports_refresh_data_now">تحديث بيانات الرياضة الآن</string>
     <string name="sports_last_updated">آخر تحديث <xliff:g id="time">%1$s</xliff:g></string>
-    <string name="sports_find_channels_from">يمكن البحث عن القنوات ابتداءً من <xliff:g id="time">%1$s</xliff:g>، قبل بداية المباراة بـ 30 دقيقة.</string>
     <string name="sports_find_channels_ended">انتهت هذه المباراة، لذا لا توجد قنوات للبحث عنها.</string>
     <string name="sports_tab_broadcasts">البث</string>
     <string name="sports_broadcasts_guide">في دليلك</string>

@@ -61,6 +61,16 @@ class SettingsImportRulesTest {
     }
 
     @Test
+    fun `sports watch window only accepts the stepper's choices`() {
+        listOf(0, 15, 45, 720, -2, 99999).forEach { v ->
+            assertEquals("$v", 30, SettingsImportRules.sportsWatchWindow(v))
+        }
+        listOf(30, 60, 180, 360, 1440, -1).forEach { v ->
+            assertEquals(v, SettingsImportRules.sportsWatchWindow(v))
+        }
+    }
+
+    @Test
     fun `a server address saved without its account is not taken over`() {
         assertNull(SettingsImportRules.string("dns_doh_url", "https://dns.example/***"))
         assertEquals("https://dns.example/q", SettingsImportRules.string("dns_doh_url", "https://dns.example/q"))

@@ -572,7 +572,6 @@
     <string name="sports_rebuild_failed">Kunne ikke oppdatere sportsdata</string>
     <string name="sports_refresh_data_now">Oppdater sportsdata nå</string>
     <string name="sports_last_updated">Sist oppdatert <xliff:g id="time">%1$s</xliff:g></string>
-    <string name="sports_find_channels_from">Kanaler kan søkes fra <xliff:g id="time">%1$s</xliff:g>, 30 minutter før avspark.</string>
     <string name="sports_find_channels_ended">Kampen er over, så det finnes ingen kanaler å finne.</string>
     <string name="sports_tab_broadcasts">Sendinger</string>
     <string name="sports_broadcasts_guide">I guiden din</string>

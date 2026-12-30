@@ -1060,9 +1060,9 @@
     <string name="sports_refresh_data_now">Refresh sports data now</string>
     <!-- Translators: Under that row: when the sports data was last rebuilt. 'time' is a day and time, e.g. "Today 14:05". -->
     <string name="sports_last_updated">Last updated <xliff:g id="time">%1$s</xliff:g></string>
-    <!-- Translators: On a match page before Find channels opens (30 minutes before kick-off). 'time' is a day and time, e.g. "Sat 13:00". -->
-    <string name="sports_find_channels_from">Channels can be found from <xliff:g id="time">%1$s</xliff:g>, 30 minutes before kick-off.</string>
-    <!-- Translators: On a match page when the match ended more than 30 minutes ago (or was postponed or cancelled): no channels are searched. -->
+    <!-- Translators: On a match page before Find channels opens. 'time' is when the channel search window opens, e.g. "Sat 13:00". -->
+    <string name="sports_find_channels_opens_at">Channels can be found from <xliff:g id="time">%1$s</xliff:g>.</string>
+    <!-- Translators: On a match page when the match ended outside the channel search window (or was postponed or cancelled): no channels are searched. -->
     <string name="sports_find_channels_ended">This match is over, so there are no channels to find.</string>
     <!-- Translators: Match page tab: who shows the match on TV. -->
     <string name="sports_tab_broadcasts">Broadcasts</string>
@@ -1076,4 +1076,20 @@
     <string name="sports_broadcasts_none">None listed</string>
     <!-- Translators: Move window (Sports settings, and moving categories, channels, films, series and favourites on TV): the arrows choose a row, OK picks it up or puts it down, and only Save or Cancel closes the window. -->
     <string name="sports_move_instructions">▲/▼ to choose · OK to pick up or put down · Save when done</string>
+    <!-- Translators: Setting in Settings → Sports → Watching: how long before kick-off and after full time Find channels is available. -->
+    <string name="sports_watch_window">Channel search window</string>
+    <!-- Translators: Description of the Channel search window setting. -->
+    <string name="sports_watch_window_description">How long before kick-off (and after full time) Find channels can search your guide</string>
+    <!-- Translators: Choice of the Channel search window setting: Find channels is available at any time. -->
+    <string name="sports_watch_window_always">Any time</string>
+    <!-- Translators: Choice of the Channel search window setting: 30 minutes, one hour, etc. "count" is the number of minutes. -->
+    <plurals name="sports_watch_window_minutes">
+        <item quantity="one"><xliff:g id="count">%1$d</xliff:g> minute</item>
+        <item quantity="other"><xliff:g id="count">%1$d</xliff:g> minutes</item>
+    </plurals>
+    <!-- Translators: Choice of the Channel search window setting: one hour, 3 hours, etc. "count" is the number of hours. -->
+    <plurals name="sports_watch_window_hours">
+        <item quantity="one"><xliff:g id="count">%1$d</xliff:g> hour</item>
+        <item quantity="other"><xliff:g id="count">%1$d</xliff:g> hours</item>
+    </plurals>
 </resources>

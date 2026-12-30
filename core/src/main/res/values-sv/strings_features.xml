@@ -572,7 +572,6 @@
     <string name="sports_rebuild_failed">Det gick inte att uppdatera sportdata</string>
     <string name="sports_refresh_data_now">Uppdatera sportdata nu</string>
     <string name="sports_last_updated">Senast uppdaterad <xliff:g id="time">%1$s</xliff:g></string>
-    <string name="sports_find_channels_from">Kanaler kan sökas från <xliff:g id="time">%1$s</xliff:g>, 30 minuter före avspark.</string>
     <string name="sports_find_channels_ended">Matchen är slut, så det finns inga kanaler att hitta.</string>
     <string name="sports_tab_broadcasts">Sändningar</string>
     <string name="sports_broadcasts_guide">I din tablå</string>

@@ -83,6 +83,10 @@ internal object SettingsImportRules {
     fun sportsCalendarRefresh(v: Int): Int =
         v.takeIf { it in SportsConfig.CALENDAR_REFRESH_CHOICES } ?: SportsConfig.DEFAULT_CALENDAR_REFRESH_DAYS
 
+    /** Find channels window: one of the stepper's choices; anything else is the 30-minute default. */
+    fun sportsWatchWindow(v: Int): Int =
+        v.takeIf { it in SportsConfig.WATCH_WINDOW_CHOICES } ?: SportsConfig.DEFAULT_WATCH_WINDOW_MINUTES
+
     /** Only leagues this build can fetch; one from a newer build's catalogue is dropped. */
     fun sportsLeagues(keys: List<String>): List<String> = keys.filter { SportsCatalog.league(it) != null }.distinct()
 

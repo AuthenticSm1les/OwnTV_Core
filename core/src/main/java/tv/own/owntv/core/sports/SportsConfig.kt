@@ -97,7 +97,17 @@ data class SportsConfig(
     /** Plays from the hub per team ([FollowedTeam.key] form, `soccer/132`) and per league key. */
     val playedTeams: Map<String, Played> = emptyMap(),
     val playedLeagues: Map<String, Played> = emptyMap(),
+    /** Find channels lookahead: minutes before kick-off and after the end; [WATCH_ALWAYS] = any time. */
+    val watchWindowMinutes: Int = DEFAULT_WATCH_WINDOW_MINUTES,
 ) {
+    /** The Find channels lookahead in milliseconds, or null when the window is always open. */
+    fun watchBeforeMs(): Long? = watchWindowMs()
+
+    /** The Find channels post-match window in milliseconds, or null when it stays open. */
+    fun watchAfterMs(): Long? = watchWindowMs()
+
+    private fun watchWindowMs(): Long? = watchWindowMinutes.takeIf { it > 0 }?.let { it * 60_000L }
+
     /** [sports] in the user's order: [sportOrder] first, the rest as given. */
     fun orderSports(sports: List<Sport>): List<Sport> = sports.sortedBy { s -> sportOrder.indexOf(s).let { if (it < 0) Int.MAX_VALUE else it } }
 
@@ -144,6 +154,7 @@ data class SportsConfig(
         put("reminderLead", reminderLeadMinutes)
         put("calendarRefreshDays", calendarRefreshDays)
         put("played", JSONObject().put("t", playedJson(playedTeams)).put("l", playedJson(playedLeagues)))
+        put("watchWindow", watchWindowMinutes)
     }
 
     private fun playedJson(map: Map<String, Played>) = JSONObject().apply {
@@ -152,6 +163,15 @@ data class SportsConfig(
 
     companion object {
         const val DEFAULT_REMINDER_LEAD_MINUTES = 10
+
+        /** Default Find channels lookahead and post-match window: 30 minutes each side. */
+        const val DEFAULT_WATCH_WINDOW_MINUTES = 30
+
+        /** Sentinel in [WATCH_WINDOW_CHOICES]: Find channels is open any time before kick-off and after the end. */
+        const val WATCH_ALWAYS = -1
+
+        /** Channel search window choices, in minutes before kick-off (and after full time): 30 min .. 24 h, any time. */
+        val WATCH_WINDOW_CHOICES = listOf(30, 60, 180, 360, 1440, WATCH_ALWAYS)
 
         /** Most-played teams and leagues kept per profile. */
         const val MAX_PLAYED = 60
@@ -211,6 +231,7 @@ data class SportsConfig(
                 calendarRefreshDays = SettingsImportRules.sportsCalendarRefresh(o.optInt("calendarRefreshDays", d.calendarRefreshDays)),
                 playedTeams = played(o.optJSONObject("played")?.optJSONObject("t")),
                 playedLeagues = played(o.optJSONObject("played")?.optJSONObject("l")),
+                watchWindowMinutes = SettingsImportRules.sportsWatchWindow(o.optInt("watchWindow", d.watchWindowMinutes)),
             )
         }
 

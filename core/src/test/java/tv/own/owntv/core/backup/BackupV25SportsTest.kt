@@ -35,6 +35,7 @@ class BackupV25SportsTest {
         rememberedChannels = mapOf("soccer/ger.1" to RememberedChannel("Sky Sport Bundesliga 1", "DE")),
         alerts = GoalAlerts(enabled = true, kinds = setOf(AlertKind.GOALS, AlertKind.HALF_TIME)),
         reminderLeadMinutes = 15,
+        watchWindowMinutes = 360,
     )
     private val kids = SportsConfig(leagues = listOf("basketball/nba"), liveRefreshSeconds = 60)
 
@@ -51,6 +52,7 @@ class BackupV25SportsTest {
         val restored = remapProfileKeys(parsed.getJSONObject("sportsConfigs"), mapOf(1L to 41L))
 
         assertEquals(setOf("41"), restored.keys().asSequence().toSet())
+        assertEquals(360, restored.getJSONObject("41").getInt("watchWindow"))
         assertEquals(anna, SportsConfig.fromJson(restored.getJSONObject("41").toString()))
     }
 
@@ -59,6 +61,12 @@ class BackupV25SportsTest {
         val scoped = filterByProfile(exported, setOf("1"))
         assertFalse(scoped.has("2"))
         assertEquals(kids, SportsConfig.fromJson(filterByProfile(exported, setOf("2")).getJSONObject("2").toString()))
+    }
+
+    @Test
+    fun `a sports blob without a watch window restores the 30 minute default`() {
+        val old = JSONObject().put("leagues", org.json.JSONArray(listOf("soccer/ger.1")))
+        assertEquals(30, SportsConfig.fromJson(old.toString()).watchWindowMinutes)
     }
 
     @Test
