@@ -596,7 +596,7 @@
     <string name="sports_rebuild_failed">לא הצלחתי לעדכן את נתוני הספורט</string>
     <string name="sports_refresh_data_now">רענן נתוני ספורט עכשיו</string>
     <string name="sports_last_updated">עודכן לאחרונה <xliff:g id="time">%1$s</xliff:g></string>
-    <string name="sports_find_channels_from">אפשר למצוא ערוצים מ-<xliff:g id="time">%1$s</xliff:g>.</string>
+    <string name="sports_find_channels_from">אפשר למצוא ערוצים מ-<xliff:g id="time">%1$s</xliff:g>, 30 דקות לפני הפתיחה.</string>
     <string name="sports_find_channels_time">חיפוש ערוצים לפני הפתיחה</string>
     <string name="sports_find_channels_time_description">כמה זמן מראש אפשר לחפש ערוצים שמשדרים משחק. זמן רב לפני הפתיחה ייתכן שהוא עדיין לא מופיע בלוח השידורים.</string>
     <plurals name="sports_find_channels_hours">
