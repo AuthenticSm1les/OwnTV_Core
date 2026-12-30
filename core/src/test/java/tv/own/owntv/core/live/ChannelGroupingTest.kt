@@ -122,10 +122,19 @@ class ChannelGroupingTest {
         val paging = GroupingPagingSource(delegate, sourceOrder = listOf(1L))
         val first = paging.load(LoadParams.Refresh(null, 3, false)) as LoadResult.Page
         assertEquals(listOf(1L, 3L), first.data.map { it.id })
+        assertEquals(listOf(1, 2), first.data.map { it.number })
         val second = paging.load(LoadParams.Append(first.nextKey!!, 3, false)) as LoadResult.Page
         assertEquals(emptyList<Long>(), second.data.map { it.id })
         val refreshed = paging.load(LoadParams.Refresh(null, 5, false)) as LoadResult.Page
         assertEquals(listOf(1L, 3L), refreshed.data.map { it.id })
+        assertEquals(listOf(1, 2), refreshed.data.map { it.number })
         assertTrue(pageLoads >= 3)
+    }
+
+    @Test
+    fun `grouped rows are numbered sequentially with no gaps`() {
+        val rows = listOf(ch(10, "One 4K", sortOrder = 1), ch(20, "Two HD", sortOrder = 2), ch(30, "Three HD", sortOrder = 3))
+        assertEquals(listOf(1, 2, 3), ChannelGrouping.numberSequentially(rows).map { it.number })
+        assertEquals(listOf(10L, 20L, 30L), ChannelGrouping.numberSequentially(rows).map { it.id })
     }
 }

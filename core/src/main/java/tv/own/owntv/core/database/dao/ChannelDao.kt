@@ -385,6 +385,10 @@ interface ChannelDao {
     @Query("SELECT COUNT(*) FROM channels WHERE sourceId IN (:sourceIds)")
     fun countAll(sourceIds: List<Long>): Flow<Int>
 
+    /** Every channel in these sources, for logical-channel counts when grouping is on. */
+    @Query("SELECT * FROM channels WHERE sourceId IN (:sourceIds)")
+    fun observeAllForSources(sourceIds: List<Long>): Flow<List<ChannelEntity>>
+
     /** "All Channels" count with hidden categories excluded (matches the filtered ALL list). */
     @Query(
         "SELECT COUNT(*) FROM channels WHERE sourceId IN (:sourceIds) " +

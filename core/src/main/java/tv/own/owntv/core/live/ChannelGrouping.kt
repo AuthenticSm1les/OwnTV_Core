@@ -134,6 +134,10 @@ object ChannelGrouping {
         prefer: (ChannelEntity) -> Boolean = { false },
     ): ChannelEntity = members.minWithOrNull(primaryOrder(sourceOrder, prefer)) ?: members.first()
 
+    /** Number grouped rows 1..N so collapsed variants leave no gaps in channel numbering. */
+    fun numberSequentially(channels: List<ChannelEntity>): List<ChannelEntity> =
+        channels.mapIndexed { index, channel -> channel.copy(number = index + 1) }
+
     private fun primaryOrder(sourceOrder: List<Long>, prefer: (ChannelEntity) -> Boolean): Comparator<ChannelEntity> {
         val sourcePlace = sourceOrder.withIndex().associate { (i, id) -> id to i }
         return compareByDescending<ChannelEntity> { prefer(it) }
@@ -158,6 +162,7 @@ class GroupingPagingSource(
     private val prefer: (ChannelEntity) -> Boolean = { false },
 ) : PagingSource<Int, ChannelEntity>() {
     private val seen = ArrayList<SeenGroup>()
+    private var nextNumber = 1
 
     private class SeenGroup(val base: String, val countries: MutableSet<String?>) {
         fun accepts(country: String?): Boolean =
@@ -173,7 +178,10 @@ class GroupingPagingSource(
     override fun getRefreshKey(state: PagingState<Int, ChannelEntity>): Int? = delegate.getRefreshKey(state)
 
     override suspend fun load(params: LoadParams<Int>): LoadResult<Int, ChannelEntity> {
-        if (params is LoadParams.Refresh) seen.clear()
+        if (params is LoadParams.Refresh) {
+            seen.clear()
+            nextNumber = 1
+        }
         return when (val result = delegate.load(params)) {
             is LoadResult.Page -> LoadResult.Page(
                 data = collapsePage(result.data),
@@ -211,7 +219,8 @@ class GroupingPagingSource(
         }
         seen += fresh
         return entries.map { entry ->
-            if (entry is Int) ChannelGrouping.pickPrimary(freshMembers[entry], sourceOrder, prefer) else entry as ChannelEntity
+            val primary = if (entry is Int) ChannelGrouping.pickPrimary(freshMembers[entry], sourceOrder, prefer) else entry as ChannelEntity
+            primary.copy(number = nextNumber++)
         }
     }
 }

@@ -50,6 +50,8 @@
     <string name="player_tool_sources">Sources</string>
     <!-- Translators: Shown in the Sources list when the channel playing has no other version. -->
     <string name="player_sources_none">No other version of this channel was found.</string>
+    <!-- Translators: Disambiguates versions in the player's Sources list while channel grouping is on; %1$d is the 1-based position. -->
+    <string name="player_source_version">Version %1$d</string>
     <!-- Translators: Phone live player button that steps to the next channel in the list being watched, wrapping round at the end. Read out by screen readers. -->
     <string name="player_next_channel_in_list">Next channel</string>
     <!-- Translators: Phone live player button that steps back one channel in the list being watched, wrapping round at the start. Must differ from "Previous channel" (player_previous_channel), which returns to the last channel watched; both buttons are on the same screen. -->
