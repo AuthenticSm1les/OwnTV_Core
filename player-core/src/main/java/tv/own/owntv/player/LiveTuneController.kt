@@ -87,6 +87,7 @@ class LiveTuneController(
         suspend fun maxVideoHeight(): Int? = null
         /** A download is using the only stream [sourceId] allows, so the preview pane must not take it. */
         fun downloadHoldsOnlyStream(sourceId: Long): Boolean = false
+        fun recordingBlocksPreview(channel: ChannelEntity): Boolean = false
     }
 
     /**
@@ -169,13 +170,13 @@ class LiveTuneController(
 
     /** The channel whose stream this controller last gave ExoPlayer. A promotion needs it as well as the
      *  URL: two playlist entries can share a URL and differ in headers, User-Agent and saved zoom. */
-    private var exoChannelId: Long? = null
+    private var exoChannel: ChannelEntity? = null
 
     /** Whether ExoPlayer holds [channel]'s stream in a state worth promoting (not failed). */
-    private fun exoHolds(channel: ChannelEntity): Boolean = exoChannelId == channel.id && !engines.exoFailed
+    private fun exoHolds(channel: ChannelEntity): Boolean = exoChannel?.id == channel.id && !engines.exoFailed
 
     private fun exoPlay(channel: ChannelEntity, url: String, muted: Boolean, request: LiveRequest) {
-        exoChannelId = channel.id
+        exoChannel = channel
         engines.exoPlay(url, muted, request)
     }
 
@@ -423,6 +424,12 @@ class LiveTuneController(
             _liveOnExo.value = false
         }
         previewedChannelId = channel.id
+        if (host.recordingBlocksPreview(channel)) {
+            parkTimeshift()
+            stopExo()
+            _previewBlocked.value = true
+            return
+        }
         ts?.let { session ->
             // The pane already shows this channel from its saved copy (Back from full screen): it keeps
             // saving, because the user has not left the channel.
@@ -500,6 +507,19 @@ class LiveTuneController(
         endWaiting()
         current = null
         _liveOnExo.value = false
+        exoChannel?.sourceId?.let(::yieldPreview)
+    }
+
+    /** Only the pane gives way. A promoted stream waits for the viewer to decide. */
+    fun yieldPreview(sourceId: Long) {
+        if (current != null || _liveOnExo.value) return
+        val pending = lastPreview?.first?.takeIf { it.sourceId == sourceId }?.let(host::recordingBlocksPreview) == true
+        if (pending) previewJob?.cancel()
+        if (exoChannel?.takeIf { it.sourceId == sourceId }?.let(host::recordingBlocksPreview) == true) {
+            parkTimeshift()
+            if (pending) stopExo() else stopExoEngine()
+        }
+        if (pending) _previewBlocked.value = true
     }
 
     /** Stop ExoPlayer (the preview, or a detached stream) without touching mpv. */
@@ -1014,7 +1034,7 @@ class LiveTuneController(
 
     private fun stopExoEngine() {
         if (engines.exoUrl != null) exoStoppedAtMs = host.nowMs()
-        exoChannelId = null
+        exoChannel = null
         engines.exoStop()
     }
 
@@ -1242,7 +1262,7 @@ class LiveTuneController(
 
     private fun blockedBySingleSession(url: String, channel: ChannelEntity): Boolean {
         val blocked = (engines.mpvHasStream && LiveStreamQuirks.isSingleSession(url)) ||
-            host.downloadHoldsOnlyStream(channel.sourceId)
+            host.downloadHoldsOnlyStream(channel.sourceId) || host.recordingBlocksPreview(channel)
         _previewBlocked.value = blocked
         return blocked
     }
@@ -1251,7 +1271,7 @@ class LiveTuneController(
      *  its session limit, and the download guard. */
     private fun blockedBeforeMint(channel: ChannelEntity, source: SourceEntity?): Boolean {
         val blocked = (engines.mpvHasStream && singleSessionPanel(channel, source)) ||
-            host.downloadHoldsOnlyStream(channel.sourceId)
+            host.downloadHoldsOnlyStream(channel.sourceId) || host.recordingBlocksPreview(channel)
         _previewBlocked.value = blocked
         return blocked
     }
@@ -1337,6 +1357,7 @@ class LiveTuneController(
         private val backToLiveEdge: () -> Unit = {},
         /** Core's `DownloadWatchGuard.holdsOnlyStream`; see [Host.downloadHoldsOnlyStream]. */
         private val downloadHolds: (Long) -> Boolean = { false },
+        private val recordingHolds: (ChannelEntity) -> Boolean = { false },
     ) : Host {
         override suspend fun sourceOf(sourceId: Long): SourceEntity? =
             sourceLookup?.invoke(sourceId) ?: sourceDao.getById(sourceId)
@@ -1344,6 +1365,7 @@ class LiveTuneController(
         override fun needsResolve(source: SourceEntity?): Boolean = resolver.needsResolve(source)
 
         override fun downloadHoldsOnlyStream(sourceId: Long): Boolean = downloadHolds(sourceId)
+        override fun recordingBlocksPreview(channel: ChannelEntity) = recordingHolds(channel)
 
         // A cancelled tune must stay cancelled: read as "no link", it would carry on as a failed mint.
         override suspend fun resolve(source: SourceEntity, cmd: String): String? =
@@ -1444,4 +1466,11 @@ class LiveTuneController(
         /** Behind the copy's edge by more than this is not live any more (the rewind counter's own slack). */
         const val LIVE_SLACK_MS = 8_000L
     }
+}
+
+/** A provider refusal can be explained by a running recording. Decoder and network errors cannot. */
+fun PlaybackFailure.mayConflictWithRecording(): Boolean = when (this) {
+    PlaybackFailure.AccountInUse, is PlaybackFailure.StreamUnavailable -> true
+    is PlaybackFailure.Raw -> message.contains(tv.own.owntv.core.recording.RecordingRules.SESSION_LIMIT_CODE.toString())
+    else -> false
 }

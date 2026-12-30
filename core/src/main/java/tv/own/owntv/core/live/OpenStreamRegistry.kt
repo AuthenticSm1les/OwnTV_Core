@@ -37,10 +37,22 @@ class OpenStreamRegistry {
         )
     }
 
+    @Volatile
+    internal var beforeRecording: ((Long) -> Unit)? = null
+
     /** Take a connection. The caller keeps the returned claim and hands it back to [release]. */
     fun claim(sourceId: Long, purpose: StreamPurpose): Claim {
         val claim = Claim(ids.incrementAndGet(), sourceId, purpose)
         _claims.update { it + claim }
+        // Publish the claim first so a focus change cannot reclaim the preview while it stops.
+        if (purpose == StreamPurpose.RECORDING) {
+            try {
+                beforeRecording?.invoke(sourceId)
+            } catch (failure: Throwable) {
+                release(claim)
+                throw failure
+            }
+        }
         return claim
     }
 
