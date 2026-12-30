@@ -122,6 +122,8 @@ data class MediaMeta(
     /** A catch-up programme's length from the guide. A raw TS archive has none of its own, and both
      *  engines guess one from the bitrate (a 285 min programme read 1045 min), so this one wins. */
     val programmeLengthMs: Long? = null,
+    /** How long a recording ran. Used only when the file's own length cannot be true; see [fileLengthMs]. */
+    val recordedLengthMs: Long? = null,
     val kind: MediaKind = MediaKind.VIDEO,
     val localFile: LocalFile? = null,
     val localProfileId: Long? = null,
@@ -135,6 +137,18 @@ data class MediaMeta(
     /** What title art is keyed on: the show for an episode, so one logo covers the whole queue. */
     internal val artKey: String? get() = trackKey ?: contentKey
     internal val isAudioItem: Boolean get() = kind == MediaKind.AUDIO
+
+    /**
+     * The length to show for a file that reports [reportedMs]. A transport stream's clock starts again after
+     * 26.5 hours, so a recording whose channel set its clock back in between reads as almost that long on both
+     * engines. Such a length is replaced by [recordedLengthMs]; every other one is taken as it is.
+     */
+    internal fun fileLengthMs(reportedMs: Long): Long =
+        recordedLengthMs?.takeIf { it > 0 && reportedMs > DAY_MS && reportedMs > it * 2 } ?: reportedMs
+
+    private companion object {
+        const val DAY_MS = 24 * 60 * 60_000L
+    }
 }
 
 /** An item in a play queue (e.g. a season's episodes), for prev/next.
@@ -2068,7 +2082,7 @@ class OwnTVPlayer(
         override fun onPositionDuration(positionMs: Long, durationMs: Long, bufferedMs: Long) {
             if (_activeLocalFile.value != null && _isPlaying.value && positionMs > 0) localExoStarted = true
             _position.value = positionMs
-            if (durationMs > 0 && _currentMeta.value.programmeLengthMs == null) _duration.value = durationMs
+            if (durationMs > 0 && _currentMeta.value.programmeLengthMs == null) _duration.value = _currentMeta.value.fileLengthMs(durationMs)
             _bufferedMs.value = bufferedMs
         }
         override fun onFirstFrame() {
@@ -3377,6 +3391,8 @@ class OwnTVPlayer(
         trackKey: String? = null,
         /** A catch-up programme's length from the guide; see [MediaMeta.programmeLengthMs]. */
         programmeLengthMs: Long? = null,
+        /** How long a recording ran; see [MediaMeta.recordedLengthMs]. */
+        recordedLengthMs: Long? = null,
         jellyfinSourceId: Long? = null,
         jellyfinOfflineUri: String? = null,
     ) {
@@ -3418,7 +3434,7 @@ class OwnTVPlayer(
             url,
             MediaMeta(
                 title, subtitle, year, logoUrl, contentKey, seasonNumber, episodeNumber, rewindStartMs, trackKey,
-                programmeLengthMs = programmeLengthMs,
+                programmeLengthMs = programmeLengthMs, recordedLengthMs = recordedLengthMs,
             ),
             isLive,
             startPositionMs,
@@ -5194,6 +5210,7 @@ class OwnTVPlayer(
             vodEngineOverride = r.vodEngineOverride,
             trackKey = r.meta.trackKey,
             programmeLengthMs = r.meta.programmeLengthMs,
+            recordedLengthMs = r.meta.recordedLengthMs,
         )
         setSpeed(speed)
     }
@@ -6053,7 +6070,7 @@ class OwnTVPlayer(
                 maybeRefineFilmCache()
             }
             "track-list/count" -> if (load.fileLoaded) refreshSubtitleList()
-            "duration" -> if (_currentMeta.value.programmeLengthMs == null) _duration.value = value * 1000
+            "duration" -> if (_currentMeta.value.programmeLengthMs == null) _duration.value = _currentMeta.value.fileLengthMs(value * 1000)
             // Seconds of demuxed data ahead of the playhead → an absolute media time, so the HUD's ghost
             // means the same thing on both engines.
             "demuxer-cache-duration" -> {

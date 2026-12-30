@@ -383,7 +383,7 @@ class MpvEngineTest {
     }
 
     @Test
-    fun filmCutMidStreamReloadsOnceThenShowsLostConnection() {
+    fun filmCutMidStreamReloadsOnceThenShowsNetworkProblem() {
         h.playFilm(F1)
         h.opened(positionSecs = 600, durationSecs = 6_000)
         h.core.endFile(MpvEndFileReason.EOF)
@@ -393,7 +393,7 @@ class MpvEngineTest {
         h.core.endFile(MpvEndFileReason.EOF)
         h.advance(OwnTVPlayer.DECODER_RELEASE_MS + 100)
         assertEquals(listOf(F1, F1), h.core.loads)
-        assertEquals(PlaybackFailure.LostConnection, h.player.error.value)
+        assertEquals(PlaybackFailure.Network, h.player.error.value)
     }
 
     @Test

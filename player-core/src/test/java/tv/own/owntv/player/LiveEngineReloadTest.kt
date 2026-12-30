@@ -238,6 +238,8 @@ class LiveEngineReloadTest {
     @Test
     fun aPausedHlsChannelIsBehindLiveAndJumpsBack() {
         SystemClock.setCurrentTimeMillis(1_000_000L)
+        // The clock here runs faster than this PC decodes, which looks like a slideshow: stay on this engine.
+        engine.slideshowHandOff = { false }
         playing(url("/window/live.m3u8"))
         pass(24_000)
         assertEquals("playing at its normal delay", null, engine.behindLiveMs())
