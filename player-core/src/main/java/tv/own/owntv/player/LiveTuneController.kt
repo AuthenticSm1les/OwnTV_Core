@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import tv.own.owntv.core.database.dao.SourceDao
 import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.core.database.entity.SourceEntity
@@ -1080,7 +1081,8 @@ class LiveTuneController(
                     engineLog("'${channel.name}' opened on mpv")
                     standDownAlarm()
                     val failure = engines.awaitMpvFailure()
-                    if (!isStillMpv(token) || mpvHandedBack || !ladder.hasUntried(onMpv = false)) return@launch
+                    if (!isStillMpv(token) || waitForCopy(channel)) return@launch
+                    if (mpvHandedBack || !ladder.hasUntried(onMpv = false)) return@launch
                     mpvHandedBack = true
                     ladder.restartDeadline(host.nowMs(), armedBudgetMs)
                     // Not about the format: the stream played, so the other engine goes first.
@@ -1138,7 +1140,7 @@ class LiveTuneController(
             // Both gates matter: the ladder can still own a channel the user walked away from, and this
             // alarm stops an engine — on mpv's side the shared player, which may be showing a film.
             if (!ladder.owns(channel.streamUrl)) return@launch
-            if (!isCurrent(token)) return@launch
+            if (!isCurrent(token) || waitForCopy(channel)) return@launch
             val detail = "no picture within ${armedBudgetMs / 1000}s of tuning"
             engineLog("'${channel.name}' — giving up: $detail")
             host.recordLadderEvent(_liveOnExo.value, PlayerFailureReason.LIVE_NO_FALLBACK, "'${channel.name}': $detail")
@@ -1149,6 +1151,27 @@ class LiveTuneController(
             exoHandoffJob?.cancel()
             abandon(channel, detail)
         }
+    }
+
+    private fun waitForCopy(channel: ChannelEntity): Boolean {
+        val session = ts ?: return false
+        val stalled = session.stalledForMs() ?: return false
+        if (stalled !in 1L until COPY_LIMIT_MS) return false
+        // Both engines read the same empty edge. Keep a reader while neither plays, otherwise the
+        // manager parks the downloader. A zap or a downloader failure cancels this tune and reader.
+        launchTune(startPaused = pausedByUser()) {
+            val grew = session.open(null).use {
+                engines.waitForCopy(_liveOnExo.value)
+                awaitCopyGrowth(stalled, session::stalledForMs)
+            }
+            if (ts !== session || session.isClosed || session.stalledForMs() == null) return@launchTune
+            if (grew) {
+                start(channel, host.sourceOf(channel.sourceId))
+            } else {
+                abandon(channel, "no data from the saved copy")
+            }
+        }
+        return true
     }
 
     private fun standDownAlarm() {
@@ -1171,6 +1194,7 @@ class LiveTuneController(
     ) {
         val reason = handOver.text
         if (!isCurrent(token) || !ladder.owns(channel.streamUrl)) return // a newer tune owns the ladder now
+        if ((!_liveOnExo.value || !engines.exoContentBroken) && waitForCopy(channel)) return
         val nowMs = host.nowMs()
         // ExoPlayer played this channel, then found its content unplayable (not a connection problem).
         // The opening budget is long spent by then, which would refuse mpv, the engine most likely to
@@ -1445,6 +1469,18 @@ class LiveTuneController(
 
         /** How long a new saved copy gets to receive its first bytes before the channel plays directly. */
         const val TIMESHIFT_FIRST_PIECE_MS = 12_000L
+
+        private const val COPY_LIMIT_MS = 90_000L
+
+        internal suspend fun awaitCopyGrowth(stalled: Long, age: () -> Long?): Boolean =
+            withTimeoutOrNull(COPY_LIMIT_MS - stalled) {
+                while (true) {
+                    val current = age() ?: return@withTimeoutOrNull false
+                    if (current == 0L) break
+                    delay(250)
+                }
+                true
+            } ?: false
 
         /** What playing a channel directly is left at least, after its saved copy failed to start: the
          *  smallest "Give up after" on offer. */

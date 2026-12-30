@@ -2189,6 +2189,12 @@ class LivePreviewEngine(
         p.play()
     }
 
+    internal fun waitForCopy() {
+        stop()
+        _error.value = null
+        _errorInfo.value = null
+    }
+
     /** Stop playback and free the decoder/connection (e.g. before mpv takes over for fullscreen). Keeps the
      *  ExoPlayer instance alive for the next preview. */
     fun stop() {

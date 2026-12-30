@@ -274,6 +274,23 @@ class LiveTuneControllerTest {
     }
 
     @Test
+    fun `a saved copy that resumes at sixty seconds wakes the player`() = runTest {
+        val grew = LiveTuneController.awaitCopyGrowth(46_000) {
+            if (testScheduler.currentTime < 14_000) 46_000 + testScheduler.currentTime else 0L
+        }
+        assertTrue(grew)
+        assertEquals(14_000L, testScheduler.currentTime)
+    }
+
+    @Test
+    fun `a stopped downloader ends the wait and a dead one has a fixed limit`() = runTest {
+        assertFalse(LiveTuneController.awaitCopyGrowth(46_000) { null })
+        assertEquals(0L, testScheduler.currentTime)
+        assertFalse(LiveTuneController.awaitCopyGrowth(46_000) { 46_000 + testScheduler.currentTime })
+        assertEquals(44_000L, testScheduler.currentTime)
+    }
+
+    @Test
     fun `the give-up alarm ends a tune that never opens`() = runTest {
         val engines = FakeEngines()
         val host = FakeHost(this).apply { budgetSecs = 10 }
