@@ -31,18 +31,29 @@ data class ChannelFacets(val name: String, val country: String?, val language: S
             "SE" to "SV", "NO" to "NO", "DK" to "DA", "FI" to "FI", "HU" to "HU", "CZ" to "CS", "PK" to "UR",
         )
 
+        // Parsing a channel name runs several ICU regexes; grouping and versions compare the same
+        // names many times per flow emission, so keep a bounded pure cache of the result.
+        private const val CACHE_LIMIT = 16_384
+        private val cache = object : LinkedHashMap<String, ChannelFacets>(256, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ChannelFacets>?): Boolean =
+                size > CACHE_LIMIT
+        }
+
         fun of(channelName: String): ChannelFacets {
+            synchronized(cache) { cache[channelName]?.let { return it } }
             val parsed = ProviderTags.parse(channelName)
             val meta = ProviderCatalogMetadataParser.parse(parsed.name, null)
             val tagRank = if (parsed.tags.isEmpty()) 0
             else ProviderCatalogMetadataParser.parse(parsed.tags.joinToString(" "), null).qualityRank
             val country = parsed.country
-            return ChannelFacets(
+            val facets = ChannelFacets(
                 name = parsed.name,
                 country = country,
                 language = country?.let { COUNTRY_LANGUAGE[it] } ?: meta.language?.takeIf { it != "UK" },
                 qualityRank = maxOf(meta.qualityRank, tagRank),
             )
+            synchronized(cache) { cache[channelName] = facets }
+            return facets
         }
     }
 }

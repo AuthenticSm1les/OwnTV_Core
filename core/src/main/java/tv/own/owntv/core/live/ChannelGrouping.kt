@@ -6,6 +6,7 @@ import androidx.paging.PagingSource.LoadResult
 import androidx.paging.PagingState
 import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.core.database.entity.matchName
+import tv.own.owntv.core.epg.EpgMatcher
 import tv.own.owntv.core.sports.ChannelFacets
 
 /** One logical channel: [key] identifies its group, [primary] is the row lists show, [variants] all rows including it. */
@@ -31,10 +32,37 @@ data class ChannelGroup(
  */
 object ChannelGrouping {
 
+    /**
+     * The cheap half of [ChannelFacets] grouping needs: provider tags stripped and the portable name
+     * normalized (cached by [EpgMatcher.normalizeForEpg]). Computing full [ChannelFacets] parses the
+     * title several times for language/quality and was the main grouping cost on a 4k-channel list;
+     * quality is only needed to order the members of a group that actually has variants.
+     */
+    private data class NameIdentity(val portableKey: String, val country: String?)
+
+    private const val NAME_CACHE_LIMIT = 16_384
+    private val nameCache = object : LinkedHashMap<String, NameIdentity>(512, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, NameIdentity>?): Boolean =
+            size > NAME_CACHE_LIMIT
+    }
+
+    private fun nameIdentity(channel: ChannelEntity): NameIdentity {
+        val raw = channel.matchName
+        synchronized(nameCache) { nameCache[raw]?.let { return it } }
+        val parsed = ProviderTags.parse(raw)
+        val identity = NameIdentity(
+            portableKey = EpgMatcher.normalizeForEpg(parsed.name),
+            country = parsed.country?.trim()?.takeIf { it.isNotEmpty() },
+        )
+        synchronized(nameCache) { nameCache[raw] = identity }
+        return identity
+    }
+
     /** The base identity of [channel] before country disambiguation, or null when it cannot group. */
-    fun baseKey(channel: ChannelEntity): String? {
-        val facets = ChannelFacets.of(channel.matchName)
-        val name = facets.portableKey
+    fun baseKey(channel: ChannelEntity): String? = baseKeyOf(nameIdentity(channel), channel)
+
+    private fun baseKeyOf(identity: NameIdentity, channel: ChannelEntity): String? {
+        val name = identity.portableKey
         if (name.isEmpty()) return null
         return if (name.length >= MIN_KEY_LENGTH) {
             "n:$name"
@@ -45,8 +73,7 @@ object ChannelGrouping {
     }
 
     /** The country prefix the provider gave [channel], if any. */
-    fun countryOf(channel: ChannelEntity): String? =
-        ChannelFacets.of(channel.matchName).country?.trim()?.takeIf { it.isNotEmpty() }
+    fun countryOf(channel: ChannelEntity): String? = nameIdentity(channel).country
 
     /** A display/identity key including the country when present; null for ungroupable channels. */
     fun groupKey(channel: ChannelEntity): String? {
@@ -82,12 +109,13 @@ object ChannelGrouping {
         val entries = ArrayList<Any>()
         val byBase = HashMap<String, MutableList<Group>>()
         for (ch in channels) {
-            val base = baseKey(ch)
+            val identity = nameIdentity(ch)
+            val base = baseKeyOf(identity, ch)
             if (base == null) {
                 entries += ch
                 continue
             }
-            val country = countryOf(ch)
+            val country = identity.country
             val candidates = byBase.getOrPut(base) { ArrayList() }
             val group = candidates.firstOrNull { it.accepts(country) } ?: Group(base, HashSet()).also {
                 candidates += it
@@ -95,10 +123,15 @@ object ChannelGrouping {
             }
             group.add(ch, country)
         }
+        val sourcePlace = sourcePlace(sourceOrder)
         return entries.map { entry ->
             if (entry is Group) {
                 val key = entry.base + entry.countries.filterNotNull().sorted().joinToString("") { "|$it" }
-                val ordered = entry.members.sortedWith(primaryOrder(sourceOrder, prefer))
+                val ordered = if (entry.members.size == 1) entry.members else {
+                    val ranks = HashMap<Long, Int>(entry.members.size * 2)
+                    for (member in entry.members) ranks[member.id] = ChannelFacets.of(member.matchName).qualityRank
+                    entry.members.sortedWith(primaryOrder(sourcePlace, prefer) { ranks[it.id] ?: 0 })
+                }
                 ChannelGroup(key, ordered.first(), ordered)
             } else {
                 val ch = entry as ChannelEntity
@@ -121,9 +154,17 @@ object ChannelGrouping {
         sourceOrder: List<Long> = emptyList(),
         prefer: (ChannelEntity) -> Boolean = { false },
     ): List<ChannelEntity> {
-        val base = baseKey(channel) ?: return listOf(channel)
-        val members = channels.filter { baseKey(it) == base && compatible(countryOf(channel), countryOf(it)) }
-        return if (members.isEmpty()) listOf(channel) else members.sortedWith(primaryOrder(sourceOrder, prefer))
+        val identity = nameIdentity(channel)
+        val base = baseKeyOf(identity, channel) ?: return listOf(channel)
+        val country = identity.country
+        val members = channels.filter {
+            val other = nameIdentity(it)
+            baseKeyOf(other, it) == base && compatible(country, other.country)
+        }
+        if (members.isEmpty()) return listOf(channel)
+        val ranks = HashMap<Long, Int>(members.size * 2)
+        for (member in members) ranks[member.id] = ChannelFacets.of(member.matchName).qualityRank
+        return members.sortedWith(primaryOrder(sourcePlace(sourceOrder), prefer) { ranks[it.id] ?: 0 })
     }
 
     private fun compatible(a: String?, b: String?): Boolean = a == null || b == null || a == b
@@ -132,20 +173,36 @@ object ChannelGrouping {
         members: List<ChannelEntity>,
         sourceOrder: List<Long> = emptyList(),
         prefer: (ChannelEntity) -> Boolean = { false },
-    ): ChannelEntity = members.minWithOrNull(primaryOrder(sourceOrder, prefer)) ?: members.first()
+    ): ChannelEntity = pickPrimary(members, sourcePlace(sourceOrder), prefer)
+
+    internal fun pickPrimary(
+        members: List<ChannelEntity>,
+        sourcePlace: Map<Long, Int>,
+        prefer: (ChannelEntity) -> Boolean = { false },
+    ): ChannelEntity {
+        if (members.size <= 1) return members.firstOrNull() ?: throw NoSuchElementException()
+        val ranks = HashMap<Long, Int>(members.size * 2)
+        for (member in members) ranks[member.id] = ChannelFacets.of(member.matchName).qualityRank
+        return members.minWithOrNull(primaryOrder(sourcePlace, prefer) { ranks[it.id] ?: 0 }) ?: members.first()
+    }
 
     /** Number grouped rows 1..N so collapsed variants leave no gaps in channel numbering. */
     fun numberSequentially(channels: List<ChannelEntity>): List<ChannelEntity> =
         channels.mapIndexed { index, channel -> channel.copy(number = index + 1) }
 
-    private fun primaryOrder(sourceOrder: List<Long>, prefer: (ChannelEntity) -> Boolean): Comparator<ChannelEntity> {
-        val sourcePlace = sourceOrder.withIndex().associate { (i, id) -> id to i }
-        return compareByDescending<ChannelEntity> { prefer(it) }
-            .thenByDescending { ChannelFacets.of(it.matchName).qualityRank }
+    internal fun sourcePlace(sourceOrder: List<Long>): Map<Long, Int> =
+        sourceOrder.withIndex().associate { (i, id) -> id to i }
+
+    private fun primaryOrder(
+        sourcePlace: Map<Long, Int>,
+        prefer: (ChannelEntity) -> Boolean,
+        qualityRank: (ChannelEntity) -> Int = { ChannelFacets.of(it.matchName).qualityRank },
+    ): Comparator<ChannelEntity> =
+        compareByDescending<ChannelEntity> { prefer(it) }
+            .thenByDescending { qualityRank(it) }
             .thenBy { sourcePlace[it.sourceId] ?: Int.MAX_VALUE }
             .thenBy { it.sortOrder }
             .thenBy { it.id }
-    }
 
     private const val MIN_KEY_LENGTH = 3
 }
@@ -161,7 +218,8 @@ class GroupingPagingSource(
     private val sourceOrder: List<Long> = emptyList(),
     private val prefer: (ChannelEntity) -> Boolean = { false },
 ) : PagingSource<Int, ChannelEntity>() {
-    private val seen = ArrayList<SeenGroup>()
+    private val seenByBase = HashMap<String, MutableList<SeenGroup>>()
+    private val sourcePlace = ChannelGrouping.sourcePlace(sourceOrder)
     private var nextNumber = 1
 
     private class SeenGroup(val base: String, val countries: MutableSet<String?>) {
@@ -179,7 +237,7 @@ class GroupingPagingSource(
 
     override suspend fun load(params: LoadParams<Int>): LoadResult<Int, ChannelEntity> {
         if (params is LoadParams.Refresh) {
-            seen.clear()
+            seenByBase.clear()
             nextNumber = 1
         }
         return when (val result = delegate.load(params)) {
@@ -196,8 +254,9 @@ class GroupingPagingSource(
     }
 
     private fun collapsePage(rows: List<ChannelEntity>): List<ChannelEntity> {
+        class FreshGroup(val seen: SeenGroup, val members: MutableList<ChannelEntity>, val entryIndex: Int)
         val entries = ArrayList<Any>()
-        val fresh = ArrayList<SeenGroup>()
+        val freshByBase = HashMap<String, MutableList<FreshGroup>>()
         val freshMembers = ArrayList<MutableList<ChannelEntity>>()
         for (ch in rows) {
             val base = ChannelGrouping.baseKey(ch)
@@ -206,20 +265,26 @@ class GroupingPagingSource(
                 continue
             }
             val country = ChannelGrouping.countryOf(ch)
-            if (seen.any { it.base == base && it.accepts(country) }) continue
-            val idx = fresh.indexOfFirst { it.base == base && it.accepts(country) }
-            if (idx < 0) {
-                fresh += SeenGroup(base, hashSetOf(country))
-                freshMembers += ArrayList<ChannelEntity>().also { it += ch }
-                entries += freshMembers.lastIndex
+            if (seenByBase[base]?.any { it.accepts(country) } == true) continue
+            val freshCandidates = freshByBase.getOrPut(base) { ArrayList() }
+            val group = freshCandidates.firstOrNull { it.seen.accepts(country) }
+            if (group == null) {
+                val members = ArrayList<ChannelEntity>()
+                members += ch
+                val entryIndex = freshMembers.size
+                freshMembers += members
+                freshCandidates += FreshGroup(SeenGroup(base, hashSetOf(country)), members, entryIndex)
+                entries += entryIndex
             } else {
-                freshMembers[idx] += ch
-                fresh[idx].countries += country
+                group.members += ch
+                group.seen.countries += country
             }
         }
-        seen += fresh
+        for ((base, groups) in freshByBase) {
+            seenByBase.getOrPut(base) { ArrayList() } += groups.map { it.seen }
+        }
         return entries.map { entry ->
-            val primary = if (entry is Int) ChannelGrouping.pickPrimary(freshMembers[entry], sourceOrder, prefer) else entry as ChannelEntity
+            val primary = if (entry is Int) ChannelGrouping.pickPrimary(freshMembers[entry], sourcePlace, prefer) else entry as ChannelEntity
             primary.copy(number = nextNumber++)
         }
     }
