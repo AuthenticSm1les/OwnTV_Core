@@ -531,6 +531,10 @@
     <string name="settings_playback_group">Playback</string>
     <!-- Translators: Description of the Live preview setting. -->
     <string name="settings_live_preview_description">Auto-play a channel when you focus it</string>
+    <!-- Translators: Setting label for logical channel grouping: one row for quality/source variants of a channel. -->
+    <string name="settings_group_duplicate_channels">Group duplicate channels</string>
+    <!-- Translators: Description of Group duplicate channels. Sources is the player's source-switching menu. -->
+    <string name="settings_group_duplicate_channels_description">Show one row for quality and playlist variants of the same channel. All versions stay available in the player’s Sources menu.</string>
     <!-- Translators: Setting label for the preview sound toggle. -->
     <string name="settings_preview_audio">Preview audio</string>
     <!-- Translators: Description of the preview sound setting. -->
