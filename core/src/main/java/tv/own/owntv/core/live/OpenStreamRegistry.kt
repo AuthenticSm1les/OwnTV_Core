@@ -56,6 +56,14 @@ class OpenStreamRegistry {
         return claim
     }
 
+    /**
+     * The provider refused a recording on [sourceId] because the account is already streaming. A preview
+     * that was left running, because no limit was known, is asked again.
+     */
+    internal fun recordingRefused(sourceId: Long) {
+        if (openOn(sourceId).recording > 0) beforeRecording?.invoke(sourceId)
+    }
+
     fun release(claim: Claim) {
         _claims.update { list -> list.filterNot { it.id == claim.id } }
     }

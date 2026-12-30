@@ -348,6 +348,19 @@ class LiveEngineReloadTest {
     }
 
     @Test
+    fun waitingForTheSavedCopyShowsLoadingUntilTheChannelIsLeft() {
+        playing(a)
+        engine.waitForCopy()
+        settle()
+        assertTrue(engine.buffering.value)
+        assertEquals(LivePreviewEngine.State.LOADING, engine.state.value)
+        engine.stop()
+        settle()
+        assertFalse(engine.buffering.value)
+        assertEquals(LivePreviewEngine.State.IDLE, engine.state.value)
+    }
+
+    @Test
     fun aRebuilt4kPlayerWaitsForANewSurface() {
         playing(a)
         val generation = engine.surfaceGeneration.value

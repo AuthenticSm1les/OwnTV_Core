@@ -2198,6 +2198,9 @@ class LivePreviewEngine(
         stop()
         _error.value = null
         _errorInfo.value = null
+        // Nothing plays, but the channel is on its way back: the loading ring stays up.
+        _state.value = State.LOADING
+        _buffering.value = true
     }
 
     /** Stop playback and free the decoder/connection (e.g. before mpv takes over for fullscreen). Keeps the

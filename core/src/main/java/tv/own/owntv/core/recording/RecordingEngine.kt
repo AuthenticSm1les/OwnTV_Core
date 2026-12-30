@@ -36,6 +36,7 @@ import tv.own.owntv.core.network.ConnectivityObserver
 import tv.own.owntv.core.network.HttpClient
 import tv.own.owntv.core.network.LearnedUserAgent
 import tv.own.owntv.core.network.StreamHeaders
+import tv.own.owntv.core.player.LiveSessionLimit
 import tv.own.owntv.core.settings.SettingsRepository
 import tv.own.owntv.core.settings.SourceOverrides
 import tv.own.owntv.core.storage.MediaFolders
@@ -381,6 +382,11 @@ class RecordingEngine(
                 // programme. None of those is worth reconnecting for.
                 if (reason == RecordingFailure.NONE) break
                 android.util.Log.i(TAG, "recording attempt $attempt ended early id=$id: $reason")
+                if (reason == RecordingFailure.NO_CONNECTION) {
+                    // The playlist did not state its limit: note it as playback does, then the preview lets go.
+                    channelOf(row)?.streamUrl?.let(LiveSessionLimit::singleSession)
+                    streams.recordingRefused(row.sourceId)
+                }
                 if (RecordingRules.shouldStop(clock(), capture.stopMs)) break
                 // Earned back by a long run of good recording: hours later, the next drop is as brief as the first.
                 if (RecordingRules.wasHealthy(clock() - attemptStart)) attempt = 1

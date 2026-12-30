@@ -5003,6 +5003,7 @@ class OwnTVPlayer(
     internal fun waitForCopy() {
         stop()
         _error.value = null
+        _buffering.value = true // the channel is on its way back: the loading ring stays up
     }
 
     /** Live TV's fallback ladder has given up on the channel mpv is holding — no rung left, or the whole

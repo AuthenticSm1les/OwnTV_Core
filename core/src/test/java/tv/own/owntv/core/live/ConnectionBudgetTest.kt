@@ -30,6 +30,19 @@ class ConnectionBudgetTest {
     }
 
     @Test
+    fun `a refused recording asks the preview again, but only while it holds its claim`() {
+        val registry = OpenStreamRegistry()
+        val calls = mutableListOf<Long>()
+        registry.beforeRecording = { calls += it }
+        val claim = registry.claim(1, StreamPurpose.RECORDING)
+        registry.recordingRefused(1)
+        assertEquals(listOf(1L, 1L), calls)
+        registry.release(claim)
+        registry.recordingRefused(1)
+        assertEquals(2, calls.size)
+    }
+
+    @Test
     fun `a recording blocks the pane only when no connection remains`() {
         val busy = OpenStreams(recording = 1)
         assertTrue(busy.blocksPreview(source(1), false))
