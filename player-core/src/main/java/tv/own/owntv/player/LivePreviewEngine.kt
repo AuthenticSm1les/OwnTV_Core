@@ -1013,10 +1013,15 @@ class LivePreviewEngine(
                 if (!tunneledNow && pictureExpected() && tune.everRendered && hasVideo) {
                     val dropped = (currentDroppedFrames(p) - dropsBaseline).coerceAtLeast(0).toLong()
                     // 4K only, where the decoder has next to no speed to spare; the hold works on the sound.
-                    if (sawUhd && !audioTrackDisabled && surfaceMoveWatch.poll(now, dropped)) {
+                    val step = if (sawUhd && !audioTrackDisabled) surfaceMoveWatch.poll(now, dropped) else SurfaceMoveWatch.Step.NONE
+                    if (step != SurfaceMoveWatch.Step.NONE) dropWatch.reset() // the frames lost so far are answered
+                    if (step == SurfaceMoveWatch.Step.HOLD) {
                         LiveDiagnosticsLog.event("progressWatchdog: still dropping frames after the surface change (frames=$frames dropped=$dropped) — holding the sound briefly")
                         audioDelayClock.hold(SurfaceMoveWatch.HOLD_MS)
-                        dropWatch.reset() // the frames lost so far are answered; count the picture after the hold
+                    } else if (step == SurfaceMoveWatch.Step.FRESH_DECODER) {
+                        LiveDiagnosticsLog.event("progressWatchdog: holding the sound did not help (frames=$frames dropped=$dropped) — new decoder and surface")
+                        rebuildDecoderAndSurface()
+                        return
                     }
                     if (dropWatch.poll(frames.toLong(), dropped)) {
                         if (slideshowHandOff?.invoke() != false) {
