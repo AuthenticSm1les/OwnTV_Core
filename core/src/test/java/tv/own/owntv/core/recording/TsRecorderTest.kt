@@ -18,6 +18,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
+import java.nio.ByteBuffer
 import java.nio.file.Files
 
 /** The files of a recording: what each connection adds to them, and when another one begins. */
@@ -183,6 +184,38 @@ class TsRecorderTest {
         val error = runCatching { output.write(ByteArray(4), 0, 4) }.exceptionOrNull()
         assertTrue("$error", error is WriteFailure)
         assertFalse(File(dir, "News (2).ts").exists())
+    }
+
+    @Test
+    fun `fragment clocks share an origin across tracks and a broken read`() {
+        fun int(value: Int) = ByteBuffer.allocate(4).putInt(value).array()
+        fun box(type: String, data: ByteArray) = int(data.size + 8) + type.toByteArray() + data
+        fun track(id: Int, rate: Int) = box("trak",
+            box("tkhd", ByteArray(12) + int(id)) + box("mdia", box("mdhd", ByteArray(12) + int(rate))))
+        fun fragment(video: Long, audio: Int): ByteArray {
+            fun times(id: Int, data: ByteArray) = box("traf",
+                box("tfhd", int(0) + int(id)) + box("tfdt", data))
+            return box("moof", times(1, int(1 shl 24) + ByteBuffer.allocate(8).putLong(video).array()) +
+                times(2, int(0) + int(audio))) + box("mdat", ByteArray(45) { 7 })
+        }
+        val header = box("moov", track(1, 90_000) + track(2, 48_000))
+        val first = fragment(5_400_000_000L, -1_414_966_816)
+        val second = fragment(5_400_090_000L, -1_414_918_816)
+        val out = output()
+        out.beginFragments(header)
+        out.beginSegment(false)
+        out.write(first, 0, 17)
+        out.endSegment(false)
+        out.beginFragments(header)
+        out.beginSegment(true)
+        out.write(first, 17, first.size - 17)
+        out.endSegment()
+        out.beginFragments(header)
+        out.beginSegment(false)
+        second.indices.forEach { out.write(second, it, 1) }
+        out.endSegment()
+        assertArrayEquals(header + fragment(90_000, 48_480) + fragment(180_000, 96_480),
+            File(dir, "News.mp4").readBytes())
     }
 
     @Test
