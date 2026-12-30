@@ -1117,7 +1117,7 @@ class RecordingEngine(
             try {
                 val temp = File(file.parentFile, file.name + ".tmp")
                 temp.writeText(state.joinToString(","))
-                temp.renameTo(file)
+                if (!temp.renameTo(file) && file.delete()) temp.renameTo(file)
             } catch (_: java.io.IOException) {
                 // Keep recording if the private folder cannot take a checkpoint.
             }

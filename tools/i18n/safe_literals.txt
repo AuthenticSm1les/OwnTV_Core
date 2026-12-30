@@ -4062,7 +4062,9 @@
 1	log	core/src/main/java/tv/own/owntv/core/recording/RecordingEngine.kt	${e.reason} ${e.status}
 1	log	core/src/main/java/tv/own/owntv/core/recording/RecordingEngine.kt	${row.title} ($number)
 1	technical	core/src/main/java/tv/own/owntv/core/recording/RecordingEngine.kt	(${e.message})
+1	protocol	core/src/main/java/tv/own/owntv/core/recording/RecordingEngine.kt	,
 1	technical	core/src/main/java/tv/own/owntv/core/recording/RecordingEngine.kt	.
+1	protocol	core/src/main/java/tv/own/owntv/core/recording/RecordingEngine.kt	.tmp
 1	technical	core/src/main/java/tv/own/owntv/core/recording/RecordingEngine.kt	.ts
 1	technical	core/src/main/java/tv/own/owntv/core/recording/RecordingEngine.kt	/proc/mounts
 1	technical	core/src/main/java/tv/own/owntv/core/recording/RecordingEngine.kt	/storage/
@@ -4070,6 +4072,7 @@
 1	log	core/src/main/java/tv/own/owntv/core/recording/RecordingEngine.kt	DASH manifest
 1	log	core/src/main/java/tv/own/owntv/core/recording/RecordingEngine.kt	RecordingEngine
 2	protocol	core/src/main/java/tv/own/owntv/core/recording/RecordingEngine.kt	User-Agent
+1	protocol	core/src/main/java/tv/own/owntv/core/recording/RecordingEngine.kt	archive-${row.id}.resume
 1	log	core/src/main/java/tv/own/owntv/core/recording/RecordingEngine.kt	deleting temp files without a recording id=$id
 1	log	core/src/main/java/tv/own/owntv/core/recording/RecordingEngine.kt	joining leftovers failed: ${e.javaClass.simpleName}
 1	log	core/src/main/java/tv/own/owntv/core/recording/RecordingEngine.kt	joining what was left of recording id=$id
@@ -4108,9 +4111,18 @@
 1	technical	core/src/main/java/tv/own/owntv/core/recording/RecordingOutput.kt	${folderOf(uri)}/$name
 1	technical	core/src/main/java/tv/own/owntv/core/recording/RecordingOutput.kt	.mp4
 1	technical	core/src/main/java/tv/own/owntv/core/recording/RecordingOutput.kt	RecordingEngine
+1	protocol	core/src/main/java/tv/own/owntv/core/recording/RecordingOutput.kt	mdhd
+1	protocol	core/src/main/java/tv/own/owntv/core/recording/RecordingOutput.kt	mdia
+1	protocol	core/src/main/java/tv/own/owntv/core/recording/RecordingOutput.kt	moof
+1	protocol	core/src/main/java/tv/own/owntv/core/recording/RecordingOutput.kt	moov
 4	technical	core/src/main/java/tv/own/owntv/core/recording/RecordingOutput.kt	mp4
 1	log	core/src/main/java/tv/own/owntv/core/recording/RecordingOutput.kt	no further file can be made
 1	log	core/src/main/java/tv/own/owntv/core/recording/RecordingOutput.kt	recording goes on in file $number
+1	protocol	core/src/main/java/tv/own/owntv/core/recording/RecordingOutput.kt	tfdt
+1	protocol	core/src/main/java/tv/own/owntv/core/recording/RecordingOutput.kt	tfhd
+1	protocol	core/src/main/java/tv/own/owntv/core/recording/RecordingOutput.kt	tkhd
+1	protocol	core/src/main/java/tv/own/owntv/core/recording/RecordingOutput.kt	traf
+1	protocol	core/src/main/java/tv/own/owntv/core/recording/RecordingOutput.kt	trak
 3	technical	core/src/main/java/tv/own/owntv/core/recording/RecordingOutput.kt	ts
 1	protocol	core/src/main/java/tv/own/owntv/core/recording/RecordingReceivers.kt	android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED
 1	protocol	core/src/main/java/tv/own/owntv/core/recording/RecordingReceivers.kt	tv.own.owntv.core.action.RECORDING_DUE
