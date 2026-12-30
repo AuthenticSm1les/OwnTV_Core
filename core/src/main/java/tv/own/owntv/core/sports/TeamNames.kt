@@ -53,9 +53,35 @@ object TeamNames {
     private val DIGITS = Regex("\\p{N}+")
     private val DOUBLED = Regex("(\\p{L})\\1+")
 
+    /**
+     * Arabic/French/abbreviation aliases of clubs the guides write differently from the fixture feed
+     * (Algerian Ligue 1 and a few common others), keyed by the normalised tokens of the feed's name.
+     */
+    private val ALIASES: Map<String, List<String>> = mapOf(
+        "cr belouizdad" to listOf("شباب بلوزداد", "Chabab Riadhi Belouizdad", "CRB"),
+        "usm alger" to listOf("اتحاد الجزائر", "Union Sportive de la Médina d'Alger", "USMA"),
+        "mc alger" to listOf("مولودية الجزائر", "Mouloudia Club d'Alger", "MCA"),
+        "js kabylie" to listOf("شبيبة القبائل", "Jeunesse Sportive de Kabylie", "JSK"),
+        "es setif" to listOf("وفاق سطيف", "Entente Sportive Sétifienne", "ESS"),
+        "mc oran" to listOf("مولودية وهران", "Mouloudia Club d'Oran", "MCO"),
+        "cs constantine" to listOf("شباب قسنطينة", "Club Sportif Constantinois", "CSC"),
+        "js saoura" to listOf("شبيبة الساورة", "Jeunesse Sportive de la Saoura", "JSS"),
+        "aso chlef" to listOf("أمل الشلف", "Association Sportive Olympique de Chlef", "ASO"),
+        "es ben aknoun" to listOf("النجم الرياضي لبن عكنون", "Étoile Sportive Ben Aknoun"),
+        "es mostaganem" to listOf("وفاق مستغانم", "Espérance Sportive de Mostaganem"),
+        "cr temouchent" to listOf("شباب رياضي تموشنت", "Chabab Riadhi Témouchent"),
+        "js biar" to listOf("الشبيبة الرياضية للأبيار", "Jeunesse Sportive d'El Biar"),
+        "bayadh" to listOf("مولودية البيض", "MC El Bayadh"),
+        "paradou" to listOf("بارادو", "Paradou AC"),
+        "olympique akbou" to listOf("أولمبيك أقبو"),
+        "mb rouissat" to listOf("شباب رويصات", "Mouloudia Baladiat Rouissat"),
+        "usm khenchela" to listOf("اتحاد خنشلة"),
+        "khenchela" to listOf("اتحاد خنشلة"),
+    )
+
     /** The distinctive tokens of [text], in order, exonyms mapped. A raw title gives its tokens the same way. */
     fun tokens(text: String): List<String> {
-        val folded = Normalizer.normalize(text.replace('ı', 'i').replace('ß', 's'), Normalizer.Form.NFKD)
+        val folded = Normalizer.normalize(CompetitionNames.foldArabic(text.replace('ı', 'i').replace('ß', 's')), Normalizer.Form.NFKD)
             .replace(COMBINING, "")
             .lowercase()
         return folded.split(NON_ALNUM)
@@ -89,6 +115,7 @@ object TeamNames {
             add(display.filter { it !in locTokens })
         }
         team.abbreviation.lowercase().takeIf { it.length >= 3 && it.all(Char::isLetter) }?.let { add(listOf(it)) }
+        ALIASES[display.joinToString(" ")]?.forEach { add(tokens(it)) }
         return out.toList()
     }
 

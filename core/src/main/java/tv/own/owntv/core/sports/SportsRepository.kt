@@ -126,14 +126,27 @@ sealed interface WatchWindow {
         const val ASSUMED_LENGTH_MS = 2 * 60 * 60_000L
 
         /**
-         * From 30 min before kick-off to 30 min after the end, judged on a freshly fetched [m]: live is
-         * always open, however long it runs; postponed and cancelled never are.
+         * From [beforeMs] before kick-off to [afterMs] after the end (defaults 30 min each side; null on
+         * either side means no limit), judged on a freshly fetched [m]: live is always open, however
+         * long it runs; postponed and cancelled never are.
          */
-        fun of(m: Match, endedAt: Long?, now: Long): WatchWindow = when (m.state) {
+        fun of(
+            m: Match,
+            endedAt: Long?,
+            now: Long,
+            beforeMs: Long? = BEFORE_MS,
+            afterMs: Long? = AFTER_MS,
+        ): WatchWindow = when (m.state) {
             MatchState.IN -> Open
             MatchState.POSTPONED, MatchState.CANCELLED -> Ended
-            MatchState.PRE -> if (now >= m.startMs - BEFORE_MS) Open else TooEarly(m.startMs - BEFORE_MS)
-            MatchState.POST -> if (now < (endedAt ?: (m.startMs + ASSUMED_LENGTH_MS)) + AFTER_MS) Open else Ended
+            MatchState.PRE -> if (beforeMs == null) Open else {
+                val opensAt = m.startMs - beforeMs
+                if (now >= opensAt) Open else TooEarly(opensAt)
+            }
+            MatchState.POST -> if (afterMs == null) Open else {
+                val end = endedAt ?: (m.startMs + ASSUMED_LENGTH_MS)
+                if (now < end + afterMs) Open else Ended
+            }
         }
     }
 }

@@ -6,13 +6,16 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import tv.own.owntv.core.network.cancelledWithCaller
 import tv.own.owntv.core.sports.model.League
+import tv.own.owntv.core.sports.model.LeagueFeed
 import tv.own.owntv.core.sports.model.Match
+import tv.own.owntv.core.sports.model.MatchState
 import tv.own.owntv.core.sports.model.MatchSummary
 import tv.own.owntv.core.sports.model.Ranking
 import tv.own.owntv.core.sports.model.Sport
 import tv.own.owntv.core.sports.model.StandingsTable
 import tv.own.owntv.core.sports.model.Team
 import java.io.IOException
+import java.net.URLEncoder
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -53,42 +56,115 @@ class EspnSportsSource(client: OkHttpClient) : SportsSource {
 
     override suspend fun scoreboard(league: League, day: LocalDate?): List<Match> {
         val date = day?.format(DateTimeFormatter.BASIC_ISO_DATE)
-        return if (league.sport == Sport.CRICKET) {
-            // Cricket series change every few weeks, so ESPN's per-league scoreboards are no use to a
-            // follow list; the header feed carries every series' matches of the day in one call.
-            EspnParser.cricketHeader(league, get("$WEB/apis/v2/scoreboard/header?sport=cricket" + date?.let { "&dates=$it" }.orEmpty()))
-        } else {
-            EspnParser.scoreboard(league, get(scoreboardUrl(league, date)))
+        return when (league.feed) {
+            LeagueFeed.ESPN -> if (league.sport == Sport.CRICKET) {
+                // Cricket series change every few weeks, so ESPN's per-league scoreboards are no use to a
+                // follow list; the header feed carries every series' matches of the day in one call.
+                EspnParser.cricketHeader(league, get("$WEB/apis/v2/scoreboard/header?sport=cricket" + date?.let { "&dates=$it" }.orEmpty()))
+            } else {
+                EspnParser.scoreboard(league, get(scoreboardUrl(league, date)))
+            }
+            LeagueFeed.THESPORTSDB -> {
+                val id = league.feedRef ?: throw IllegalArgumentException("TheSportsDB league id missing")
+                val d = (day ?: LocalDate.now()).format(DateTimeFormatter.ISO_LOCAL_DATE)
+                TheSportsDbParser.scoreboard(league, get("$TSDB/eventsday.php?d=$d&l=$id"))
+            }
+            LeagueFeed.JSON -> CustomFeedParser.parse(league, get(league.feedRef ?: throw IllegalArgumentException("feed URL missing"))).matches
+            LeagueFeed.NONE -> emptyList()
         }
     }
 
     override suspend fun month(league: League, month: YearMonth): MonthBoard {
         require(league.sport != Sport.CRICKET) { "cricket has no month feed" }
-        val body = get("$SITE/apis/site/v2/sports/${league.sport.path}/${league.slug}/scoreboard?dates=${month.format(MONTH)}&limit=$MONTH_LIMIT")
-        return MonthBoard(EspnParser.scoreboard(league, body), EspnParser.seasonStart(body))
+        return when (league.feed) {
+            LeagueFeed.ESPN -> {
+                val body = get("$SITE/apis/site/v2/sports/${league.sport.path}/${league.slug}/scoreboard?dates=${month.format(MONTH)}&limit=$MONTH_LIMIT")
+                MonthBoard(EspnParser.scoreboard(league, body), EspnParser.seasonStart(body))
+            }
+            LeagueFeed.THESPORTSDB -> {
+                val id = league.feedRef ?: throw IllegalArgumentException("TheSportsDB league id missing")
+                val season = TheSportsDbParser.seasonFor(month.atDay(1))
+                val body = get("$TSDB/eventsseason.php?id=$id&s=$season")
+                MonthBoard(TheSportsDbParser.matches(league, body, month), TheSportsDbParser.seasonStartMs(season))
+            }
+            LeagueFeed.JSON -> {
+                val feed = CustomFeedParser.parse(league, get(league.feedRef ?: throw IllegalArgumentException("feed URL missing")))
+                MonthBoard(CustomFeedParser.matchesInMonth(feed, month), feed.seasonStartMs ?: CustomFeedParser.matchesInMonth(feed, month).minOfOrNull { it.startMs })
+            }
+            LeagueFeed.NONE -> MonthBoard(emptyList(), null)
+        }
     }
 
-    override suspend fun rankings(league: League): Ranking = when (league.sport) {
-        Sport.RACING -> EspnParser.racingStandings(league, get("$SITE/apis/v2/sports/racing/${league.slug}/standings"))
-        Sport.TENNIS -> EspnParser.tennisRankings(league, get("$SITE/apis/site/v2/sports/tennis/${league.slug}/rankings"))
+    override suspend fun rankings(league: League): Ranking = when (league.feed) {
+        LeagueFeed.ESPN -> when (league.sport) {
+            Sport.RACING -> EspnParser.racingStandings(league, get("$SITE/apis/v2/sports/racing/${league.slug}/standings"))
+            Sport.TENNIS -> EspnParser.tennisRankings(league, get("$SITE/apis/site/v2/sports/tennis/${league.slug}/rankings"))
+            else -> throw IllegalArgumentException("no ranking")
+        }
         else -> throw IllegalArgumentException("no ranking")
     }
 
     override suspend fun teamSchedule(league: League, teamId: String, fixtures: Boolean): List<Match> {
-        // Only football answers for every competition at once (`soccer/all`): league, cups, Europe.
-        val slug = if (league.sport == Sport.SOCCER) "all" else league.slug
-        val url = "$SITE/apis/site/v2/sports/${league.sport.path}/$slug/teams/$teamId/schedule" + if (fixtures) "?fixture=true" else ""
-        return EspnParser.teamSchedule(league, get(url))
+        return when (league.feed) {
+            LeagueFeed.ESPN -> {
+                // Only football answers for every competition at once (`soccer/all`): league, cups, Europe.
+                val slug = if (league.sport == Sport.SOCCER) "all" else league.slug
+                val url = "$SITE/apis/site/v2/sports/${league.sport.path}/$slug/teams/$teamId/schedule" + if (fixtures) "?fixture=true" else ""
+                EspnParser.teamSchedule(league, get(url))
+            }
+            LeagueFeed.THESPORTSDB -> {
+                val id = league.feedRef ?: throw IllegalArgumentException("TheSportsDB league id missing")
+                val season = TheSportsDbParser.seasonFor(LocalDate.now())
+                val body = runCatching { get("$TSDB/eventsseason.php?id=$id&s=$season") }.getOrDefault("{}")
+                TheSportsDbParser.matches(league, body)
+                    .filter { m -> m.competitors.any { it.team.id == teamId } }
+                    .filter { m -> if (fixtures) m.state != MatchState.POST else m.state == MatchState.POST }
+                    .sortedBy { it.startMs }
+            }
+            LeagueFeed.JSON -> {
+                val feed = CustomFeedParser.parse(league, get(league.feedRef ?: throw IllegalArgumentException("feed URL missing")))
+                feed.matches.filter { m -> m.competitors.any { it.team.id == teamId } }
+                    .filter { m -> if (fixtures) m.state != MatchState.POST else m.state == MatchState.POST }
+                    .sortedBy { it.startMs }
+            }
+            LeagueFeed.NONE -> emptyList()
+        }
     }
 
-    override suspend fun summary(match: Match): MatchSummary =
-        EspnParser.summary(match, get("$SITE/apis/site/v2/sports/${match.sport.path}/${match.leagueSlug}/summary?event=${match.id}"))
+    override suspend fun summary(match: Match): MatchSummary {
+        val league = SportsCatalog.league(match.feed) ?: SportsCatalog.league(League.keyOf(match.sport, match.leagueSlug))
+        if (league != null && league.feed != LeagueFeed.ESPN) return CustomFeedParser.summary(match)
+        return EspnParser.summary(match, get("$SITE/apis/site/v2/sports/${match.sport.path}/${match.leagueSlug}/summary?event=${match.id}"))
+    }
 
-    override suspend fun standings(league: League): StandingsTable =
-        EspnParser.standings(league, get("$SITE/apis/v2/sports/${league.sport.path}/${league.slug}/standings"))
+    override suspend fun standings(league: League): StandingsTable = when (league.feed) {
+        LeagueFeed.ESPN -> EspnParser.standings(league, get("$SITE/apis/v2/sports/${league.sport.path}/${league.slug}/standings"))
+        LeagueFeed.THESPORTSDB -> {
+            val id = league.feedRef ?: throw IllegalArgumentException("TheSportsDB league id missing")
+            val season = TheSportsDbParser.seasonFor(LocalDate.now())
+            runCatching { TheSportsDbParser.standings(league, get("$TSDB/lookuptable.php?l=$id&s=$season")) }
+                .getOrElse { StandingsTable(league.key, emptyList()) }
+        }
+        LeagueFeed.JSON -> {
+            val feed = CustomFeedParser.parse(league, get(league.feedRef ?: throw IllegalArgumentException("feed URL missing")))
+            feed.standings ?: StandingsTable(league.key, emptyList())
+        }
+        LeagueFeed.NONE -> StandingsTable(league.key, emptyList())
+    }
 
-    override suspend fun teams(league: League): List<Team> =
-        EspnParser.teams(get(teamsUrl(league)))
+    override suspend fun teams(league: League): List<Team> = when (league.feed) {
+        LeagueFeed.ESPN -> EspnParser.teams(get(teamsUrl(league)))
+        LeagueFeed.THESPORTSDB -> {
+            val id = league.feedRef
+            if (id == "4753") TheSportsDbParser.algerianLigue1Teams
+            else TheSportsDbParser.teams(get("$TSDB/search_all_teams.php?l=${URLEncoder.encode(league.name, "UTF-8")}"))
+        }
+        LeagueFeed.JSON -> {
+            val feed = CustomFeedParser.parse(league, get(league.feedRef ?: throw IllegalArgumentException("feed URL missing")))
+            feed.teams
+        }
+        LeagueFeed.NONE -> emptyList()
+    }
 
     private suspend fun get(url: String): String = withContext(Dispatchers.IO) {
         val call = http.newCall(Request.Builder().url(url).build())
@@ -103,6 +179,8 @@ class EspnSportsSource(client: OkHttpClient) : SportsSource {
     internal companion object {
         private const val SITE = "https://site.api.espn.com"
         private const val WEB = "https://site.web.api.espn.com"
+        // TheSportsDB's public test key; only used by leagues whose feed is THESPORTSDB.
+        private const val TSDB = "https://www.thesportsdb.com/api/v1/json/123"
         private const val TIMEOUT_SECONDS = 10L
 
         /**

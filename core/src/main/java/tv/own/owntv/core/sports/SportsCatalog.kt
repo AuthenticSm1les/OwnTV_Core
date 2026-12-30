@@ -1,20 +1,29 @@
 package tv.own.owntv.core.sports
 
+import org.json.JSONArray
 import tv.own.owntv.core.sports.model.League
+import tv.own.owntv.core.sports.model.LeagueFeed
 import tv.own.owntv.core.sports.model.Match
 import tv.own.owntv.core.sports.model.Sport
 
 /**
  * The curated list behind Settings → Sports → Sports and leagues: what can be followed, in the order the
- * picker shows it (sports in [Sport] order, leagues as listed here). Every slug was checked against ESPN
- * on 2026-10-18. Competition names are the competitions' own brand names and are not translated.
+ * picker shows it (sports in [Sport] order, leagues as listed here). Every ESPN slug was checked against
+ * ESPN on 2026-10-18. Competition names are the competitions' own brand names and are not translated.
+ *
+ * The built-in catalogue is extended at runtime with each profile's custom leagues (Settings → Sports →
+ * Custom leagues), persisted in [SportsConfig]. A custom league with the same key overrides the built-in
+ * entry (for example to add aliases or point Coupe d'Algérie at a custom JSON feed). The global overlay
+ * is what lets every existing matcher, calendar and feed path resolve a custom league without threading
+ * the profile config through all of them; [SettingsRepository] keeps it in step with the active profile.
  *
  * Cricket is one entry, `cricket/all`: ESPN's cricket header carries every series of the day, and a
  * series lasts weeks, so following series by slug would go stale.
  */
 object SportsCatalog {
 
-    val leagues: List<League> = listOf(
+    /** Built-in leagues, including the domestic competitions ESPN does not carry. */
+    val builtinLeagues: List<League> = listOf(
         // Football (soccer)
         soccer("uefa.champions", "Champions League", aliases = listOf("UEFA Champions League", "UCL", "Ligue des Champions", "Liga de Campeones", "Königsklasse")),
         soccer("uefa.europa", "Europa League", aliases = listOf("UEFA Europa League", "UEL", "Ligue Europa")),
@@ -80,6 +89,26 @@ object SportsCatalog {
         soccer("ind.1", "Indian Super League", "IN", aliases = listOf("ISL")),
         soccer("caf.champions", "CAF Champions League"),
         soccer("caf.nations", "Africa Cup of Nations", aliases = listOf("AFCON", "Coupe d'Afrique des Nations")),
+        // Algeria: ESPN has no domestic coverage, so these use TheSportsDB (Ligue 1) or a user feed.
+        soccer(
+            "dz.1", "Ligue 1 Mobilis", "DZ",
+            aliases = listOf(
+                "Algerian Ligue 1", "Algerian Ligue Professionnelle 1", "Ligue 1 Algérie",
+                "Ligue Professionnelle 1", "Championnat National de Première Division",
+                "الرابطة المحترفة الأولى", "الرابطة الجزائرية المحترفة الأولى", "الدوري الجزائري",
+            ),
+            feed = LeagueFeed.THESPORTSDB, feedRef = "4753",
+        ),
+        soccer(
+            "dz.cup", "Coupe d'Algérie", "DZ", table = false,
+            aliases = listOf("Algerian Cup", "Coupe Nationale", "كأس الجزائر", "كأس الجمهورية"),
+            feed = LeagueFeed.NONE,
+        ),
+        soccer(
+            "dz.super_cup", "Supercoupe d'Algérie", "DZ", table = false,
+            aliases = listOf("Algerian Super Cup", "Super Coupe d'Algérie", "كأس السوبر الجزائري"),
+            feed = LeagueFeed.NONE,
+        ),
         soccer("usa.1", "MLS", "US", aliases = listOf("Major League Soccer")),
         soccer("usa.nwsl", "NWSL", "US"),
         soccer("mex.1", "Liga MX", "MX"),
@@ -169,9 +198,35 @@ object SportsCatalog {
         "Women's Six Nations", "U20 Six Nations", "Six Nations U20", "Copa del Rey de Baloncesto",
     )
 
-    private val byKey: Map<String, League> = leagues.associateBy { it.key }
+    private class Snapshot(val leagues: List<League>, val byKey: Map<String, League>, val allNames: List<String>)
 
-    fun league(key: String): League? = byKey[key]
+    private val builtinKeys: Set<String> = builtinLeagues.mapTo(HashSet()) { it.key }
+
+    @Volatile private var custom: List<League> = emptyList()
+    @Volatile private var snapshot: Snapshot = buildSnapshot(emptyList())
+
+    /** The active profile's custom leagues (overrides included), as set by [setCustomLeagues]. */
+    val customLeagues: List<League> get() = custom
+
+    /**
+     * Replaces the runtime custom league overlay. Called by SettingsRepository whenever the active
+     * profile's SportsConfig loads or changes; tests call it directly and restore empty afterwards.
+     */
+    @Synchronized
+    fun setCustomLeagues(leagues: List<League>) {
+        val valid = CustomLeagueCodec.fromJsonArray(JSONArray().apply { leagues.forEach { put(CustomLeagueCodec.toJson(it)) } })
+        if (valid == custom) return
+        custom = valid
+        snapshot = buildSnapshot(valid)
+    }
+
+    /** Every league now available: built-ins, overridden in place by key, then custom additions. */
+    val leagues: List<League> get() = snapshot.leagues
+
+    fun league(key: String): League? = snapshot.byKey[key]
+
+    /** Only the bundled catalogue, ignoring any runtime custom leagues. */
+    fun builtinLeague(key: String): League? = builtinLeagues.firstOrNull { it.key == key }
 
     /**
      * The names a guide or a channel may call [match]'s competition: the catalogue's search names
@@ -182,12 +237,26 @@ object SportsCatalog {
             .filter { it.isNotBlank() }.distinct()
 
     /** Every competition name there is, for telling a competition apart from a longer one around it. */
-    val allCompetitionNames: List<String> by lazy { leagues.flatMap { it.searchNames } + otherCompetitions }
+    val allCompetitionNames: List<String> get() = snapshot.allNames
 
     /** The sports that have something in the catalogue, in chip order. */
-    val sports: List<Sport> get() = Sport.entries.filter { s -> leagues.any { it.sport == s } }
+    val sports: List<Sport> get() = Sport.entries.filter { s -> snapshot.leagues.any { it.sport == s } }
 
-    fun leaguesOf(sport: Sport): List<League> = leagues.filter { it.sport == sport }
+    fun leaguesOf(sport: Sport): List<League> = snapshot.leagues.filter { it.sport == sport }
+
+    private fun buildSnapshot(customLeagues: List<League>): Snapshot {
+        val byKey = LinkedHashMap<String, League>()
+        customLeagues.forEach { byKey[it.key] = it }
+        val merged = ArrayList<League>(builtinLeagues.size + customLeagues.size)
+        builtinLeagues.forEach { merged += byKey[it.key] ?: it }
+        val overridden = byKey.keys.filter { it in builtinKeys }.toSet()
+        customLeagues.forEach { if (it.key !in overridden) merged += it }
+        return Snapshot(
+            leagues = merged,
+            byKey = merged.associateBy { it.key },
+            allNames = merged.flatMap { it.searchNames } + otherCompetitions,
+        )
+    }
 
     private fun soccer(
         slug: String,
@@ -196,7 +265,12 @@ object SportsCatalog {
         table: Boolean = true,
         nameMatches: Boolean = true,
         aliases: List<String> = emptyList(),
-    ) = League(Sport.SOCCER, slug, name, country = country, hasTable = table, aliases = aliases, nameMatches = nameMatches)
+        feed: LeagueFeed = LeagueFeed.ESPN,
+        feedRef: String? = null,
+    ) = League(
+        Sport.SOCCER, slug, name, country = country, hasTable = table, aliases = aliases,
+        nameMatches = nameMatches, feed = feed, feedRef = feedRef,
+    )
 
     private const val CRICKET_ALL = "all"
 }

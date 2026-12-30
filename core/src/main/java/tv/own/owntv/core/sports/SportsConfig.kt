@@ -3,6 +3,7 @@ package tv.own.owntv.core.sports
 import org.json.JSONArray
 import org.json.JSONObject
 import tv.own.owntv.core.settings.SettingsImportRules
+import tv.own.owntv.core.sports.model.League
 import tv.own.owntv.core.sports.model.Sport
 
 /**
@@ -97,7 +98,17 @@ data class SportsConfig(
     /** Plays from the hub per team ([FollowedTeam.key] form, `soccer/132`) and per league key. */
     val playedTeams: Map<String, Played> = emptyMap(),
     val playedLeagues: Map<String, Played> = emptyMap(),
+    /** User-defined leagues and overrides (Settings → Sports → Custom leagues). */
+    val customLeagues: List<League> = emptyList(),
+    /** Find channels lookahead: minutes before kick-off and after the end; [WATCH_ALWAYS] = any time. */
+    val watchWindowMinutes: Int = DEFAULT_WATCH_WINDOW_MINUTES,
 ) {
+    /** The Find channels lookahead in milliseconds, or null when the window is always open. */
+    fun watchBeforeMs(): Long? = watchWindowMinutes.takeIf { it > 0 }?.let { it * 60_000L }
+
+    /** The Find channels post-match window in milliseconds, or null when it stays open. */
+    fun watchAfterMs(): Long? = watchWindowMinutes.takeIf { it > 0 }?.let { it * 60_000L }
+
     /** [sports] in the user's order: [sportOrder] first, the rest as given. */
     fun orderSports(sports: List<Sport>): List<Sport> = sports.sortedBy { s -> sportOrder.indexOf(s).let { if (it < 0) Int.MAX_VALUE else it } }
 
@@ -109,7 +120,9 @@ data class SportsConfig(
     }
 
     /** The league keys to fetch: every catalogue league with [allSports], else the user's choice. */
-    fun followedLeagues(): Set<String> = if (allSports) SportsCatalog.leagues.mapTo(LinkedHashSet()) { it.key } else leagues.toCollection(LinkedHashSet())
+    fun followedLeagues(): Set<String> = if (allSports) {
+        (SportsCatalog.leagues + customLeagues).distinctBy { it.key }.mapTo(LinkedHashSet()) { it.key }
+    } else leagues.toCollection(LinkedHashSet())
 
     /** The commentary languages ranked first (upper-case ISO 639-1): the user's choice, or the app's language. */
     fun preferredLanguages(appLanguage: String): Set<String> =
@@ -144,6 +157,8 @@ data class SportsConfig(
         put("reminderLead", reminderLeadMinutes)
         put("calendarRefreshDays", calendarRefreshDays)
         put("played", JSONObject().put("t", playedJson(playedTeams)).put("l", playedJson(playedLeagues)))
+        if (customLeagues.isNotEmpty()) put("customLeagues", JSONArray().apply { customLeagues.forEach { put(CustomLeagueCodec.toJson(it)) } })
+        put("watchWindow", watchWindowMinutes)
     }
 
     private fun playedJson(map: Map<String, Played>) = JSONObject().apply {
@@ -152,6 +167,15 @@ data class SportsConfig(
 
     companion object {
         const val DEFAULT_REMINDER_LEAD_MINUTES = 10
+
+        /** Default Find channels lookahead and post-match window: 30 minutes each side. */
+        const val DEFAULT_WATCH_WINDOW_MINUTES = 30
+
+        /** Sentinel in [WATCH_WINDOW_CHOICES]: Find channels is open any time before kick-off and after the end. */
+        const val WATCH_ALWAYS = -1
+
+        /** Channel search window choices, in minutes before kick-off (and after full time): 30 min .. 24 h, any time. */
+        val WATCH_WINDOW_CHOICES = listOf(30, 60, 180, 360, 1440, WATCH_ALWAYS)
 
         /** Most-played teams and leagues kept per profile. */
         const val MAX_PLAYED = 60
@@ -169,15 +193,18 @@ data class SportsConfig(
             val o = runCatching { JSONObject(raw) }.getOrNull() ?: return SportsConfig()
             val d = SportsConfig()
             val a = o.optJSONObject("alerts")
+            val custom = CustomLeagueCodec.fromJsonArray(o.optJSONArray("customLeagues"))
+            val customByKey = custom.associateBy { it.key }
+            fun knownLeague(key: String): League? = customByKey[key] ?: SportsCatalog.builtinLeague(key)
             return SportsConfig(
-                leagues = SettingsImportRules.sportsLeagues(strings(o.optJSONArray("leagues"))),
+                leagues = SettingsImportRules.sportsLeagues(strings(o.optJSONArray("leagues")), custom),
                 allSports = o.optBoolean("allSports", d.allSports),
                 sportOrder = strings(o.optJSONArray("sportOrder")).mapNotNull { n -> Sport.entries.firstOrNull { it.name == n } }.distinct(),
                 autoRebuild = runCatching { AutoRebuild.valueOf(o.optString("autoRebuild")) }.getOrDefault(d.autoRebuild),
                 teams = objects(o.optJSONArray("teams")).mapNotNull { t ->
                     val sport = Sport.ofPath(t.optString("s")) ?: return@mapNotNull null
                     val id = t.optString("id").takeIf { it.isNotEmpty() } ?: return@mapNotNull null
-                    val league = t.optString("l").takeIf { SportsCatalog.league(it)?.sport == sport }
+                    val league = t.optString("l").takeIf { knownLeague(it)?.sport == sport }
                     FollowedTeam(sport, id, t.optString("n"), t.optString("ab"), league)
                 }.distinctBy { it.key },
                 languages = o.optJSONArray("languages")?.let { SettingsImportRules.sportsCodes(strings(it), length = 2) },
@@ -211,6 +238,8 @@ data class SportsConfig(
                 calendarRefreshDays = SettingsImportRules.sportsCalendarRefresh(o.optInt("calendarRefreshDays", d.calendarRefreshDays)),
                 playedTeams = played(o.optJSONObject("played")?.optJSONObject("t")),
                 playedLeagues = played(o.optJSONObject("played")?.optJSONObject("l")),
+                customLeagues = custom,
+                watchWindowMinutes = SettingsImportRules.sportsWatchWindow(o.optInt("watchWindow", d.watchWindowMinutes)),
             )
         }
 

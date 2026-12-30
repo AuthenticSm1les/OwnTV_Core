@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "leagues": [
+    {
+      "sport": "SOCCER",
+      "slug": "dz.cup",
+      "name": "Coupe d'Algérie",
+      "abbreviation": "Coupe d'Algérie",
+      "country": "DZ",
+      "table": false,
+      "nameMatches": true,
+      "aliases": [
+        "Algerian Cup",
+        "Coupe Nationale",
+        "كأس الجزائر",
+        "كأس الجمهورية"
+      ],
+      "feed": "JSON",
+      "feedRef": "https://example.org/coupe-algerie.json"
+    },
+    {
+      "sport": "SOCCER",
+      "slug": "dz.super_cup",
+      "name": "Supercoupe d'Algérie",
+      "abbreviation": "Supercoupe d'Algérie",
+      "country": "DZ",
+      "table": false,
+      "nameMatches": true,
+      "aliases": [
+        "Algerian Super Cup",
+        "Super Coupe d'Algérie",
+        "كأس السوبر الجزائري"
+      ],
+      "feed": "JSON",
+      "feedRef": "https://example.org/supercoupe-algerie.json"
+    }
+  ]
+}

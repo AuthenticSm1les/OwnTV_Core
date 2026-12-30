@@ -26,13 +26,30 @@ object CompetitionNames {
         "ppv", "tv", "channel", "raw", "backup", "alt",
     )
 
-    /** Lower-case, accent-folded words in order, numbers kept. */
+    /** Lower-case, accent-folded words in order, numbers kept; Arabic letters fold to one spelling. */
     fun words(text: String): List<String> =
-        Normalizer.normalize(text.replace('ı', 'i').replace("ß", "ss"), Normalizer.Form.NFKD)
+        Normalizer.normalize(foldArabic(text.replace('ı', 'i').replace("ß", "ss")), Normalizer.Form.NFKD)
             .replace(COMBINING, "")
             .lowercase()
             .split(NON_ALNUM)
             .filter { it.isNotEmpty() }
+
+    /** Arabic spelling variants folded (alef/ya/ta-marbuta, diacritics, tatweel) so guides match. */
+    internal fun foldArabic(text: String): String = buildString(text.length) {
+        for (c in text) {
+            when (c) {
+                in '\u064B'..'\u065F', '\u0670', '\u0640' -> Unit
+                'أ', 'إ', 'آ', 'ٱ' -> append('ا')
+                'ى' -> append('ي')
+                'ة' -> append('ه')
+                'ؤ' -> append('و')
+                'ئ' -> append('ي')
+                '٠' -> append('0'); '١' -> append('1'); '٢' -> append('2'); '٣' -> append('3'); '٤' -> append('4')
+                '٥' -> append('5'); '٦' -> append('6'); '٧' -> append('7'); '٨' -> append('8'); '٩' -> append('9')
+                else -> append(c)
+            }
+        }
+    }
 
     /**
      * A competition (or broadcaster) prepared once for many titles. [wider] are, for each of its

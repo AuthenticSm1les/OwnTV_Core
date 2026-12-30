@@ -83,8 +83,18 @@ internal object SettingsImportRules {
     fun sportsCalendarRefresh(v: Int): Int =
         v.takeIf { it in SportsConfig.CALENDAR_REFRESH_CHOICES } ?: SportsConfig.DEFAULT_CALENDAR_REFRESH_DAYS
 
-    /** Only leagues this build can fetch; one from a newer build's catalogue is dropped. */
-    fun sportsLeagues(keys: List<String>): List<String> = keys.filter { SportsCatalog.league(it) != null }.distinct()
+    /**
+     * Only leagues this build can fetch (a built-in one, or one of the profile's [custom] leagues);
+     * one from a newer build's catalogue or another profile's custom list is dropped.
+     */
+    fun sportsLeagues(keys: List<String>, custom: List<tv.own.owntv.core.sports.model.League> = emptyList()): List<String> {
+        val customKeys = custom.mapTo(HashSet()) { it.key }
+        return keys.filter { SportsCatalog.builtinLeague(it) != null || it in customKeys }.distinct()
+    }
+
+    /** Find channels window: one of the stepper's choices; anything else is the 30-minute default. */
+    fun sportsWatchWindow(v: Int): Int =
+        v.takeIf { it in SportsConfig.WATCH_WINDOW_CHOICES } ?: SportsConfig.DEFAULT_WATCH_WINDOW_MINUTES
 
     /**
      * Play counts: positive, named, and only the [SportsConfig.MAX_PLAYED] most played — a backup

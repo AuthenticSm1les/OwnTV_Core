@@ -1060,9 +1060,9 @@
     <string name="sports_refresh_data_now">Refresh sports data now</string>
     <!-- Translators: Under that row: when the sports data was last rebuilt. 'time' is a day and time, e.g. "Today 14:05". -->
     <string name="sports_last_updated">Last updated <xliff:g id="time">%1$s</xliff:g></string>
-    <!-- Translators: On a match page before Find channels opens (30 minutes before kick-off). 'time' is a day and time, e.g. "Sat 13:00". -->
-    <string name="sports_find_channels_from">Channels can be found from <xliff:g id="time">%1$s</xliff:g>, 30 minutes before kick-off.</string>
-    <!-- Translators: On a match page when the match ended more than 30 minutes ago (or was postponed or cancelled): no channels are searched. -->
+    <!-- Translators: On a match page before Find channels opens. 'time' is a day and time, e.g. "Sat 13:00". -->
+    <string name="sports_find_channels_from">Channels can be found from <xliff:g id="time">%1$s</xliff:g>.</string>
+    <!-- Translators: On a match page when the match ended outside the Find channels window (or was postponed or cancelled): no channels are searched. -->
     <string name="sports_find_channels_ended">This match is over, so there are no channels to find.</string>
     <!-- Translators: Match page tab: who shows the match on TV. -->
     <string name="sports_tab_broadcasts">Broadcasts</string>
@@ -1076,4 +1076,103 @@
     <string name="sports_broadcasts_none">None listed</string>
     <!-- Translators: Move window (Sports settings, and moving categories, channels, films, series and favourites on TV): the arrows choose a row, OK picks it up or puts it down, and only Save or Cancel closes the window. -->
     <string name="sports_move_instructions">▲/▼ to choose · OK to pick up or put down · Save when done</string>
+    <!-- Translators: Settings row in Settings → Sports: open the user's own league definitions. -->
+    <string name="sports_custom_leagues">Custom leagues</string>
+    <!-- Translators: Description of Custom leagues: user-added competitions and custom fixture feeds. -->
+    <string name="sports_custom_leagues_description">Add leagues and custom fixture feeds (for example Algerian Ligue 1 or Coupe d’Algérie)</string>
+    <!-- Translators: Shown on the Custom leagues page when the profile has no custom leagues yet. -->
+    <string name="sports_custom_leagues_empty">No custom leagues yet. Add one, or import a league catalogue JSON.</string>
+    <!-- Translators: Row on the Custom leagues page: create a new league definition. -->
+    <string name="sports_custom_leagues_add">Add custom league</string>
+    <!-- Translators: Title of the form for editing one custom league. -->
+    <string name="sports_custom_leagues_edit">Edit custom league</string>
+    <!-- Translators: Row on the Custom leagues page: paste a league catalogue JSON to add its leagues. -->
+    <string name="sports_custom_leagues_import">Import league catalogue</string>
+    <!-- Translators: Row on the Custom leagues page: view and copy this profile's custom leagues as JSON. -->
+    <string name="sports_custom_leagues_export">Export league catalogue</string>
+    <!-- Translators: Popup body on the Import league catalogue dialog. -->
+    <string name="sports_custom_leagues_import_prompt">Paste a league catalogue JSON (the export format, or a JSON array of leagues).</string>
+    <!-- Translators: Field label on the Import league catalogue dialog. -->
+    <string name="sports_custom_leagues_import_label">League catalogue JSON</string>
+    <!-- Translators: Popup body on the Export league catalogue dialog: the JSON below. -->
+    <string name="sports_custom_leagues_export_prompt">Copy this JSON to share your custom leagues or keep them in a backup.</string>
+    <!-- Translators: Popup button: copy the shown text to the clipboard. -->
+    <string name="sports_custom_leagues_copy">Copy</string>
+    <!-- Translators: Confirmation after copying the catalogue JSON. -->
+    <string name="sports_custom_leagues_copied">Copied</string>
+    <!-- Translators: Import result: added how many leagues. "count" is the number of leagues. -->
+    <plurals name="sports_custom_leagues_import_ok">
+        <item quantity="one">Imported <xliff:g id="count">%1$d</xliff:g> league</item>
+        <item quantity="other">Imported <xliff:g id="count">%1$d</xliff:g> leagues</item>
+    </plurals>
+    <!-- Translators: Error when the pasted catalogue is not valid JSON or contains no valid league. -->
+    <string name="sports_custom_leagues_import_failed">Could not read that league catalogue</string>
+    <!-- Translators: Field label on a custom league form: the sport the league belongs to. -->
+    <string name="sports_custom_league_sport">Sport</string>
+    <!-- Translators: Field label on a custom league form: the league's display name. -->
+    <string name="sports_custom_league_name">League name</string>
+    <!-- Translators: Field label on a custom league form: the league's stable key/slug (unique within the sport). -->
+    <string name="sports_custom_league_slug">League key</string>
+    <!-- Translators: Description of the League key field: e.g. dz.1; letters, digits, dots, dashes and underscores. -->
+    <string name="sports_custom_league_slug_description">Short unique key, e.g. dz.1 (letters, digits, . _ -)</string>
+    <!-- Translators: Field label on a custom league form: two-letter country code, e.g. DZ. -->
+    <string name="sports_custom_league_country">Country code</string>
+    <!-- Translators: Field label on a custom league form: other names guides and channels use for the league. -->
+    <string name="sports_custom_league_aliases">Aliases</string>
+    <!-- Translators: Description of the Aliases field: comma-separated alternate names for channel/guide matching. -->
+    <string name="sports_custom_league_aliases_description">Comma-separated alternate names and Arabic/French spellings for guide matching</string>
+    <!-- Translators: Field label on a custom league form: where fixtures and scores come from. -->
+    <string name="sports_custom_league_feed">Fixtures source</string>
+    <!-- Translators: Description of the Fixtures source field. -->
+    <string name="sports_custom_league_feed_description">Choose where this league\'s matches and table are fetched from</string>
+    <!-- Translators: Fixtures source choice: ESPN (uses the league key as ESPN's slug). -->
+    <string name="sports_custom_league_feed_espn">ESPN</string>
+    <!-- Translators: Fixtures source choice: TheSportsDB (league id). TheSportsDB is a brand name. -->
+    <string name="sports_custom_league_feed_thsportsdb">TheSportsDB</string>
+    <!-- Translators: Fixtures source choice: a custom JSON feed URL. JSON is a format name. -->
+    <string name="sports_custom_league_feed_json">Custom JSON feed</string>
+    <!-- Translators: Fixtures source choice: none (channel/guide matching only, no fetchable fixtures). -->
+    <string name="sports_custom_league_feed_none">None</string>
+    <!-- Translators: Description of the Fixtures source field when ESPN is selected. -->
+    <string name="sports_custom_league_feed_ref_espn">ESPN uses the league key as its slug (e.g. eng.1)</string>
+    <!-- Translators: Field label for the TheSportsDB league id or the custom JSON feed URL. -->
+    <string name="sports_custom_league_feed_ref">Source value</string>
+    <!-- Translators: Description of the Source value field when TheSportsDB is selected. -->
+    <string name="sports_custom_league_feed_ref_thsportsdb">TheSportsDB league id, e.g. 4753 for Algerian Ligue 1</string>
+    <!-- Translators: Description of the Source value field when a custom JSON feed is selected; also states the schema summary. -->
+    <string name="sports_custom_league_feed_ref_json">https://… URL returning {"matches":[…],"standings":[…],"teams":[…]}</string>
+    <!-- Translators: Switch on a custom league form: whether the league has a standings table. -->
+    <string name="sports_custom_league_table">League table</string>
+    <!-- Translators: Description of the League table switch: cups/knockouts have no table. -->
+    <string name="sports_custom_league_table_description">Off for knockout cups, whose table is always empty</string>
+    <!-- Translators: Switch on a custom league form: whether the league's name alone can match a guide title. -->
+    <string name="sports_custom_league_name_matches">Match guide by name</string>
+    <!-- Translators: Description of the Match guide by name switch: off when the name is too generic. -->
+    <string name="sports_custom_league_name_matches_description">Off when the name is too generic (like “Championship”); aliases still match</string>
+    <!-- Translators: Button on a custom league form: save the league definition. -->
+    <string name="sports_custom_league_save">Save league</string>
+    <!-- Translators: Button on a custom league form: remove this custom league. -->
+    <string name="sports_custom_league_delete">Delete league</string>
+    <!-- Translators: Confirmation title before deleting a custom league. -->
+    <string name="sports_custom_league_delete_confirm_title">Delete this league?</string>
+    <!-- Translators: Confirmation body before deleting a custom league; "name" is the league name. -->
+    <string name="sports_custom_league_delete_confirm_body">Removes “<xliff:g id="name">%1$s</xliff:g>” and unfollows it for this profile.</string>
+    <!-- Translators: Error on a custom league form when the name/key/source is invalid. -->
+    <string name="sports_custom_league_invalid">Enter a name, a valid key and a valid source value</string>
+    <!-- Translators: Setting in Settings → Sports → Watching: how long before kick-off and after full time Find channels is available. -->
+    <string name="sports_watch_window">Channel search window</string>
+    <!-- Translators: Description of the Channel search window setting. -->
+    <string name="sports_watch_window_description">How long before kick-off (and after full time) Find channels can search your guide</string>
+    <!-- Translators: Choice of the Channel search window setting: Find channels is available at any time. -->
+    <string name="sports_watch_window_always">Any time</string>
+    <!-- Translators: Choice of the Channel search window setting: 30 minutes, one hour, etc. "count" is the number of minutes. -->
+    <plurals name="sports_watch_window_minutes">
+        <item quantity="one"><xliff:g id="count">%1$d</xliff:g> minute</item>
+        <item quantity="other"><xliff:g id="count">%1$d</xliff:g> minutes</item>
+    </plurals>
+    <!-- Translators: Choice of the Channel search window setting: one hour, 3 hours, etc. "count" is the number of hours. -->
+    <plurals name="sports_watch_window_hours">
+        <item quantity="one"><xliff:g id="count">%1$d</xliff:g> hour</item>
+        <item quantity="other"><xliff:g id="count">%1$d</xliff:g> hours</item>
+    </plurals>
 </resources>

@@ -29,8 +29,10 @@ class SportsTeamSearch(
     suspend fun search(config: SportsConfig, query: String): List<FollowedTeam> {
         val q = query.trim().lowercase(Locale.ROOT)
         if (q.length < 2) return emptyList()
-        val sports = config.followedLeagues().mapNotNullTo(HashSet()) { SportsCatalog.league(it)?.sport }
-        val leagues = SportsCatalog.leagues.filter { it.sport in sports }
+        val catalog = (SportsCatalog.leagues + config.customLeagues).distinctBy { it.key }
+        val byKey = catalog.associateBy { it.key }
+        val sports = config.followedLeagues().mapNotNullTo(HashSet()) { byKey[it]?.sport }
+        val leagues = catalog.filter { it.sport in sports }
         lock.withLock {
             val now = clock()
             val missing = leagues.filter { !teams.containsKey(it.key) && failedAt[it.key]?.let { t -> now - t < RETRY_MS } != true }

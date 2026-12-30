@@ -1,0 +1,29 @@
+{
+  "seasonStart": "2026-08-01T00:00:00Z",
+  "matches": [
+    {
+      "id": "dz-cup-1",
+      "home": {"id": "139278", "name": "CR Belouizdad", "shortName": "CRB"},
+      "away": {"id": "139282", "name": "CS Constantine", "shortName": "CSC"},
+      "start": "2026-12-30T19:00:00Z",
+      "state": "PRE",
+      "venue": "Stade 5 Juillet 1962",
+      "broadcasts": ["El Heddaf TV"]
+    },
+    {
+      "id": "dz-cup-2",
+      "home": {"id": "139283", "name": "MC Alger", "shortName": "MCA"},
+      "away": {"id": "139092", "name": "JS Kabylie", "shortName": "JSK"},
+      "start": "2026-12-31T16:00:00Z",
+      "state": "PRE",
+      "venue": "Stade Ali Ammar"
+    }
+  ],
+  "standings": [],
+  "teams": [
+    {"id": "139278", "name": "CR Belouizdad", "shortName": "CRB"},
+    {"id": "139282", "name": "CS Constantine", "shortName": "CSC"},
+    {"id": "139283", "name": "MC Alger", "shortName": "MCA"},
+    {"id": "139092", "name": "JS Kabylie", "shortName": "JSK"}
+  ]
+}

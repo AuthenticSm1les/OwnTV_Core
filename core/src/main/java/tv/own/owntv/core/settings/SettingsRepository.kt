@@ -930,15 +930,28 @@ class SettingsRepository(private val context: Context, private val localeStore: 
 
     /** The active profile's sports settings, following profile switches. */
     val activeSportsConfig: Flow<tv.own.owntv.core.sports.SportsConfig> = context.dataStore.data
-        .map { it[sportsConfigKey(it[Keys.ACTIVE_PROFILE] ?: -1L)] }
+        // Keep the profile id in the key: two profiles with an empty blob are still a switch, and
+        // the global custom-league overlay must be replaced (not left from the previous profile).
+        .map { prefs ->
+            val pid = prefs[Keys.ACTIVE_PROFILE] ?: -1L
+            pid to prefs[sportsConfigKey(pid)]
+        }
         .distinctUntilChanged()
-        .map { tv.own.owntv.core.sports.SportsConfig.fromJson(it) }
+        .map { (_, raw) ->
+            tv.own.owntv.core.sports.SportsConfig.fromJson(raw).also { config ->
+                // Keep the global league catalogue in step with the active profile's custom leagues so
+                // every existing resolver (calendar, watch matcher, feeds, pickers) sees them.
+                tv.own.owntv.core.sports.SportsCatalog.setCustomLeagues(config.customLeagues)
+            }
+        }
 
     suspend fun updateSportsConfig(profileId: Long, transform: (tv.own.owntv.core.sports.SportsConfig) -> tv.own.owntv.core.sports.SportsConfig) {
         context.dataStore.edit { prefs ->
             val key = sportsConfigKey(profileId)
             val next = transform(tv.own.owntv.core.sports.SportsConfig.fromJson(prefs[key]))
+            val active = prefs[Keys.ACTIVE_PROFILE] ?: -1L
             if (next == tv.own.owntv.core.sports.SportsConfig()) prefs.remove(key) else prefs[key] = next.toJson().toString()
+            if (active == profileId) tv.own.owntv.core.sports.SportsCatalog.setCustomLeagues(next.customLeagues)
         }
     }
 

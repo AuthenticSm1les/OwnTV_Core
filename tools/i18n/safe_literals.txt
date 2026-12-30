@@ -4687,6 +4687,152 @@
 1	technical	core/src/main/java/tv/own/owntv/core/sports/CompetitionNames.kt	tv
 1	technical	core/src/main/java/tv/own/owntv/core/sports/CompetitionNames.kt	uhd
 1	technical	core/src/main/java/tv/own/owntv/core/sports/CompetitionNames.kt	ß
+6	empty	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	\0
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	$homeName vs $awayName
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	$index-$start
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	$start-${start + 1}
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	${date}T${time.take(8)}
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	${home.name} vs ${away.name}
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	+$diff
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	+$it
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	-
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	00:00:00
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	139092
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	139096
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	139104
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	139273
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	139276
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	139278
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	139279
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	139282
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	139283
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	139320
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	146557
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	146558
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	147483
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	149024
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	149025
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	152714
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	1H
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	2H
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	ABANDONED
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	ABD
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	AET
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	AP
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	ASO Chlef
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	AWD
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	BT
+2	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	CANC
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	CANCELED
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	CANCELLED
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	CR Belouizdad
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	CS Constantine
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	ES Ben Aknoun
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	ES Mostaganem
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	ES Sétif
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	ET
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	El Bayadh
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	FET
+2	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	FT
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	HT
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	IN
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	JS Kabylie
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	JS Saoura
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	Khenchela
+2	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	LIVE
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	MB Rouissat
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	MC Alger
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	MC Oran
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	NOT STARTED
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	NS
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	Olympique Akbou
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	P
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	PEN
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	POSTPONED
+2	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	PST
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	Paradou AC
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	SCHEDULED
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	TBD
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	USM Alger
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	WO
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	\\s+
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	abbreviation
+2	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	away
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	away-$id
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	bad state
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	bad time
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	broadcasts
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	conceded
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	dateEvent
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	difference
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	drawn
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	events
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	goalsAgainst
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	goalsFor
+2	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	home
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	home-$id
+2	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	id
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	idAPIfootball
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	idAwayTeam
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	idEvent
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	idHomeTeam
+2	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	idTeam
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	intAwayScore
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	intDraw
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	intGoalDifference
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	intGoalsAgainst
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	intGoalsFor
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	intHomeScore
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	intLoss
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	intPlayed
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	intPoints
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	intRank
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	intWin
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	location
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	logo
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	lost
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	market
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	matches
+2	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	name
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	no away team
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	no event id
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	no home team
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	no start
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	no start time
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	no team
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	no team name
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	note
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	played
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	points
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	rank
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	score
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	scored
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	seasonStart
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	shortName
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	standings
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	start
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	state
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	statusText
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	strAwayTeam
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	strAwayTeamBadge
+2	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	strBadge
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	strEvent
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	strHomeTeam
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	strHomeTeamBadge
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	strPostponed
+3	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	strStatus
+3	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	strTeam
+3	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	strTeamShort
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	strTime
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	strTimestamp
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	strVenue
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	table
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	team
+2	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	teams
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	title
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	venue
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	won
+1	technical	core/src/main/java/tv/own/owntv/core/sports/CustomFeeds.kt	yes
 7	empty	core/src/main/java/tv/own/owntv/core/sports/EspnParser.kt	\0
 1	technical	core/src/main/java/tv/own/owntv/core/sports/EspnParser.kt	$id-$i
 1	technical	core/src/main/java/tv/own/owntv/core/sports/EspnParser.kt	(
@@ -4835,6 +4981,30 @@
 1	json	core/src/main/java/tv/own/owntv/core/sports/EspnParser.kt	yellow-card
 1	json	core/src/main/java/tv/own/owntv/core/sports/EspnParser.kt	yellowCard
 1	technical	core/src/main/java/tv/own/owntv/core/sports/EspnParser.kt	·
+1	empty	core/src/main/java/tv/own/owntv/core/sports/LeagueJson.kt	\0
+2	json	core/src/main/java/tv/own/owntv/core/sports/LeagueJson.kt	$base-$n
+1	json	core/src/main/java/tv/own/owntv/core/sports/LeagueJson.kt	[
+1	json	core/src/main/java/tv/own/owntv/core/sports/LeagueJson.kt	[0-9]+
+1	json	core/src/main/java/tv/own/owntv/core/sports/LeagueJson.kt	[A-Za-z0-9][A-Za-z0-9._-]*
+1	json	core/src/main/java/tv/own/owntv/core/sports/LeagueJson.kt	[A-Za-z]{2}
+2	json	core/src/main/java/tv/own/owntv/core/sports/LeagueJson.kt	abbreviation
+2	json	core/src/main/java/tv/own/owntv/core/sports/LeagueJson.kt	aliases
+3	json	core/src/main/java/tv/own/owntv/core/sports/LeagueJson.kt	country
+1	json	core/src/main/java/tv/own/owntv/core/sports/LeagueJson.kt	empty catalogue
+2	json	core/src/main/java/tv/own/owntv/core/sports/LeagueJson.kt	feed
+2	json	core/src/main/java/tv/own/owntv/core/sports/LeagueJson.kt	feedRef
+4	json	core/src/main/java/tv/own/owntv/core/sports/LeagueJson.kt	group
+1	url	core/src/main/java/tv/own/owntv/core/sports/LeagueJson.kt	http://
+1	url	core/src/main/java/tv/own/owntv/core/sports/LeagueJson.kt	https://
+1	json	core/src/main/java/tv/own/owntv/core/sports/LeagueJson.kt	invalid catalogue JSON
+2	json	core/src/main/java/tv/own/owntv/core/sports/LeagueJson.kt	leagues
+2	json	core/src/main/java/tv/own/owntv/core/sports/LeagueJson.kt	name
+2	json	core/src/main/java/tv/own/owntv/core/sports/LeagueJson.kt	nameMatches
+1	json	core/src/main/java/tv/own/owntv/core/sports/LeagueJson.kt	no valid leagues
+2	json	core/src/main/java/tv/own/owntv/core/sports/LeagueJson.kt	slug
+2	json	core/src/main/java/tv/own/owntv/core/sports/LeagueJson.kt	sport
+2	json	core/src/main/java/tv/own/owntv/core/sports/LeagueJson.kt	table
+1	json	core/src/main/java/tv/own/owntv/core/sports/LeagueJson.kt	version
 1	technical	core/src/main/java/tv/own/owntv/core/sports/LiveMatchCardService.kt	match
 1	technical	core/src/main/java/tv/own/owntv/core/sports/LiveMatchCardService.kt	tv.own.owntv.core.action.STOP_LIVE_MATCH
 1	technical	core/src/main/java/tv/own/owntv/core/sports/MatchAlertScheduler.kt	$FILE.tmp
@@ -5096,6 +5266,7 @@
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	289237
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	3
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	3F Superliga
+1	json	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	4753
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	6 Nations
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	ACL Elite
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	ACL Two
@@ -5111,6 +5282,10 @@
 2	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	AU
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Admiral Bundesliga
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Africa Cup of Nations
+1	json	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Algerian Cup
+1	json	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Algerian Ligue 1
+1	json	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Algerian Ligue Professionnelle 1
+1	json	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Algerian Super Cup
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Allsvenskan
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Asian Cup
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Australian Football League
@@ -5138,6 +5313,7 @@
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Campeonato Brasileiro
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Carabao Cup
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Caribbean Premier League
+1	json	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Championnat National de Première Division
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Champions Cup
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Champions League
 1	json	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Championship
@@ -5158,7 +5334,9 @@
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Copa do Brasil
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Copa do Mundo
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Coppa Italia
+1	json	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Coupe Nationale
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Coupe d'Afrique des Nations
+1	json	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Coupe d'Algérie
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Coupe de France
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Coupe du Monde
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Coupe du Monde de Rugby
@@ -5169,6 +5347,7 @@
 1	json	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	DFB-Pokal
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	DK
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	DP World Tour
+3	json	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	DZ
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Danish Superliga
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	EFL Championship
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	EFL Cup
@@ -5257,9 +5436,12 @@
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Liga Profesional Argentina
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Liga de Campeones
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Ligue 1
+1	json	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Ligue 1 Algérie
+1	json	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Ligue 1 Mobilis
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Ligue 2
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Ligue Europa
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Ligue Europa Conférence
+1	json	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Ligue Professionnelle 1
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Ligue des Champions
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Ligue des Nations
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Lions Tour
@@ -5352,11 +5534,13 @@
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Stoiximan Super League
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Sudamericana
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Summer Nations Series
+1	json	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Super Coupe d'Algérie
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Super League Greece
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Super Rugby
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Super Rugby Pacific
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Supercopa de España
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Supercoppa Italiana
+1	json	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Supercoupe d'Algérie
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Supercoupe de l'UEFA
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Superliga
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Superligaen
@@ -5438,6 +5622,9 @@
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	conmebol.libertadores
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	conmebol.sudamericana
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	den.1
+1	json	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	dz.1
+1	json	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	dz.cup
+1	json	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	dz.super_cup
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	eng.1
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	eng.2
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	eng.3
@@ -5523,6 +5710,12 @@
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	world-baseball-classic
 1	json	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	wta
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	Österreichische Bundesliga
+1	json	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	الدوري الجزائري
+1	json	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	الرابطة الجزائرية المحترفة الأولى
+1	json	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	الرابطة المحترفة الأولى
+1	json	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	كأس الجزائر
+1	json	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	كأس الجمهورية
+1	json	core/src/main/java/tv/own/owntv/core/sports/SportsCatalog.kt	كأس السوبر الجزائري
 2	empty	core/src/main/java/tv/own/owntv/core/sports/SportsConfig.kt	\0
 1	protocol	core/src/main/java/tv/own/owntv/core/sports/SportsConfig.kt	${sport.path}/$id
 4	json	core/src/main/java/tv/own/owntv/core/sports/SportsConfig.kt	ab
@@ -5536,6 +5729,7 @@
 2	json	core/src/main/java/tv/own/owntv/core/sports/SportsConfig.kt	closed
 2	json	core/src/main/java/tv/own/owntv/core/sports/SportsConfig.kt	countries
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsConfig.kt	cricket/all
+2	json	core/src/main/java/tv/own/owntv/core/sports/SportsConfig.kt	customLeagues
 2	json	core/src/main/java/tv/own/owntv/core/sports/SportsConfig.kt	id
 2	json	core/src/main/java/tv/own/owntv/core/sports/SportsConfig.kt	kinds
 4	json	core/src/main/java/tv/own/owntv/core/sports/SportsConfig.kt	l
@@ -5559,6 +5753,7 @@
 2	json	core/src/main/java/tv/own/owntv/core/sports/SportsConfig.kt	strict
 2	json	core/src/main/java/tv/own/owntv/core/sports/SportsConfig.kt	t
 2	json	core/src/main/java/tv/own/owntv/core/sports/SportsConfig.kt	teams
+2	json	core/src/main/java/tv/own/owntv/core/sports/SportsConfig.kt	watchWindow
 1	log	core/src/main/java/tv/own/owntv/core/sports/SportsGate.kt	paused
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsHomeRow.kt	\0
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsLeagues.kt	${league.key}#$teamId
@@ -5588,23 +5783,57 @@
 1	url	core/src/main/java/tv/own/owntv/core/sports/SportsSource.kt	$SITE/apis/site/v2/sports/tennis/${league.slug}/rankings
 1	url	core/src/main/java/tv/own/owntv/core/sports/SportsSource.kt	$SITE/apis/v2/sports/${league.sport.path}/${league.slug}/standings
 1	url	core/src/main/java/tv/own/owntv/core/sports/SportsSource.kt	$SITE/apis/v2/sports/racing/${league.slug}/standings
+1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsSource.kt	$TSDB/eventsday.php?d=$d&l=$id
+2	technical	core/src/main/java/tv/own/owntv/core/sports/SportsSource.kt	$TSDB/eventsseason.php?id=$id&s=$season
+1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsSource.kt	$TSDB/lookuptable.php?l=$id&s=$season
+1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsSource.kt	$TSDB/search_all_teams.php?l=${URLEncoder.encode(league.name, "UTF-8")}
 1	url	core/src/main/java/tv/own/owntv/core/sports/SportsSource.kt	$WEB/apis/v2/scoreboard/header?sport=cricket
 1	url	core/src/main/java/tv/own/owntv/core/sports/SportsSource.kt	&
 1	url	core/src/main/java/tv/own/owntv/core/sports/SportsSource.kt	&dates=$it
+1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsSource.kt	4753
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsSource.kt	?fixture=true
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsSource.kt	HTTP $code
+4	technical	core/src/main/java/tv/own/owntv/core/sports/SportsSource.kt	TheSportsDB league id missing
+1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsSource.kt	UTF-8
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsSource.kt	all
 1	assertion	core/src/main/java/tv/own/owntv/core/sports/SportsSource.kt	cricket has no month feed
 1	url	core/src/main/java/tv/own/owntv/core/sports/SportsSource.kt	dates=$it
+5	technical	core/src/main/java/tv/own/owntv/core/sports/SportsSource.kt	feed URL missing
 1	url	core/src/main/java/tv/own/owntv/core/sports/SportsSource.kt	groups=$it
 1	url	core/src/main/java/tv/own/owntv/core/sports/SportsSource.kt	https://site.api.espn.com
 1	url	core/src/main/java/tv/own/owntv/core/sports/SportsSource.kt	https://site.web.api.espn.com
+1	url	core/src/main/java/tv/own/owntv/core/sports/SportsSource.kt	https://www.thesportsdb.com/api/v1/json/123
 1	url	core/src/main/java/tv/own/owntv/core/sports/SportsSource.kt	limit=$MONTH_LIMIT
-1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsSource.kt	no ranking
+2	technical	core/src/main/java/tv/own/owntv/core/sports/SportsSource.kt	no ranking
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsSource.kt	yyyyMM
-1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	\0
+1	json	core/src/main/java/tv/own/owntv/core/sports/SportsSource.kt	{}
+2	empty	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	\0
 2	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	$1
 1	regex	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	(\\p{L})\\1+
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	ASO
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	Association Sportive Olympique de Chlef
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	CRB
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	CSC
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	Chabab Riadhi Belouizdad
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	Chabab Riadhi Témouchent
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	Club Sportif Constantinois
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	ESS
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	Entente Sportive Sétifienne
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	Espérance Sportive de Mostaganem
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	JSK
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	JSS
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	Jeunesse Sportive d'El Biar
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	Jeunesse Sportive de Kabylie
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	Jeunesse Sportive de la Saoura
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	MC El Bayadh
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	MCA
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	MCO
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	Mouloudia Baladiat Rouissat
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	Mouloudia Club d'Alger
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	Mouloudia Club d'Oran
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	Paradou AC
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	USMA
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	Union Sportive de la Médina d'Alger
 1	regex	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	[^\\p{L}\\p{N}]+
 1	regex	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	\\p{M}+
 1	regex	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	\\p{N}+
@@ -5618,8 +5847,10 @@
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	and
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	angleterre
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	as
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	aso chlef
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	athletic
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	austria
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	bayadh
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	belgrade
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	beograd
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	brasil
@@ -5641,11 +5872,17 @@
 2	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	cologne
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	copenhagen
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	county
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	cr belouizdad
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	cr temouchent
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	cs constantine
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	de
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	del
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	deutschland
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	el
 2	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	england
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	es ben aknoun
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	es mostaganem
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	es setif
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	espana
 2	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	fc
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	firenze
@@ -5666,12 +5903,19 @@
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	italia
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	italien
 2	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	italy
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	js biar
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	js kabylie
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	js saoura
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	khenchela
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	kobenhavn
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	koeln
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	koln
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	la
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	lisboa
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	lisbon
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	mb rouissat
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	mc alger
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	mc oran
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	milan
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	milano
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	moscow
@@ -5689,7 +5933,9 @@
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	nurnberg
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	o
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	oe
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	olympique akbou
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	osterreich
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	paradou
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	prague
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	praha
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	rc
@@ -5730,6 +5976,8 @@
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	ue
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	united
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	us
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	usm alger
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	usm khenchela
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	utd
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	venezia
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	venice
@@ -5740,6 +5988,25 @@
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	warszawa
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	wien
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	women
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	Étoile Sportive Ben Aknoun
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	أمل الشلف
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	أولمبيك أقبو
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	اتحاد الجزائر
+2	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	اتحاد خنشلة
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	الشبيبة الرياضية للأبيار
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	النجم الرياضي لبن عكنون
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	بارادو
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	شباب بلوزداد
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	شباب رويصات
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	شباب رياضي تموشنت
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	شباب قسنطينة
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	شبيبة الساورة
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	شبيبة القبائل
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	مولودية البيض
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	مولودية الجزائر
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	مولودية وهران
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	وفاق سطيف
+1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	وفاق مستغانم
 1	technical	core/src/main/java/tv/own/owntv/core/sports/WatchFilter.kt	\0
 1	technical	core/src/main/java/tv/own/owntv/core/sports/WatchMatcher.kt	\0
 1	regex	core/src/main/java/tv/own/owntv/core/sports/WatchMatcher.kt	#{3,}|={4,}|-{4,}|\\*{4,}
