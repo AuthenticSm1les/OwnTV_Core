@@ -7147,6 +7147,31 @@
 1	technical	core/src/main/java/tv/own/owntv/core/update/UpdateManager.kt	v
 1	log	core/src/main/java/tv/own/owntv/core/update/UpdateManager.kt	wrong package ${info.packageName}
 2	technical	core/src/main/java/tv/own/owntv/core/update/UpdateManager.kt	x86_64
+5	empty	core/src/main/java/tv/own/owntv/core/util/AppExitReport.kt	\0
+1	technical	core/src/main/java/tv/own/owntv/core/util/AppExitReport.kt	"main"
+1	technical	core/src/main/java/tv/own/owntv/core/util/AppExitReport.kt	#$i ${java.lang.Long.toHexString(offset)} $library ${frame.text(4).orEmpty()}
+1	technical	core/src/main/java/tv/own/owntv/core/util/AppExitReport.kt	$it
+1	technical	core/src/main/java/tv/own/owntv/core/util/AppExitReport.kt	ANR
+1	technical	core/src/main/java/tv/own/owntv/core/util/AppExitReport.kt	CRASH
+1	technical	core/src/main/java/tv/own/owntv/core/util/AppExitReport.kt	CRASH_NATIVE
+1	technical	core/src/main/java/tv/own/owntv/core/util/AppExitReport.kt	DEPENDENCY_DIED
+1	technical	core/src/main/java/tv/own/owntv/core/util/AppExitReport.kt	EXCESSIVE_RESOURCE_USAGE
+1	technical	core/src/main/java/tv/own/owntv/core/util/AppExitReport.kt	EXIT_SELF
+1	technical	core/src/main/java/tv/own/owntv/core/util/AppExitReport.kt	FREEZER
+1	technical	core/src/main/java/tv/own/owntv/core/util/AppExitReport.kt	INITIALIZATION_FAILURE
+1	technical	core/src/main/java/tv/own/owntv/core/util/AppExitReport.kt	LOW_MEMORY
+1	technical	core/src/main/java/tv/own/owntv/core/util/AppExitReport.kt	OTHER
+1	technical	core/src/main/java/tv/own/owntv/core/util/AppExitReport.kt	PERMISSION_CHANGE
+1	technical	core/src/main/java/tv/own/owntv/core/util/AppExitReport.kt	REASON_$reason
+1	technical	core/src/main/java/tv/own/owntv/core/util/AppExitReport.kt	SIGNALED
+1	technical	core/src/main/java/tv/own/owntv/core/util/AppExitReport.kt	USER_REQUESTED
+1	technical	core/src/main/java/tv/own/owntv/core/util/AppExitReport.kt	USER_STOPPED
+1	technical	core/src/main/java/tv/own/owntv/core/util/AppExitReport.kt	Unknown wire type
+1	technical	core/src/main/java/tv/own/owntv/core/util/AppExitReport.kt	[${stamp.format(Date(exit.timestamp))}] ${reasonName(exit.reason)} · status ${exit.status} · importance ${exit.importance}
+1	technical	core/src/main/java/tv/own/owntv/core/util/AppExitReport.kt	abort: $it
+1	technical	core/src/main/java/tv/own/owntv/core/util/AppExitReport.kt	signal: $it ${signal.text(4).orEmpty()}
+1	technical	core/src/main/java/tv/own/owntv/core/util/AppExitReport.kt	thread: $it
+1	technical	core/src/main/java/tv/own/owntv/core/util/AppExitReport.kt	yyyy-MM-dd HH:mm:ss
 1	technical	core/src/main/java/tv/own/owntv/core/util/CrashRecorder.kt	Crashed $stamp on thread "${thread.name}"
 1	technical	core/src/main/java/tv/own/owntv/core/util/CrashRecorder.kt	OwnTV ${CoreBuildInfo.versionName} (${CoreBuildInfo.versionCode})
 1	file-path	core/src/main/java/tv/own/owntv/core/util/CrashRecorder.kt	diagnostics
@@ -8376,6 +8401,7 @@
 1	sql	player-core/src/main/java/tv/own/owntv/player/PlaybackErrorLog.kt	${MediaStore.MediaColumns._ID} DESC
 1	technical	player-core/src/main/java/tv/own/owntv/player/PlaybackErrorLog.kt	--- last crash ---
 1	technical	player-core/src/main/java/tv/own/owntv/player/PlaybackErrorLog.kt	--- live diagnostics (most recent) ---
+1	technical	player-core/src/main/java/tv/own/owntv/player/PlaybackErrorLog.kt	--- why the app was closed (newest first) ---
 1	protocol	player-core/src/main/java/tv/own/owntv/player/PlaybackErrorLog.kt	:direct
 1	protocol	player-core/src/main/java/tv/own/owntv/player/PlaybackErrorLog.kt	:gpu
 2	protocol	player-core/src/main/java/tv/own/owntv/player/PlaybackErrorLog.kt	:hardware
@@ -8392,6 +8418,7 @@
 1	protocol	player-core/src/main/java/tv/own/owntv/player/PlaybackErrorLog.kt	Hardware video decoder is busy or can't handle this stream
 1	compiler	player-core/src/main/java/tv/own/owntv/player/PlaybackErrorLog.kt	InlinedApi
 1	protocol	player-core/src/main/java/tv/own/owntv/player/PlaybackErrorLog.kt	Network problem reaching the provider
+1	technical	player-core/src/main/java/tv/own/owntv/player/PlaybackErrorLog.kt	OwnTV ${CoreBuildInfo.versionName} (${CoreBuildInfo.versionCode})
 1	technical	player-core/src/main/java/tv/own/owntv/player/PlaybackErrorLog.kt	OwnTV playback report
 1	log	player-core/src/main/java/tv/own/owntv/player/PlaybackErrorLog.kt	PlaybackErrorLog
 1	protocol	player-core/src/main/java/tv/own/owntv/player/PlaybackErrorLog.kt	Provider blocked the connection — too many streams at once (HTTP 509)
