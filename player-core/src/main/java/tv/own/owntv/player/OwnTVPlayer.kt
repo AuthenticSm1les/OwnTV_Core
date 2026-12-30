@@ -2722,9 +2722,10 @@ class OwnTVPlayer(
     /** Wraps a terminal mpv VOD error message: if ExoPlayer already failed this item first
      *  (ExoPlayer-preferred setting), report that both engines failed rather than just mpv. */
     private fun vodErrorMessage(mpvMsg: PlaybackFailure): PlaybackFailure {
+        if (mpvMsg == PlaybackFailure.LostConnection) return PlaybackFailure.Network
         val exoErr = item.exoFailureBeforeMpv ?: return mpvMsg
         android.util.Log.w(TAG, "VOD failed on BOTH engines — exo first: '$exoErr' / mpv: '$mpvMsg'")
-        return PlaybackFailure.BothEnginesExoFirst
+        return FilmNetwork.terminalFailure(mpvMsg, load.lastMpvError?.takeUnless(::looksLikeDecoderFailure), exoFirst = true)
     }
 
     /**
@@ -2814,11 +2815,14 @@ class OwnTVPlayer(
     private fun failBothEngines(exoError: PlaybackFailure) {
         if (tryJellyfinTranscode { failBothEngines(exoError) }) return
         android.util.Log.w(TAG, "VOD failed on BOTH engines — mpv: '$mpvFailureBeforeFallback' / exo: '$exoError'")
+        val failure = FilmNetwork.terminalFailure(
+            exoError, load.lastMpvError?.takeUnless(::looksLikeDecoderFailure), stillLoading = _buffering.value,
+        )
         deactivateExo()
         _engineChip.value = "EXO" // ExoPlayer was the last to fail
         _isPlaying.value = false
         _buffering.value = false
-        _error.value = PlaybackFailure.BothEnginesMpvFirst(exoError)
+        _error.value = failure
     }
 
     /** ExoPlayer reached end-of-file while it owned VOD playback: mirror mpv's END_FILE auto-play-next
@@ -4980,6 +4984,11 @@ class OwnTVPlayer(
         _videoFps.value = null
     }
 
+    internal fun waitForCopy() {
+        stop()
+        _error.value = null
+    }
+
     /** Live TV's fallback ladder has given up on the channel mpv is holding — no rung left, or the whole
      *  tune ran out of time. Stop the stream and put the failure on screen: mpv can sit on a stream that
      *  never arrives without ever reporting an error, so the spinner would otherwise never clear. */
@@ -5812,10 +5821,10 @@ class OwnTVPlayer(
         _audioTrackList.value = _audioTrackList.value.map { it.copy(selected = it.mpvId == mpvId) }
     }
 
-    /** The user picked a subtitle in the HUD — applied, and remembered by language when it took (v44). */
+    /** Remember a subtitle only after the engine accepted the selection. */
     fun selectSubtitle(mpvId: Int) {
-        val lang = _subTrackList.value.find { it.mpvId == mpvId }?.lang
-        if (applySubtitleTrack(mpvId)) rememberSubtitleLang(lang)
+        val choice = _subTrackList.value.find { it.mpvId == mpvId }?.let(TrackMemory::subtitleChoice)
+        if (applySubtitleTrack(mpvId)) rememberSubtitleLang(choice)
     }
 
     /** Captions carried in the picture (CEA-608/708) rather than in a subtitle track of their own. */
