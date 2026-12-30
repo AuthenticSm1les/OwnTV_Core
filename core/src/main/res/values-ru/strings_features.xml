@@ -628,4 +628,9 @@
     <string name="sports_broadcasts_find_first">Нажмите «Найти каналы», чтобы увидеть каналы из телепрограммы с этим матчем.</string>
     <string name="sports_broadcasts_none">Нет данных</string>
     <string name="sports_move_instructions">▲/▼ выбор · OK взять или положить · В конце «Сохранить»</string>
+    <string name="sports_online_event_sources">Онлайн-источники событий</string>
+    <string name="sports_online_import">Импорт конфигурации</string>
+    <string name="sports_online_export">Экспорт конфигурации</string>
+    <string name="sports_online_unavailable">Нет работающего онлайн-потока</string>
+    <string name="sports_watch_online">Смотреть онлайн</string>
 </resources>

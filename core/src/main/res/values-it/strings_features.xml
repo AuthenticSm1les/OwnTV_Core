@@ -604,4 +604,9 @@
     <string name="sports_broadcasts_find_first">Usa Trova canali per elencare i canali della tua guida che trasmettono questa partita.</string>
     <string name="sports_broadcasts_none">Nessuna indicata</string>
     <string name="sports_move_instructions">▲/▼ per scegliere · OK per prendere o posare · Salva alla fine</string>
+    <string name="sports_online_event_sources">Fonti di eventi online</string>
+    <string name="sports_online_import">Importa configurazione</string>
+    <string name="sports_online_export">Esporta configurazione</string>
+    <string name="sports_online_unavailable">Nessuno stream online funzionante</string>
+    <string name="sports_watch_online">Guarda online</string>
 </resources>

@@ -580,4 +580,9 @@
     <string name="sports_broadcasts_find_first">এই ম্যাচ দেখানো গাইডের চ্যানেল দেখতে চ্যানেল খুঁজুন ব্যবহার করুন।</string>
     <string name="sports_broadcasts_none">কিছু নেই</string>
     <string name="sports_move_instructions">▲/▼ বাছুন · OK তুলুন বা রাখুন · শেষে সংরক্ষণ করুন</string>
+    <string name="sports_online_event_sources">অনলাইন ইভেন্ট উৎস</string>
+    <string name="sports_online_import">কনফিগারেশন আমদানি করুন</string>
+    <string name="sports_online_export">কনফিগারেশন রপ্তানি করুন</string>
+    <string name="sports_online_unavailable">কোনো কার্যকর অনলাইন স্ট্রিম নেই</string>
+    <string name="sports_watch_online">অনলাইনে দেখুন</string>
 </resources>

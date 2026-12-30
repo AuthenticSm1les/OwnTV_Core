@@ -628,4 +628,9 @@
     <string name="sports_broadcasts_find_first">Pomocí Najít kanály zobrazíte kanály z průvodce, které zápas vysílají.</string>
     <string name="sports_broadcasts_none">Žádné</string>
     <string name="sports_move_instructions">▲/▼ vybrat · OK zvednout nebo položit · Na konci Uložit</string>
+    <string name="sports_online_event_sources">Online zdroje událostí</string>
+    <string name="sports_online_import">Importovat konfiguraci</string>
+    <string name="sports_online_export">Exportovat konfiguraci</string>
+    <string name="sports_online_unavailable">Žádný funkční online stream</string>
+    <string name="sports_watch_online">Sledovat online</string>
 </resources>

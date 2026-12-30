@@ -580,4 +580,9 @@
     <string name="sports_broadcasts_find_first">ഈ മത്സരം കാണിക്കുന്ന ഗൈഡിലെ ചാനലുകൾ കാണാൻ ചാനലുകൾ കണ്ടെത്തുക ഉപയോഗിക്കുക.</string>
     <string name="sports_broadcasts_none">ഒന്നുമില്ല</string>
     <string name="sports_move_instructions">▲/▼ തിരഞ്ഞെടുക്കാൻ · OK എടുക്കാനോ വയ്ക്കാനോ · കഴിഞ്ഞാൽ സേവ് ചെയ്യുക</string>
+    <string name="sports_online_event_sources">ഓൺലൈൻ ഇവന്റ് ഉറവിടങ്ങൾ</string>
+    <string name="sports_online_import">കോൺഫിഗറേഷൻ ഇമ്പോർട്ട് ചെയ്യുക</string>
+    <string name="sports_online_export">കോൺഫിഗറേഷൻ എക്സ്പോർട്ട് ചെയ്യുക</string>
+    <string name="sports_online_unavailable">പ്രവർത്തിക്കുന്ന ഓൺലൈൻ സ്ട്രീം ഇല്ല</string>
+    <string name="sports_watch_online">ഓൺലൈനിൽ കാണുക</string>
 </resources>

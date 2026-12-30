@@ -580,4 +580,9 @@
     <string name="sports_broadcasts_find_first">Brug Find kanaler for at se de kanaler i din guide, der viser kampen.</string>
     <string name="sports_broadcasts_none">Ingen angivet</string>
     <string name="sports_move_instructions">▲/▼ for at vælge · OK for at samle op eller lægge · Gem til sidst</string>
+    <string name="sports_online_event_sources">Online-begivenhedskilder</string>
+    <string name="sports_online_import">Importer konfiguration</string>
+    <string name="sports_online_export">Eksporter konfiguration</string>
+    <string name="sports_online_unavailable">Ingen fungerende online stream</string>
+    <string name="sports_watch_online">Se online</string>
 </resources>

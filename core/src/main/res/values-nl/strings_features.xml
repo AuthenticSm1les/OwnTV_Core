@@ -580,4 +580,9 @@
     <string name="sports_broadcasts_find_first">Gebruik Zenders zoeken om de zenders in je gids te zien die deze wedstrijd uitzenden.</string>
     <string name="sports_broadcasts_none">Geen vermeld</string>
     <string name="sports_move_instructions">▲/▼ om te kiezen · OK om op te pakken of neer te zetten · Opslaan als je klaar bent</string>
+    <string name="sports_online_event_sources">Online evenementbronnen</string>
+    <string name="sports_online_import">Configuratie importeren</string>
+    <string name="sports_online_export">Configuratie exporteren</string>
+    <string name="sports_online_unavailable">Geen werkende onlinestream</string>
+    <string name="sports_watch_online">Online kijken</string>
 </resources>

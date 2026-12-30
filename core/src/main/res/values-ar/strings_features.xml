@@ -676,4 +676,9 @@
     <string name="sports_broadcasts_find_first">استخدم «البحث عن القنوات» لعرض قنوات دليلك التي تبث هذه المباراة.</string>
     <string name="sports_broadcasts_none">لا شيء مُدرج</string>
     <string name="sports_move_instructions">▲/▼ للاختيار · OK للالتقاط أو الوضع · احفظ عند الانتهاء</string>
+    <string name="sports_online_event_sources">مصادر أحداث عبر الإنترنت</string>
+    <string name="sports_online_import">استيراد الإعدادات</string>
+    <string name="sports_online_export">تصدير الإعدادات</string>
+    <string name="sports_online_unavailable">لا يوجد بث عبر الإنترنت يعمل</string>
+    <string name="sports_watch_online">المشاهدة عبر الإنترنت</string>
 </resources>

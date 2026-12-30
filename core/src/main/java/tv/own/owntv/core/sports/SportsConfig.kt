@@ -4,6 +4,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import tv.own.owntv.core.settings.SettingsImportRules
 import tv.own.owntv.core.sports.model.Sport
+import tv.own.owntv.core.sports.online.OnlineEventProviders
+import tv.own.owntv.core.sports.online.OnlineProviderConfig
 
 /**
  * A team (or athlete, or national side) the profile follows. [id] is ESPN's, unique within [sport].
@@ -97,6 +99,8 @@ data class SportsConfig(
     /** Plays from the hub per team ([FollowedTeam.key] form, `soccer/132`) and per league key. */
     val playedTeams: Map<String, Played> = emptyMap(),
     val playedLeagues: Map<String, Played> = emptyMap(),
+    /** Settings → Sports → Online event sources: generic provider endpoints (companion events API). */
+    val onlineEventProviders: List<OnlineProviderConfig> = OnlineEventProviders.defaults,
 ) {
     /** [sports] in the user's order: [sportOrder] first, the rest as given. */
     fun orderSports(sports: List<Sport>): List<Sport> = sports.sortedBy { s -> sportOrder.indexOf(s).let { if (it < 0) Int.MAX_VALUE else it } }
@@ -144,6 +148,7 @@ data class SportsConfig(
         put("reminderLead", reminderLeadMinutes)
         put("calendarRefreshDays", calendarRefreshDays)
         put("played", JSONObject().put("t", playedJson(playedTeams)).put("l", playedJson(playedLeagues)))
+        put("onlineEventProviders", JSONArray().apply { onlineEventProviders.forEach { put(it.toJson()) } })
     }
 
     private fun playedJson(map: Map<String, Played>) = JSONObject().apply {
@@ -211,6 +216,9 @@ data class SportsConfig(
                 calendarRefreshDays = SettingsImportRules.sportsCalendarRefresh(o.optInt("calendarRefreshDays", d.calendarRefreshDays)),
                 playedTeams = played(o.optJSONObject("played")?.optJSONObject("t")),
                 playedLeagues = played(o.optJSONObject("played")?.optJSONObject("l")),
+                onlineEventProviders = if (o.has("onlineEventProviders")) {
+                    OnlineEventProviders.parseStored(o.optJSONArray("onlineEventProviders"))
+                } else d.onlineEventProviders,
             )
         }
 

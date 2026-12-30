@@ -580,4 +580,9 @@
     <string name="sports_broadcasts_find_first">इस मैच को दिखाने वाले गाइड के चैनल देखने के लिए चैनल खोजें का उपयोग करें।</string>
     <string name="sports_broadcasts_none">कोई नहीं</string>
     <string name="sports_move_instructions">▲/▼ चुनें · OK उठाएँ या रखें · अंत में सहेजें</string>
+    <string name="sports_online_event_sources">ऑनलाइन इवेंट स्रोत</string>
+    <string name="sports_online_import">कॉन्फ़िगरेशन आयात करें</string>
+    <string name="sports_online_export">कॉन्फ़िगरेशन निर्यात करें</string>
+    <string name="sports_online_unavailable">कोई कार्यशील ऑनलाइन स्ट्रीम नहीं</string>
+    <string name="sports_watch_online">ऑनलाइन देखें</string>
 </resources>
