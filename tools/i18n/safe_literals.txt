@@ -4876,17 +4876,21 @@
 1	technical	core/src/main/java/tv/own/owntv/core/sports/MatchNotifications.kt	owntv_sports_reminders
 1	technical	core/src/main/java/tv/own/owntv/core/sports/MatchNotifications.kt	tv.own.owntv.extra.SPORTS_MATCH
 1	technical	core/src/main/java/tv/own/owntv/core/sports/MatchNotifications.kt	·
-3	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	\0
+6	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	\0
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	$it
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	${TeamNames.tokens(text).joinToString(" ")} | ${raw.joinToString(" ")}
+1	regex	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	(?::|\\s+[-–—]\\s+)
 1	regex	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	[^\\p{L}\\p{N}]+
-1	regex	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	\\S\\s+(?:[-–—:]|v|vs\\.?|gegen|contre|x)\\s+\\S
+1	regex	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	\\b(?:good morning|morning footy|match of the day|first take|sports? news|nfl live|
+1	regex	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	\\s+(?:[-–—:]|v|vs\\.?|gegen|contre|x)\\s+
+1	regex	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	^\\s*live\\s*[:\\-–—]\\s*
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	alpine skiing
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	american football
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	athletics
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	athletisme
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	atletismo
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	atp
+1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	away
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	baloncesto
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	balonmano
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	baseball
@@ -4902,10 +4906,12 @@
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	boxe
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	boxen
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	boxing
+1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	breakfast
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	bundesliga
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	calcio
 2	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	champions
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	ciclismo
+1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	countdown
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	cricket
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	cycling
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	cyclisme
@@ -4915,15 +4921,19 @@
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	deporte
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	deportes
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	dfb
+1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	documentary
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	dtm
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	ehf
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	eishockey
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	esporte
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	euroleague
 2	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	europa
+1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	event
+1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	events
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	fifa
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	football
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	football americain
+1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	footy
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	formel
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	formel 1
 2	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	formula
@@ -4934,15 +4944,21 @@
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	futbol
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	futbol americano
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	futebol
+1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	game
+1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	games
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	golf
 2	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	grand
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	grand prix
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	grosser preis
+1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	halftime
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	handball
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	hbl
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	hentbol
+1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	highlight
+1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	highlights
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	hockey
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	hokey
+1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	home
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	ice hockey
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	indycar
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	ipl
@@ -4954,15 +4970,21 @@
 2	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	lig
 2	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	liga
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	ligue
+1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	live
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	live sport
+1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	magazine
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	marathon
+1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	match
+1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	matches
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	mlb
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	mma
+1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	morning
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	motogp
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	motorsport
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	nascar
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	nba
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	ncaaf
+1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	news
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	nfl
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	nhl
 2	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	odi
@@ -4970,16 +4992,25 @@
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	pallavolo
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	pdc
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	pga
+1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	podcast
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	pokal
+1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	postgame
+1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	pregame
 2	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	premier
+1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	preview
 2	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	prix
+1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	program
+1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	programme
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	radrennen
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	radsport
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	rally
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	rallye
+1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	replay
+1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	review
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	rodeln
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	rugby
 2	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	serie
+1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	show
 2	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	ski
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	ski alpin
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	ski jumping
@@ -4990,13 +5021,22 @@
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	sport
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	sports
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	sport|dazn|eurosport|bein|espn|tsn|arena|eleven|setanta|tnt ?sport|premier ?sports|canal\\+ ?(?:sport|foot)|movistar ?(?:deportes|liga)|dyn|magenta ?sport|sky ?sport|laliga ?tv|nba ?tv|nfl|mlb|nhl
+1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	studio
+1	regex	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	studio show|talk show|pre[- ]?game|post[- ]?game|half[- ]?time|highlights?|replay|preview|review)\\b
 2	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	super
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	superbike
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	superbowl
+1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	talk
+1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	tba
+1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	tbd
+1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	team
+1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	teams
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	tenis
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	tennis
+1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	test
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	uefa
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	ufc
+1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	unknown
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	voetbal
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	voleibol
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	voleybol

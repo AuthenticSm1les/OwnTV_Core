@@ -26,7 +26,10 @@ class SportOnChannelsTest {
     private val euro = ch("UK| EUROSPORT 1", "eurosport1")
     private val drama = ch("DE| ZDFneo", "zdfneo")
     private val sky = ch("DE| SKY SPORT BUNDESLIGA 1", "sky.bl1")
-    private val channels = listOf(dyn, dazn, euro, drama, sky)
+    private val cbs = ch("US| CBS SPORTS GOLAZO NETWORK", "cbsg")
+    private val nfl = ch("US| NFL NETWORK", "nfln")
+    private val jordan = ch("JO| JORDAN SPORT", "jordan")
+    private val channels = listOf(dyn, dazn, euro, drama, sky, cbs, nfl, jordan)
 
     private fun p(id: Long, epg: String, title: String, cat: String? = null, start: Long = now - 600_000) =
         EpgProgrammeLite(id, epg, start, start + 2 * 3_600_000, title, cat)
@@ -79,13 +82,45 @@ class SportOnChannelsTest {
         assertEquals(listOf(GuideSport.DARTS), row.keys.toList())
     }
 
-    @Test fun `finished and far-future programmes are not on now`() = runBlocking {
+    @Test fun `studio talk shows and placeholder titles are not live games`() = runBlocking {
         val row = SportOnChannels(fake(
-            p(1, "dazn2", "Darts: Premier League", start = now - 3 * 3_600_000), // ended an hour ago
-            p(2, "eurosport1", "Snooker: Final", start = now + 3 * 3_600_000),
-            p(3, "eurosport1", "Radsport: Paris–Tours", start = now + 10 * 60_000), // starting soon
+            p(1, "cbsg", "Morning Footy", "Sports;Football"),
+            p(2, "nfln", "Live: Good Morning Football", "Sports;Football"),
+            p(3, "jordan", "Football · Football Match", "Sports;Football"),
+            p(4, "jordan", "Football Match", "Sports"),
+            p(5, "jordan", "Football", "Sports"),
+            p(6, "dyn1", "Sports News", "Sport"),
+            p(7, "dyn1", "NFL Live", "Sports"),
+            p(8, "dyn1", "Handball Highlights", "Sport;Handball"),
         )) { now }.read()
-        assertEquals(listOf(GuideSport.CYCLING), row.keys.toList())
+        assertTrue(row.isEmpty())
+    }
+
+    @Test fun `upcoming and finished programmes are not listed as on now`() = runBlocking {
+        val row = SportOnChannels(fake(
+            p(1, "dyn1", "Handball: THW Kiel – SC Magdeburg", "Sport;Handball", start = now + 10 * 60_000),
+            p(2, "eurosport1", "Snooker: English Open, QF", "Sport;Snooker", start = now - 3 * 3_600_000),
+            p(3, "eurosport1", "Radsport: Paris–Tours", start = now + 3 * 3_600_000),
+        )) { now }.read()
+        assertTrue(row.isEmpty())
+    }
+
+    @Test fun `real live matches keep their sport, channel and time`() = runBlocking {
+        val start = now - 20 * 60_000
+        val row = SportOnChannels(fake(
+            p(1, "sky.bl1", "Bundesliga: Eintracht Frankfurt – 1. FC Köln", "Sport;Football", start = start),
+            p(2, "eurosport1", "Eishockey: Adler Mannheim – Kölner Haie", "Sport;Eishockey"),
+            p(3, "eurosport1", "Radsport: Paris–Tours", "Sport;Cycling"),
+            p(4, "dyn1", "Handball: THW Kiel – SC Magdeburg", "Sport;Handball"),
+        )) { now }.read()
+
+        assertEquals(listOf(GuideSport.FOOTBALL, GuideSport.HANDBALL, GuideSport.ICE_HOCKEY, GuideSport.CYCLING), row.keys.toList())
+        val football = row.getValue(GuideSport.FOOTBALL).single()
+        assertEquals("Bundesliga: Eintracht Frankfurt – 1. FC Köln", football.title)
+        assertEquals(listOf(sky), football.channels)
+        assertEquals(start, football.startMs)
+        assertEquals(start + 2 * 3_600_000, football.stopMs)
+        assertEquals(listOf(euro), row.getValue(GuideSport.ICE_HOCKEY).single().channels)
     }
 
     @Test fun `observe emits at once`() = runBlocking {

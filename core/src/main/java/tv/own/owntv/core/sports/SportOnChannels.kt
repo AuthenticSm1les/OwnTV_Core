@@ -28,10 +28,12 @@ data class GuideSportItem(
 )
 
 /**
- * What is on now, or starting within [SOON_MS], on the user's channels
- * that is sport — by the guide's category, by a sport word in the title, or as a fixture ("Kiel –
- * Magdeburg") on a sports channel. Local only: the guide and the playlist, no network, so it keeps
- * working when ESPN is unreachable. Programmes the guide already confirmed for one of [observe]'s
+ * What is **live now** on the user's channels that is a real sport fixture or event — a match
+ * ("THW Kiel – SC Magdeburg", "Bundesliga: Eintracht Frankfurt – 1. FC Köln"), or a named
+ * competition/session ("Darts: European Championship", "Snooker: English Open, QF", "Formula 1 -
+ * Qualifying"). Local only: the guide and the playlist, no network, so it keeps working when ESPN is
+ * unreachable. Studio/talk/news shows, placeholder titles ("Football Match") and programmes outside
+ * their live window are rejected. Programmes the guide already confirmed for one of [observe]'s live
  * matches are left out; the hub shows those as matches.
  */
 class SportOnChannels(private val data: WatchData, private val now: () -> Long = System::currentTimeMillis) {
@@ -48,15 +50,20 @@ class SportOnChannels(private val data: WatchData, private val now: () -> Long =
 
     private suspend fun readNow(matches: List<Match>): Map<GuideSport, List<GuideSportItem>> {
         val t = now()
-        val keys = matches.map { WatchMatcher.Keys(it) }
-        val candidates = data.programmes(t - LOOKBACK_MS, t + SOON_MS, minStop = t).mapNotNull { p ->
-            val tokens = TeamNames.tokens(p.title).toSet()
-            val words = CompetitionNames.words(p.title)
+        val keys = matches.filter { it.isLive }.map { WatchMatcher.Keys(it) }
+        val candidates = data.programmes(t - LOOKBACK_MS, t + 1, minStop = t).mapNotNull { p ->
+            if (p.startMs > t || p.stopMs <= t) return@mapNotNull null
+            val title = p.title.trim()
+            if (title.isEmpty() || isStudioShow(title)) return@mapNotNull null
+            val tokens = TeamNames.tokens(title).toSet()
+            val words = CompetitionNames.words(title)
             if (keys.any { WatchMatcher.hit(it, tokens, words) == WatchMatcher.Hit.CONFIRMED }) return@mapNotNull null
-            val sport = sportOf(p.title, p.categories)
+            val sport = sportOf(title, p.categories)
+            val fixture = isFixture(title)
+            val event = hasEventEvidence(title)
             when {
-                sport != null -> Triple(p, sport, false)
-                isFixture(p.title) -> Triple(p, GuideSport.OTHER, true)
+                sport != null && (fixture || event) -> Triple(p, sport, false)
+                fixture -> Triple(p, GuideSport.OTHER, true)
                 else -> null
             }
         }
@@ -127,9 +134,30 @@ class SportOnChannels(private val data: WatchData, private val now: () -> Long =
         private val WEAK = setOf("grand", "prix", "super", "lig", "liga", "serie", "premier", "league", "europa", "champions", "formula", "basket", "del", "odi", "ski")
 
         private val NON_WORD = Regex("[^\\p{L}\\p{N}]+")
-        private val FIXTURE =Regex("\\S\\s+(?:[-–—:]|v|vs\\.?|gegen|contre|x)\\s+\\S", RegexOption.IGNORE_CASE)
+        private val FIXTURE = Regex("\\s+(?:[-–—:]|v|vs\\.?|gegen|contre|x)\\s+", RegexOption.IGNORE_CASE)
+        private val EVENT_SEPARATOR = Regex("(?::|\\s+[-–—]\\s+)")
+        private val LIVE_PREFIX = Regex("^\\s*live\\s*[:\\-–—]\\s*", RegexOption.IGNORE_CASE)
         private val SPORTS_CHANNEL = Regex(
             "sport|dazn|eurosport|bein|espn|tsn|arena|eleven|setanta|tnt ?sport|premier ?sports|canal\\+ ?(?:sport|foot)|movistar ?(?:deportes|liga)|dyn|magenta ?sport|sky ?sport|laliga ?tv|nba ?tv|nfl|mlb|nhl",
+            RegexOption.IGNORE_CASE,
+        )
+
+        // Words that name a sport or a placeholder slot, never a team, competition or event on their own.
+        // "Football Match", "Football" and "NFL Live" reduce to only these, so they cannot become rows.
+        private val PLACEHOLDER: Set<String> = WORDS.flatMap { it.second }.toSet() - WEAK + setOf(
+            "match", "matches", "game", "games", "live", "event", "events", "show", "programme", "program",
+            "team", "teams", "home", "away", "tba", "tbd", "unknown", "test", "footy",
+        )
+
+        // Studio, talk, news, highlights and magazine shows: sport words in their titles do not make them a game.
+        private val STUDIO_WORDS = setOf(
+            "morning", "breakfast", "news", "studio", "talk", "podcast", "documentary", "highlights",
+            "highlight", "replay", "review", "preview", "pregame", "postgame", "halftime", "countdown",
+            "magazine",
+        )
+        private val STUDIO_PHRASE = Regex(
+            "\\b(?:good morning|morning footy|match of the day|first take|sports? news|nfl live|" +
+                "studio show|talk show|pre[- ]?game|post[- ]?game|half[- ]?time|highlights?|replay|preview|review)\\b",
             RegexOption.IGNORE_CASE,
         )
 
@@ -152,7 +180,45 @@ class SportOnChannels(private val data: WatchData, private val now: () -> Long =
             return null
         }
 
-        fun isFixture(title: String): Boolean = FIXTURE.containsMatchIn(title)
+        /** A studio, talk, news or highlights show — never a live game, whatever its EPG category. */
+        fun isStudioShow(title: String): Boolean {
+            val clean = LIVE_PREFIX.replace(title.trim(), "")
+            val tokens = TeamNames.tokens(clean).toSet()
+            return tokens.any { it in STUDIO_WORDS } || STUDIO_PHRASE.containsMatchIn(clean)
+        }
+
+        /** The tokens that can identify a team, competition or event; sport names and placeholders are dropped. */
+        private fun meaningful(tokens: Collection<String>): List<String> =
+            tokens.filter { it.length >= 2 && it !in PLACEHOLDER }
+
+        /**
+         * A real fixture ("Kiel – Magdeburg", "Liverpool vs Arsenal"): two sides, each with a meaningful
+         * name, and not the same name twice. A sport/event label ("Darts: European Championship",
+         * "Formula 1 - Qualifying") is not a fixture.
+         */
+        fun isFixture(title: String): Boolean {
+            val clean = LIVE_PREFIX.replace(title.trim(), "")
+            for (m in FIXTURE.findAll(clean)) {
+                val left = meaningful(TeamNames.tokens(clean.substring(0, m.range.first))).toSet()
+                val right = meaningful(TeamNames.tokens(clean.substring(m.range.last + 1))).toSet()
+                if (left.isNotEmpty() && right.isNotEmpty() && left != right) return true
+            }
+            return false
+        }
+
+        /**
+         * A named event or session ("Darts: European Championship", "Snooker: English Open, QF",
+         * "Formula 1 - Qualifying"): a sport/event label followed by a meaningful name. Rejects bare
+         * sport/placeholder titles ("Football Match") and studio shows.
+         */
+        private fun hasEventEvidence(title: String): Boolean {
+            if (isStudioShow(title)) return false
+            val clean = LIVE_PREFIX.replace(title.trim(), "")
+            val sep = EVENT_SEPARATOR.find(clean) ?: return false
+            val rest = clean.substring(sep.range.last + 1)
+            if (isStudioShow(rest)) return false
+            return meaningful(TeamNames.tokens(rest)).isNotEmpty()
+        }
 
         /** A channel (by name or guide id) that carries sport. */
         fun isSportsChannel(nameOrId: String): Boolean = SPORTS_CHANNEL.containsMatchIn(nameOrId)
