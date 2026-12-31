@@ -105,6 +105,8 @@ val dataModule = module {
     // Which locked category a downloaded or recorded file the player is on belongs to, for the relock.
     single { tv.own.owntv.core.categorylock.PlayingFileCategory() }
     single { CustomizationStore(androidContext(), get()) }
+    single { tv.own.owntv.core.live.ChannelSourceReader(get(), get(), get()) }
+    single { tv.own.owntv.core.live.LogicalChannelRepository(get(), get(), get(), get(), get(), get()) }
     single { tv.own.owntv.core.customize.LockedNotificationTitles(get(), get(), get(), get(), get(), get()) }
     single { tv.own.owntv.core.epg.EpgSourceStore(androidContext(), get<tv.own.owntv.core.settings.SettingsRepository>()::forgetEpgSource) }
     single { tv.own.owntv.core.player.ForceMpvStore(androidContext(), get()) }
@@ -317,7 +319,7 @@ val dataModule = module {
     // the delete in the same transaction. db, favoriteDao, historyDao, progressDao, customCategoryDao, userData
     single { tv.own.owntv.core.backup.UserDataWriter(get(), get(), get(), get(), get(), get()) }
     // sourceDao, syncManager, userDataResolver, channelDao, movieDao, seriesDao, categoryDao
-    single { SourceRepository(get(), get(), get(), get(), get(), get(), get(), playbackQuirkDao = get(), playbackPrefsDao = get(), customize = get()) }
+    single { SourceRepository(get(), get(), get(), get(), get(), get(), get(), playbackQuirkDao = get(), playbackPrefsDao = get(), customize = get(), channelAssignment = get()) }
     // sourceDao, stalkerAuthManager, catalogSyncScheduler, importFinalizer
     single { tv.own.owntv.core.repository.SourceEditor(get(), get(), get(), get(), get(), get()) }
     // settings, sourceRepository, channelDao, movieDao, seriesDao
@@ -347,6 +349,7 @@ val dataModule = module {
             jellyfinEpisodes = get(),
             jellyfinProgress = get(),
             metadataDao = get(),
+            channelAssignment = get(),
         )
     }
     // App-wide "sync running" signal for the shell status pill (every sync funnels through SyncManager).

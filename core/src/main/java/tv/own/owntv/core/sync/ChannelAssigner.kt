@@ -47,6 +47,7 @@ interface ChannelAssignmentStore {
     suspend fun source(id: Long): ChannelSourceEntity?
     suspend fun sourcesForChannel(channelId: Long): List<ChannelSourceEntity>
     suspend fun pendingSources(): List<ChannelSourceEntity>
+    suspend fun pendingSourcesForSource(sourceId: Long): List<ChannelSourceEntity> = pendingSources().filter { it.sourceId == sourceId }
     suspend fun upsertSource(source: ChannelSourceEntity): Long
     suspend fun updateSource(source: ChannelSourceEntity)
     suspend fun setSourceChannel(id: Long, channelId: Long?)
@@ -525,8 +526,9 @@ interface RemembersSourceState {
 /**
  * Room implementation of [ChannelAssignmentStore]. Call through [ChannelAssignmentCoordinator] so
  * all steps run inside one transaction.
- * TODO(fullsplit): Phase 1.2 merges/dedupes favorites/history/progress/order/members here; Phase 1.1
- * leaves `moveUserData` a no-op.
+ * `moveUserData` delegates to ChannelAssignmentDao.mergeLiveUserData (favorites/history/progress/
+ * content_order/custom members/recordings/rules/reminders deduped onto the merge target; tombstones
+ * carry source-keyed JSON identities and stay untouched until the Phase 5 identity rewrite).
  */
 class RoomChannelAssignmentStore(
     private val dao: ChannelAssignmentDao,
@@ -542,6 +544,7 @@ class RoomChannelAssignmentStore(
     override suspend fun source(id: Long): ChannelSourceEntity? = dao.source(id)
     override suspend fun sourcesForChannel(channelId: Long): List<ChannelSourceEntity> = dao.sourcesForChannel(channelId)
     override suspend fun pendingSources(): List<ChannelSourceEntity> = dao.pendingSources()
+    override suspend fun pendingSourcesForSource(sourceId: Long): List<ChannelSourceEntity> = dao.pendingSourcesForSource(sourceId)
     override suspend fun upsertSource(source: ChannelSourceEntity): Long = dao.upsertSource(source)
     override suspend fun updateSource(source: ChannelSourceEntity) = dao.updateSource(source)
     override suspend fun setSourceChannel(id: Long, channelId: Long?) = dao.setSourceChannel(id, channelId)
@@ -569,6 +572,9 @@ class RoomChannelAssignmentStore(
     }
 
     override suspend fun categoryIdsForChannel(channelId: Long): List<Long> = dao.categoryIdsForChannel(channelId)
+
+    override suspend fun moveUserData(fromChannelId: Long, toChannelId: Long) =
+        dao.mergeLiveUserData(fromChannelId, toChannelId)
 
     override suspend fun rememberSourceState(channelId: Long, sourceRowId: Long, sourceId: Long, now: Long) {
         dao.upsertState(

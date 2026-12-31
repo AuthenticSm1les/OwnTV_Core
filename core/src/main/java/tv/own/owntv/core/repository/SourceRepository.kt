@@ -30,6 +30,7 @@ class SourceRepository(
     private val playbackQuirkDao: tv.own.owntv.core.database.dao.PlaybackQuirkDao,
     private val playbackPrefsDao: tv.own.owntv.core.database.dao.PlaybackPrefsDao,
     private val customize: tv.own.owntv.core.customize.CustomizationStore,
+    private val channelAssignment: tv.own.owntv.core.sync.ChannelAssignmentCoordinator,
 ) {
     fun observeSources(profileId: Long): Flow<List<SourceEntity>> = sourceDao.observeForProfile(profileId)
 
@@ -121,7 +122,13 @@ class SourceRepository(
      * not by a foreign key, so without this they outlived the playlist forever.
      */
     suspend fun deleteSource(source: SourceEntity) {
-        sourceDao.deleteWithUserData(source)
+        // User data first (its source-id lookup needs the live rows), then the source-deletion
+        // coordinator unlinks every live source, drops its pins and promotes/dormants the logical
+        // channels, and only then the source row itself cascades away. Doing the coordinator first
+        // would leave `deleteUserDataOf` unable to find the playlist's live items.
+        sourceDao.deleteUserDataOf(source.id)
+        channelAssignment.removeSourcesForSource(source.id)
+        sourceDao.delete(source)
         runCatching { userData.dropPending(source.id) }
         runCatching { playbackQuirkDao.deleteBySource(source.id) }
         runCatching { playbackPrefsDao.deleteBySource(source.id) }
@@ -136,7 +143,9 @@ class SourceRepository(
      * which assumes empty tables). Content before categories — same order the syncers clear in.
      */
     suspend fun clearSourceContent(sourceId: Long) {
-        channelDao.clearSource(sourceId)
+        // Live rows go through the source-deletion coordinator so every affected logical channel is
+        // refreshed (promoted or dormant, categories/EPG/catch-up rebuilt) instead of a raw delete.
+        channelAssignment.removeSourcesForSource(sourceId)
         movieDao.clearSource(sourceId)
         seriesDao.clearSource(sourceId) // seasons/episodes cascade
         listOf(tv.own.owntv.core.model.MediaType.LIVE, tv.own.owntv.core.model.MediaType.MOVIE, tv.own.owntv.core.model.MediaType.SERIES)

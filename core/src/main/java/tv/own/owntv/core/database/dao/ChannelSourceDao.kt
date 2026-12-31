@@ -16,6 +16,14 @@ import tv.own.owntv.core.database.entity.nameKeyOf
 import tv.own.owntv.core.database.entity.ChannelNumberProjection
 import tv.own.owntv.core.database.entity.ContentHashProjection
 
+/** Stored assignment/provenance fields restored across a sync's row rewrite. */
+data class ChannelAssignmentSnapshot(
+    val id: Long,
+    val channelId: Long?,
+    val identityKey: String?,
+    val createdAt: Long,
+)
+
 /** A channel plus its category name, for richer global-search results ("category · #number"). */
 data class ChannelSearchResult(
     @Embedded val channel: ChannelEntity,
@@ -52,8 +60,39 @@ interface ChannelSourceDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAll(channels: List<ChannelEntity>)
 
+    /**
+     * Raw @Update: writes every column. Callers should use [updateAll], which first restores the
+     * source's existing logical assignment and provenance that a freshly-built sync row does not carry.
+     */
     @Update
-    suspend fun updateAll(channels: List<ChannelEntity>)
+    suspend fun updateAllRaw(channels: List<ChannelEntity>)
+
+    @Query("SELECT id, channelId, identityKey, createdAt FROM channel_sources WHERE id IN (:ids)")
+    suspend fun assignmentSnapshots(ids: List<Long>): List<ChannelAssignmentSnapshot>
+
+    /**
+     * Full-split Phase 1.2 staging (preserve existing membership): syncers rebuild rows from the
+     * provider with no `channelId`, so an ordinary @Update would silently unassign persisted sources.
+     * Keep the stored channelId/identityKey/createdAt for every existing row; new rows stay null.
+     */
+    @Transaction
+    suspend fun updateAll(channels: List<ChannelEntity>) {
+        if (channels.isEmpty()) return
+        val ids = channels.map { it.id }.filter { it != 0L }
+        val snapshots = if (ids.isEmpty()) emptyMap() else ids.chunked(500)
+            .flatMap { assignmentSnapshots(it) }
+            .associateBy { it.id }
+        updateAllRaw(
+            channels.map { row ->
+                val old = snapshots[row.id] ?: return@map row
+                row.copy(
+                    channelId = row.channelId ?: old.channelId,
+                    identityKey = row.identityKey ?: old.identityKey,
+                    createdAt = if (row.createdAt != 0L) row.createdAt else old.createdAt,
+                )
+            },
+        )
+    }
 
     // --- New source-management helpers (v60 full split); legacy methods above stay until Phase 1.4 ---
     @Insert(onConflict = OnConflictStrategy.REPLACE)

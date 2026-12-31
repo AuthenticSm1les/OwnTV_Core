@@ -8,6 +8,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
+import tv.own.owntv.core.database.entity.ChannelCategoryEntity
 import tv.own.owntv.core.database.entity.LogicalChannelEntity
 
 /** A logical channel with its source count — the UI list/source badge row (Phase 1.4 read model). */
@@ -61,6 +62,12 @@ interface LogicalChannelDao {
 
     @Query("SELECT * FROM channels WHERE identityKey IN (:keys)")
     suspend fun findByKeys(keys: List<String>): List<LogicalChannelEntity>
+
+    @Query("SELECT channelId, categoryId FROM channel_categories WHERE channelId IN (:channelIds)")
+    suspend fun categoryLinks(channelIds: List<Long>): List<ChannelCategoryEntity>
+
+    @Query("SELECT DISTINCT categoryId FROM channel_categories WHERE channelId = :channelId")
+    suspend fun categoryIds(channelId: Long): List<Long>
 
     @Query("SELECT COUNT(*) FROM channels")
     fun observeTotalCount(): Flow<Int>

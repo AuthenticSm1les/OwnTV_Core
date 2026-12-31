@@ -31,16 +31,26 @@ interface SourceDao {
      */
     @Transaction
     suspend fun deleteWithUserData(source: SourceEntity) {
-        deleteFavoritesOf(source.id)
-        deleteHistoryOf(source.id)
-        deleteProgressOf(source.id)
-        deleteOrderOf(source.id)
-        deleteCustomMembersOf(source.id)
-        deleteSeriesSortingOf(source.id)
-        deleteRemindersOf(source.id)
-        deleteSubtitleChoicesOf(source.id)
-        deleteSubtitleTimingsOf(source.id)
+        deleteUserDataOf(source.id)
         delete(source)
+    }
+
+    /**
+     * Deletes every profile's user data that belongs to [sourceId]'s items, WITHOUT deleting the
+     * source row. Split out so the full-split source deletion path can remove the live source rows
+     * through ChannelAssignmentCoordinator after the user-data cleanup and before the cascade.
+     */
+    @Transaction
+    suspend fun deleteUserDataOf(sourceId: Long) {
+        deleteFavoritesOf(sourceId)
+        deleteHistoryOf(sourceId)
+        deleteProgressOf(sourceId)
+        deleteOrderOf(sourceId)
+        deleteCustomMembersOf(sourceId)
+        deleteSeriesSortingOf(sourceId)
+        deleteRemindersOf(sourceId)
+        deleteSubtitleChoicesOf(sourceId)
+        deleteSubtitleTimingsOf(sourceId)
     }
 
     @Query("DELETE FROM favorites WHERE $ITEM_OF_SOURCE")
