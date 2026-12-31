@@ -12,6 +12,8 @@ import kotlinx.coroutines.sync.withLock
 import org.json.JSONArray
 import org.json.JSONObject
 import tv.own.owntv.core.database.dao.ChannelDao
+import tv.own.owntv.core.database.dao.LogicalChannelDao
+import tv.own.owntv.core.customize.CustomizeKeys
 import tv.own.owntv.core.database.dao.ContentOrderDao
 import tv.own.owntv.core.database.dao.ContentOrderExportRow
 import tv.own.owntv.core.database.dao.CustomCategoryDao
@@ -69,6 +71,8 @@ class UserDataResolver(
     private val seriesSortOrderDao: SeriesSortOrderDao,
     private val tombstoneDao: TombstoneDao,
     private val db: tv.own.owntv.core.database.OwnTVDatabase,
+    /** Logical channels (full split): LIVE records export/import by `ck=ch:<identityKey>`. */
+    private val logicalChannels: LogicalChannelDao? = null,
 ) {
 
     /** Guards every change of the waiting list. Never held by two of these calls at once: not reentrant. */
@@ -92,6 +96,7 @@ class UserDataResolver(
      */
     fun canonicalIdentity(record: JSONObject): String = JSONObject().apply {
         put("t", record.optString("t"))
+        record.optStringOrNull("ck")?.let { put("ck", it) }
         put("src", record.optLong("src", -1))
         record.optStringOrNull("rid")?.let { put("rid", it) }
         record.optStringOrNull("name")?.let { put("name", it) }
@@ -469,7 +474,9 @@ class UserDataResolver(
     // --- export side: content row → stable identity ---
 
     private suspend fun describe(type: MediaType, itemId: Long): JSONObject? = when (type) {
-        MediaType.LIVE -> channelDao.getById(itemId)?.let {
+        MediaType.LIVE -> logicalChannels?.getById(itemId)?.let {
+            JSONObject().put("t", type.name).put("ck", CustomizeKeys.logicalChannel(it)).put("name", it.name)
+        } ?: channelDao.getById(itemId)?.let {
             JSONObject().put("t", type.name).put("src", it.sourceId).putOpt("rid", it.remoteId).put("name", it.name)
         }
         MediaType.MOVIE -> movieDao.getById(itemId)?.let {
@@ -532,10 +539,18 @@ class UserDataResolver(
 
     /** The current local id of the content a record points at, or null while it is not (yet) here. */
     private suspend fun locate(type: MediaType, e: JSONObject): Long? {
-        val src = e.getLong("src")
+        val src = e.optLong("src", -1)
         val rid = e.optStringOrNull("rid")
         return when (type) {
-            MediaType.LIVE -> (rid?.let { channelDao.findByRemote(src, it) } ?: channelDao.findByName(src, e.getString("name")))?.id
+            MediaType.LIVE -> {
+                val ck = e.optStringOrNull("ck")
+                if (ck != null && ck.startsWith("ch:")) {
+                    logicalChannels?.findByIdentityKey(ck.removePrefix("ch:"))?.id
+                } else {
+                    val row = rid?.let { channelDao.findByRemote(src, it) } ?: channelDao.findByName(src, e.getString("name"))
+                    if (row == null) null else logicalChannels?.getById(row.channelId ?: -1L)?.id ?: row.id
+                }
+            }
             MediaType.MOVIE -> (rid?.let { movieDao.findByRemote(src, it) } ?: movieDao.findByName(src, e.getString("name")))?.id
             MediaType.SERIES -> (rid?.let { seriesDao.findSeriesByRemote(src, it) } ?: seriesDao.findSeriesByName(src, e.getString("name")))?.id
             MediaType.EPISODE -> {

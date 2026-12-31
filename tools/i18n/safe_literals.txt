@@ -97,7 +97,7 @@
 1	json	core/src/main/java/tv/own/owntv/core/backup/BackupCrypto.kt	kdf
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupCrypto.kt	salt
 1	json	core/src/main/java/tv/own/owntv/core/backup/BackupCrypto.kt	scheme
-2	empty	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	\0
+3	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	\0
 1	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	$LOCAL_SUB_PREFIX$mapped
 1	technical	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	$mapped:${k.substringAfter(':')}
 1	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	$mapped:${key.substringAfter(':')}
@@ -128,6 +128,8 @@
 4	technical	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	a
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	activeProfileId
 2	technical	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	al
+2	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	alias
+2	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	aliases
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	avatarColor
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	avatarFile
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	avatarId
@@ -136,13 +138,18 @@
 1	technical	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	backup_invalid
 5	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	c
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	cache
+2	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	catchup
+2	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	catchupDays
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	catchupOffsetMin
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	catchupPreferHls
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	catchupTimezone
+2	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	channelGroups
+6	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	channelId
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	channelNameStrip
+2	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	channels
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	cleanChannelNames
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	compatMode
-4	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	createdAt
+10	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	createdAt
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	crypto
 4	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	ctx
 3	technical	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	cust_
@@ -157,6 +164,8 @@
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	downloadsAllowed
 1	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	encrypted=${crypto != null} key=${key != null} profiles=${fileProfiles.length()} sources=${fileSources.length()}
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	epgAutoRefresh
+2	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	epgChannelId
+2	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	epgOverride
 1	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	epgShift
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	epgSources
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	epgUrl
@@ -174,9 +183,13 @@
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	hlsSupported
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	homeConfigs
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	httpReferer
-9	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	id
+11	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	id
+2	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	identityBase
+2	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	identityCountry
+4	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	identityKey
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	ignoreConnectionLimit
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	importPortalEpg
+2	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	isCustom
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	isKids
 2	technical	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	jellyfinActivity
 1	technical	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	json
@@ -185,6 +198,10 @@
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	language
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	languageName
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	lastCategories
+2	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	lastGoodAt
+4	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	lastGoodSourceId
+1	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	lastGoodSourceRowId
+2	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	lastSeenAt
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	lastSyncAt
 1	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	lastUsedAt
 4	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	links
@@ -196,17 +213,22 @@
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	livePrerollSecs
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	liveTuneTimeoutSecs
 1	protocol	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	local:
+2	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	logoUrl
 4	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	mac
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	maxConnections
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	maxConnectionsProbedAt
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	member
+2	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	mode
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	n
-8	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	name
+1	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	n:unknown
+10	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	name
+4	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	number
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	o
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	off
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	openSubFileId
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	openSubtitles
 4	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	order
+2	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	originalName
 1	technical	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	own
 1	technical	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	owntv-backup.json
 1	technical	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	owntv-backup.own
@@ -214,17 +236,22 @@
 6	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	password
 4	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	pinHash
 1	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	pinLocked
+2	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	pins
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	playbackPrefs
 2	technical	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	playbackQuirks
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	playlistAutoRefresh
 1	technical	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	png
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	preferHls
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	preferredLanguages
+1	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	preferredSourceId
+1	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	primarySourceId
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	profileDisplay
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	profileId
 8	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	profiles
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	prog
+2	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	providerName
 4	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	proxy_pass_enc
+2	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	rank
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	releaseName
 1	technical	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	restored_${System.currentTimeMillis()}_${fileId}_${File(fileName).name}
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	s
@@ -237,9 +264,10 @@
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	settingsPins
 3	technical	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	sl
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	sort
-2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	sortOrder
+4	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	sortOrder
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	source
-2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	sourceId
+10	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	sourceId
+1	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	sourceRowId
 7	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	sources
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	sportsConfigs
 6	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	src
@@ -249,6 +277,7 @@
 4	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	stalkerSignature
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	startupChannels
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	startupModes
+2	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	states
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	subtitles
 4	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	syncLive
 4	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	syncMovies
@@ -261,6 +290,7 @@
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	tombstones
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	type
 4	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	u
+4	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	updatedAt
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	url
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	userAgent
 4	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	userData
@@ -279,6 +309,8 @@
 2	json	core/src/main/java/tv/own/owntv/core/backup/DeviceIdentity.kt	id
 2	json	core/src/main/java/tv/own/owntv/core/backup/DeviceIdentity.kt	name
 9	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	at
+2	log	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	ch:
+4	log	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	ck
 12	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	ctx
 3	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	dur
 3	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	edesc
@@ -288,7 +320,7 @@
 12	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	his
 16	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	kind
 13	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	member
-12	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	name
+13	log	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	name
 5	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	oid
 10	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	order
 1	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	owntv_pending_userdata
@@ -302,7 +334,7 @@
 9	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	sort
 14	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	src
 6	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	srid
-17	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	t
+18	log	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	t
 1	json	core/src/main/java/tv/own/owntv/core/backup/UserDataWriter.kt	fav
 4	json	core/src/main/java/tv/own/owntv/core/backup/UserDataWriter.kt	his
 1	json	core/src/main/java/tv/own/owntv/core/backup/UserDataWriter.kt	member
@@ -644,6 +676,8 @@
 1	sql	core/src/main/java/tv/own/owntv/core/content/SearchReader.kt	$it*
 1	technical	core/src/main/java/tv/own/owntv/core/content/SearchReader.kt	[^\\p{L}\\p{Nd}]+
 1	empty	core/src/main/java/tv/own/owntv/core/customize/BulkRenameSession.kt	\0
+1	technical	core/src/main/java/tv/own/owntv/core/customize/ChannelKeyResolver.kt	ch:
+1	technical	core/src/main/java/tv/own/owntv/core/customize/ChannelKeyResolver.kt	v:
 1	regex	core/src/main/java/tv/own/owntv/core/customize/ChannelNameCleanup.kt	$SEPARATORS(?<![\\p{L}\\p{N}])(?:$words)$SEPARATORS$
 1	regex	core/src/main/java/tv/own/owntv/core/customize/ChannelNameCleanup.kt	${RenameRules.COUNTRY_TAG_PATTERN}$SEPARATORS
 1	regex	core/src/main/java/tv/own/owntv/core/customize/ChannelNameCleanup.kt	(?:$SEPARATORS(?<![\\p{L}\\p{N}])[\\[(]?(?:$QUALITY_TOKENS)[\\])]?)+$SEPARATORS$
@@ -1282,11 +1316,13 @@
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	ON CONFLICT(profileId, mediaType, itemId) DO UPDATE SET
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	ON CONFLICT(profileId, mediaType, itemId) DO UPDATE SET watchedAt = MAX(watch_history.watchedAt, excluded.watchedAt)
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	ORDER BY rank ASC, id ASC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT * FROM channel_aliases ORDER BY id ASC
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT * FROM channel_aliases WHERE channelId = :channelId ORDER BY id ASC
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT * FROM channel_source_pins ORDER BY id ASC
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT * FROM channel_source_pins WHERE channelId = :channelId ORDER BY rank ASC, id ASC
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT * FROM channel_source_pins WHERE channelId IN (:channelIds) ORDER BY channelId ASC, rank ASC, id ASC
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT * FROM channel_source_pins WHERE mode = :mode AND (
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT * FROM channel_source_state ORDER BY channelId ASC
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT * FROM channel_source_state WHERE channelId = :channelId
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT * FROM channel_source_state WHERE channelId IN (:channelIds)
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT * FROM channel_sources WHERE channelId = :channelId ORDER BY sortOrder ASC, id ASC
@@ -1709,6 +1745,7 @@
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	ORDER BY c.sortOrder ASC, c.name ASC, c.id ASC
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	ORDER BY f.addedAt DESC
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	ORDER BY h.watchedAt DESC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT * FROM channels ORDER BY id ASC
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT * FROM channels WHERE catchup = 1 AND epgChannelId IS NOT NULL AND epgChannelId != ''
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT * FROM channels WHERE epgChannelId IS NOT NULL AND epgChannelId != '' AND TRIM(epgChannelId) != ''
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT * FROM channels WHERE id = :id
@@ -1939,6 +1976,7 @@
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/RecordingDao.kt	SELECT * FROM recordings WHERE status IN ('SCHEDULED', 'RECORDING')
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/RecordingDao.kt	SELECT DISTINCT filePath FROM recordings WHERE filePath IS NOT NULL
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/RecordingDao.kt	UPDATE recordings SET programmeStopMs = :programmeStopMs,
+1	log	core/src/main/java/tv/own/owntv/core/database/dao/RecordingDao.kt	UPDATE recordings SET sourceId = :sourceId, channelSourceId = :channelSourceId,
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/RecordingDao.kt	UPDATE recordings SET status = :status, failure = :failure, bytes = :bytes,
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/RecordingDao.kt	UPDATE recordings SET title = :title, description = :description, programmeStartMs = :programmeStartMs,
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/RecordingDao.kt	WHERE id = :id AND status = 'RECORDING'
@@ -1949,6 +1987,7 @@
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/RecordingDao.kt	programmeStopMs = :programmeStopMs, startMs = :startMs, stopMs = :stopMs, streamUrl = :streamUrl,
 2	sql	core/src/main/java/tv/own/owntv/core/database/dao/RecordingDao.kt	rating = COALESCE(:rating, rating), lengthMin = COALESCE(:lengthMin, lengthMin), episode = COALESCE(:episode, episode),
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/RecordingDao.kt	stopMs = MAX(stopMs, :stopMs), updatedAt = :timestamp
+1	log	core/src/main/java/tv/own/owntv/core/database/dao/RecordingDao.kt	streamUrl = :streamUrl, httpHeaders = :httpHeaders, updatedAt = :timestamp WHERE id = :id
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ReminderDao.kt	DELETE FROM programme_reminders WHERE id = :id
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ReminderDao.kt	DELETE FROM programme_reminders WHERE stopMs <= :now
 2	sql	core/src/main/java/tv/own/owntv/core/database/dao/ReminderDao.kt	SELECT * FROM programme_reminders ORDER BY startMs ASC

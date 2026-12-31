@@ -108,6 +108,7 @@ val dataModule = module {
     single { tv.own.owntv.core.live.ChannelSourceReader(get(), get(), get()) }
     single { tv.own.owntv.core.live.LiveSourceResolver(get(), get()) }
     single { tv.own.owntv.core.live.LogicalChannelRepository(get(), get(), get(), get(), get(), get()) }
+    single { tv.own.owntv.core.recording.RecordingSourceSelector(get(), get(), get()) }
     single { tv.own.owntv.core.customize.LockedNotificationTitles(get(), get(), get(), get(), get(), get()) }
     single { tv.own.owntv.core.epg.EpgSourceStore(androidContext(), get<tv.own.owntv.core.settings.SettingsRepository>()::forgetEpgSource) }
     single { tv.own.owntv.core.player.ForceMpvStore(androidContext(), get()) }
@@ -315,7 +316,7 @@ val dataModule = module {
     }
     // context, channelDao, movieDao, seriesDao, profileDao, favoriteDao, historyDao, progressDao,
     // contentOrderDao, customCategoryDao, seriesSortOrderDao, tombstoneDao, db
-    single { UserDataResolver(androidContext(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+    single { UserDataResolver(androidContext(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), logicalChannels = get()) }
     // The one place a user deletion is written: it records the tombstone local sync needs and does
     // the delete in the same transaction. db, favoriteDao, historyDao, progressDao, customCategoryDao, userData
     single { tv.own.owntv.core.backup.UserDataWriter(get(), get(), get(), get(), get(), get()) }
@@ -437,7 +438,10 @@ val dataModule = module {
     // connectivity (the metered check that turns "not over mobile data" into a MISSED row rather
     // than a silent wait), tracker
     single {
-        tv.own.owntv.core.recording.RecordingEngine(androidContext(), get(), get(), get(), get(), get(), get(), get(), get(), get(), server = get())
+        tv.own.owntv.core.recording.RecordingEngine(
+            androidContext(), get(), get(), get(), get(), get(), get(), get(), get(), get(), server = get(),
+            logicalChannels = get(), channelSources = get(), recordingSourceSelector = get(),
+        )
     }
     // context, recordingDao — the AlarmManager half. Exact alarms where the user allows them,
     // inexact plus a bigger head start where they do not.
@@ -460,6 +464,9 @@ val dataModule = module {
         tv.own.owntv.core.recording.RecordingManager(
             androidContext(), get(), get(), get(), get(), get(), get(), get(), get(),
             liveSettings = { customize.observe(it, MediaType.LIVE).first() },
+            logicalChannels = get(),
+            channelSources = get(),
+            recordingSourceSelector = get(),
         )
     }
     // Programme reminders: context, reminderDao — then reminderDao, scheduler. Eager for the
@@ -478,6 +485,8 @@ val dataModule = module {
             get(),
             get(),
             get(),
+            logicalChannels = get(),
+            channelAssignmentDao = get(),
         )
     }
     // profileDao, sourceDao, settings, launcherIntegration, openSubtitlesAccounts — creating,

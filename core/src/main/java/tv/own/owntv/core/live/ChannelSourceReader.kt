@@ -3,6 +3,7 @@ package tv.own.owntv.core.live
 import tv.own.owntv.core.database.dao.ChannelAssignmentDao
 import tv.own.owntv.core.database.dao.LogicalChannelDao
 import tv.own.owntv.core.database.dao.SourceDao
+import tv.own.owntv.core.database.entity.ChannelSourceEntity
 import tv.own.owntv.core.database.entity.ChannelSourcePinEntity
 import tv.own.owntv.core.database.entity.LogicalChannelEntity
 import tv.own.owntv.core.model.LiveSource
@@ -116,3 +117,30 @@ class ChannelSourceReader(
         }
     }
 }
+
+/** Adapter from the read-model source DTO back to a source entity for legacy URL/recording helpers. */
+fun LiveSource.toChannelSourceEntity(): ChannelSourceEntity = ChannelSourceEntity(
+    id = sourceRowId,
+    channelId = channelId,
+    sourceId = sourceId,
+    remoteId = remoteId,
+    name = name,
+    logoUrl = logoUrl,
+    streamUrl = streamUrl,
+    epgChannelId = epgChannelId,
+    number = number,
+    sortOrder = sortOrder,
+    categoryId = categoryId,
+    catchup = catchup,
+    catchupDays = catchupDays,
+    catchupSource = catchupSource,
+    catchupType = catchupType,
+    catchupCorrectionMin = catchupCorrectionMin,
+    httpHeaders = httpHeaders,
+    drmConfig = drmConfig,
+    manifestType = manifestType,
+    directSource = directSource,
+    providerName = providerName,
+    enabled = enabled,
+    identityKey = identityKey,
+)

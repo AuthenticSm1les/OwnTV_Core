@@ -111,6 +111,9 @@ interface LogicalChannelDao {
     @Query("SELECT COUNT(*) FROM channels")
     fun observeTotalCount(): Flow<Int>
 
+    @Query("SELECT * FROM channels ORDER BY id ASC")
+    suspend fun allChannels(): List<LogicalChannelEntity>
+
     // --- Browsing (logical rows; playlist filter via EXISTS over active sources) ---
     @Query(
         "SELECT c.* FROM channels c " +

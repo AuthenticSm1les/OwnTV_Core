@@ -22,6 +22,9 @@ import tv.own.owntv.core.database.dao.SourceDao
 import tv.own.owntv.core.database.entity.RecordingEntity
 import tv.own.owntv.core.live.OpenStreamRegistry
 import tv.own.owntv.core.live.StreamGrant
+import tv.own.owntv.core.live.ChannelSourceReader
+import tv.own.owntv.core.live.toChannelSourceEntity
+import tv.own.owntv.core.database.dao.LogicalChannelDao
 import tv.own.owntv.core.live.StreamPurpose
 import tv.own.owntv.core.live.connectionBudget
 import tv.own.owntv.core.download.DownloadReasons
@@ -83,6 +86,10 @@ class RecordingEngine(
     private val activityTracker: RecordingActivityTracker,
     internal val server: tv.own.owntv.core.download.DownloadServer,
     private val clock: () -> Long = System::currentTimeMillis,
+    /** Full-split logical channel/source resolution; null keeps legacy source-row recordings working. */
+    private val logicalChannels: LogicalChannelDao? = null,
+    private val channelSources: ChannelSourceReader? = null,
+    private val recordingSourceSelector: RecordingSourceSelector? = null,
 ) {
     /** Recordings currently running, so one can be stopped precisely without touching the others. */
     private val active = ConcurrentHashMap<Long, Running>()
@@ -333,6 +340,8 @@ class RecordingEngine(
             endedAt = null,
             timestamp = clock(),
         )
+        // Choose/persist the concrete source row ONCE per recording; retries keep the same binding.
+        row = prepareLogicalSource(row)
 
         var failure = RecordingFailure.NONE
         var archiveRetries = -1
@@ -431,9 +440,12 @@ class RecordingEngine(
         else -> RecordingFailure.NETWORK
     }
 
-    /** The channel [row] records, as the playlist has it today; null when it is no longer there. */
+    private suspend fun prepareLogicalSource(row: RecordingEntity): RecordingEntity =
+        RecordingLogicalBinding.prepare(row, logicalChannels, channelSources, recordingSourceSelector, recordingDao, clock())
+
+    /** The source [row] records from; strictly the persisted binding for logical recordings. */
     private suspend fun channelOf(row: RecordingEntity) =
-        channelDao.getById(row.channelId)?.takeIf { it.sourceId == row.sourceId }
+        RecordingLogicalBinding.source(row, logicalChannels, channelSources, channelDao)
 
     /**
      * End a recording however it ended: put separate halves together, before the size is read, and write

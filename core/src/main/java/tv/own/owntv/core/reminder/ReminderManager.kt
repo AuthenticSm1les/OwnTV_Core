@@ -11,7 +11,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import tv.own.owntv.core.database.dao.ReminderDao
+import tv.own.owntv.core.database.entity.LogicalChannelEntity
 import tv.own.owntv.core.database.entity.ReminderEntity
+import tv.own.owntv.core.model.LiveSource
 
 /**
  * Programme reminders: what the guide's "Remind me" writes and what the start-time prompt
@@ -62,6 +64,28 @@ class ReminderManager(
         val id = reminderDao.upsert(reminder)
         ReminderSchedule.wakeAtFor(reminder, now)?.let { scheduler.arm(id, it) }
         return true
+    }
+
+    /** Logical overload: reminder keyed on the logical channel id, source/EPG binding supplied. */
+    suspend fun add(
+        profileId: Long,
+        channel: LogicalChannelEntity,
+        source: LiveSource?,
+        title: String,
+        startMs: Long,
+        stopMs: Long,
+        leadMinutes: Int = ReminderSchedule.DEFAULT_LEAD_MINUTES,
+    ): Boolean {
+        return add(
+            profileId = profileId,
+            channelId = channel.id,
+            channelName = channel.name,
+            epgChannelId = source?.epgChannelId ?: channel.epgChannelId,
+            title = title,
+            startMs = startMs,
+            stopMs = stopMs,
+            leadMinutes = leadMinutes,
+        )
     }
 
     /** Cancel a reminder, or answer its prompt (Watch or Dismiss both end it). */

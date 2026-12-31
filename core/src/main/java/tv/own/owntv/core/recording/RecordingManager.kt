@@ -14,6 +14,14 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.CancellationException
 import tv.own.owntv.core.customize.SectionCustomizations
 import tv.own.owntv.core.live.epgKeyOf
+import tv.own.owntv.core.live.logicalEpgKeyOf
+import tv.own.owntv.core.live.ChannelSourceReader
+import tv.own.owntv.core.live.CatchupWindow
+import tv.own.owntv.core.live.toChannelSourceEntity
+import tv.own.owntv.core.database.dao.LogicalChannelDao
+import tv.own.owntv.core.database.entity.LogicalChannelEntity
+import tv.own.owntv.core.database.entity.ChannelSourceEntity
+import tv.own.owntv.core.model.LiveSource
 import tv.own.owntv.core.database.dao.ChannelDao
 import tv.own.owntv.core.database.dao.EpgDao
 import tv.own.owntv.core.database.dao.RecordingDao
@@ -62,7 +70,96 @@ class RecordingManager(
     private val channelDao: ChannelDao,
     private val epgDao: EpgDao,
     private val liveSettings: suspend (Long) -> SectionCustomizations,
+    private val logicalChannels: LogicalChannelDao? = null,
+    private val channelSources: ChannelSourceReader? = null,
+    private val recordingSourceSelector: RecordingSourceSelector? = null,
 ) {
+    private data class ChannelInfo(
+        val channelId: Long,
+        val channelSourceId: Long,
+        val sourceId: Long,
+        val channelName: String,
+        val channelIconUrl: String?,
+        val epgChannelId: String?,
+        val streamUrl: String,
+        val httpHeaders: String?,
+    )
+
+    /** Resolves the logical channel + concrete source row for a schedule/rule (upgrades legacy source-row ids when wired). */
+    private suspend fun channelInfoFor(
+        channelId: Long,
+        archiveProgrammeStartMs: Long? = null,
+        requestedSourceRowId: Long? = null,
+    ): ChannelInfo? {
+        val logicalDao = logicalChannels ?: run {
+            val row = channelDao.getById(channelId) ?: return null
+            return ChannelInfo(row.id, row.id, row.sourceId, row.name, row.logoUrl, row.epgChannelId, row.streamUrl, row.httpHeaders)
+        }
+        val logical = logicalDao.getById(channelId)
+        if (logical != null) {
+            val selector = recordingSourceSelector ?: return null
+            val chosen = selector.select(logical.id, archiveProgrammeStartMs, requestedSourceRowId) ?: return null
+            return ChannelInfo(
+                channelId = logical.id,
+                channelSourceId = chosen.source.sourceRowId,
+                sourceId = chosen.source.sourceId,
+                channelName = logical.name,
+                channelIconUrl = chosen.source.logoUrl ?: logical.logoUrl,
+                epgChannelId = chosen.source.epgChannelId ?: logical.epgChannelId,
+                streamUrl = chosen.source.streamUrl,
+                httpHeaders = chosen.source.httpHeaders,
+            )
+        }
+        // Legacy/source-row id: upgrade through its logical channel when it has one.
+        val row = channelDao.getById(channelId) ?: return null
+        val ownerId = row.channelId?.takeIf { logicalDao.getById(it) != null }
+        if (ownerId != null) {
+            val selector = recordingSourceSelector
+            val chosen = selector?.select(ownerId, archiveProgrammeStartMs, requestedSourceRowId ?: row.id)
+            if (chosen != null) {
+                return ChannelInfo(
+                    channelId = chosen.channel.id,
+                    channelSourceId = chosen.source.sourceRowId,
+                    sourceId = chosen.source.sourceId,
+                    channelName = chosen.channel.name,
+                    channelIconUrl = chosen.source.logoUrl ?: chosen.channel.logoUrl,
+                    epgChannelId = chosen.source.epgChannelId ?: chosen.channel.epgChannelId,
+                    streamUrl = chosen.source.streamUrl,
+                    httpHeaders = chosen.source.httpHeaders,
+                )
+            }
+        }
+        return ChannelInfo(row.id, row.id, row.sourceId, row.name, row.logoUrl, row.epgChannelId, row.streamUrl, row.httpHeaders)
+    }
+
+    private suspend fun logicalGuideKey(info: ChannelInfo, profileId: Long): String? {
+        val logical = logicalChannels?.getById(info.channelId)
+        if (logical != null) {
+            val sources = channelSources?.sourcesForChannel(logical.id).orEmpty().map { it.toChannelSourceEntity() }
+            return logicalEpgKeyOf(logical, sources, liveSettings(profileId)) ?: info.epgChannelId
+        }
+        return channelDao.getById(info.channelId)?.let { epgKeyOf(it, liveSettings(profileId)) } ?: info.epgChannelId
+    }
+
+    private suspend fun bindRecording(recording: RecordingEntity): RecordingEntity {
+        if (logicalChannels == null) return recording
+        val catchUp = RecordingSchedule.isCatchUp(recording)
+        val info = channelInfoFor(
+            channelId = recording.channelId,
+            archiveProgrammeStartMs = if (catchUp) recording.programmeStartMs else null,
+            requestedSourceRowId = recording.channelSourceId.takeIf { it > 0 },
+        ) ?: return recording
+        return recording.copy(
+            channelId = info.channelId,
+            channelSourceId = info.channelSourceId,
+            sourceId = info.sourceId,
+            channelName = info.channelName,
+            channelIconUrl = info.channelIconUrl ?: recording.channelIconUrl,
+            epgChannelId = recording.epgChannelId ?: info.epgChannelId,
+            streamUrl = if (catchUp) recording.streamUrl else info.streamUrl,
+            httpHeaders = if (catchUp) recording.httpHeaders else info.httpHeaders,
+        )
+    }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     init {
@@ -151,10 +248,11 @@ class RecordingManager(
      * programme appears.
      */
     suspend fun schedule(recording: RecordingEntity): RecordingEntity = withContext(Dispatchers.IO) {
+        val bound = bindRecording(recording)
         val existing = recordingDao.forProgramme(
-            recording.profileId,
-            recording.channelId,
-            recording.programmeStartMs,
+            bound.profileId,
+            bound.channelId,
+            bound.programmeStartMs,
         )
         // Already recording or already recorded: leave it alone. Re-scheduling a finished recording
         // from the guide would otherwise wipe the row pointing at the file on disk. A failed one is
@@ -162,12 +260,13 @@ class RecordingManager(
         if (existing != null && !RecordingRules.canSchedule(existing.status)) {
             return@withContext existing
         }
-        val enriched = recording.withProgrammeDetails(epgDao) {
-            channelDao.getById(recording.channelId)?.let { epgKeyOf(it, liveSettings(recording.profileId)) }
+        val info = channelInfoFor(bound.channelId, if (RecordingSchedule.isCatchUp(bound)) bound.programmeStartMs else null, bound.channelSourceId.takeIf { it > 0 })
+        val enriched = bound.withProgrammeDetails(epgDao) {
+            info?.let { logicalGuideKey(it, bound.profileId) }
         }
         val row = enriched.copy(
             id = existing?.id ?: 0,
-            filePath = newTarget(recording.channelName, recording.title, recording.startMs),
+            filePath = newTarget(enriched.channelName, recording.title, recording.startMs),
             status = RecordingStatus.SCHEDULED,
             failure = RecordingFailure.NONE,
             bytes = 0,
@@ -214,6 +313,37 @@ class RecordingManager(
                 epgChannelId = channel.epgChannelId,
                 streamUrl = channel.streamUrl,
                 httpHeaders = channel.httpHeaders,
+                title = channel.name,
+                description = null,
+                programmeStartMs = manual.first,
+                programmeStopMs = manual.last,
+                startMs = window.first,
+                stopMs = window.last,
+            ),
+        )
+    }
+
+    /** Logical overload: manual recording of [channel], fixed to the chosen [source] row. */
+    suspend fun scheduleManual(
+        profileId: Long,
+        channel: LogicalChannelEntity,
+        source: LiveSource,
+        startMs: Long,
+        stopMs: Long,
+    ): RecordingEntity? {
+        val manual = RecordingSchedule.manualWindow(startMs, stopMs, System.currentTimeMillis()) ?: return null
+        val window = RecordingSchedule.windowFor(manual.first, manual.last, 0, 0, scheduler.canBeExact())
+        return schedule(
+            RecordingEntity(
+                profileId = profileId,
+                sourceId = source.sourceId,
+                channelId = channel.id,
+                channelSourceId = source.sourceRowId,
+                channelName = channel.name,
+                channelIconUrl = source.logoUrl ?: channel.logoUrl,
+                epgChannelId = source.epgChannelId ?: channel.epgChannelId,
+                streamUrl = source.streamUrl,
+                httpHeaders = source.httpHeaders,
                 title = channel.name,
                 description = null,
                 programmeStartMs = manual.first,
@@ -279,6 +409,43 @@ class RecordingManager(
         )
     }
 
+    /** Logical overload: records a past programme from the chosen archive-capable source. */
+    suspend fun recordFromArchive(
+        profileId: Long,
+        channel: LogicalChannelEntity,
+        source: LiveSource,
+        programme: EpgProgrammeEntity,
+        timeZone: TimeZone,
+        xtream: XtreamClient,
+    ): RecordingEntity? = withContext(Dispatchers.IO) {
+        if (!source.enabled || !source.catchup) return@withContext null
+        val now = System.currentTimeMillis()
+        if (!RecordingSchedule.isWithinArchive(programme.stopMs, CatchupWindow.days(source.catchupDays), now)) return@withContext null
+        val sourceEntity = sourceDao.getById(source.sourceId) ?: return@withContext null
+        val tsSource = sourceEntity.copy(catchupPreferHls = false)
+        val url = CatchupUrl.forSource(source.toChannelSourceEntity(), programme, tsSource, timeZone, xtream) ?: return@withContext null
+        val window = RecordingSchedule.catchUpWindowFor(programme.startMs, programme.stopMs, now)
+        schedule(
+            RecordingEntity(
+                profileId = profileId,
+                sourceId = source.sourceId,
+                channelId = channel.id,
+                channelSourceId = source.sourceRowId,
+                channelName = channel.name,
+                channelIconUrl = source.logoUrl ?: channel.logoUrl,
+                epgChannelId = source.epgChannelId ?: channel.epgChannelId,
+                streamUrl = url,
+                httpHeaders = source.httpHeaders,
+                title = programme.title,
+                description = programme.description,
+                programmeStartMs = programme.startMs,
+                programmeStopMs = programme.stopMs,
+                startMs = window.first,
+                stopMs = window.last,
+            ),
+        )
+    }
+
     // --- Series recording: "record every showing of this title on this channel" -------------
 
     /** This profile's standing rules, for the screens that list and cancel them. */
@@ -290,7 +457,11 @@ class RecordingManager(
      */
     fun observeSeriesRecordings(profileId: Long): Flow<List<SeriesRecording>> =
         observeRules(profileId).map { rules ->
-            rules.filter { it.enabled }.map { SeriesRecording(it, channelDao.getById(it.channelId)?.displayLogoUrl) }
+            rules.filter { it.enabled }.map { rule ->
+                val logo = logicalChannels?.getById(rule.channelId)?.logoUrl
+                    ?: channelDao.getById(rule.channelId)?.displayLogoUrl
+                SeriesRecording(rule, logo)
+            }
         }
 
     /** The rule covering this programme on this channel, or null when there is none. */
@@ -309,14 +480,56 @@ class RecordingManager(
         channel: ChannelEntity,
         title: String,
     ): RecordingRuleEntity = withContext(Dispatchers.IO) {
+        val info = channelInfoFor(channel.id)
+        val channelId = info?.channelId ?: channel.id
+        val sourceId = info?.sourceId ?: channel.sourceId
+        val channelName = info?.channelName ?: channel.name
+        val epgId = info?.epgChannelId ?: channel.epgChannelId
+        val key = RecordingRuleMatcher.fold(title)
+        val existing = recordingDao.findRule(profileId, channelId, key)
+        val rule = (existing ?: RecordingRuleEntity(
+            profileId = profileId,
+            sourceId = sourceId,
+            channelId = channelId,
+            channelName = channelName,
+            epgChannelId = epgId,
+            title = title,
+            titleKey = key,
+        )).copy(enabled = true)
+        val id = recordingDao.upsertRule(rule)
+        val saved = rule.copy(id = if (id > 0) id else rule.id)
+        applyRules()
+        saved
+    }
+
+    /** Logical overload: every showing of [title] on [channel], optionally pinned to [source]. */
+    suspend fun addSeriesRule(
+        profileId: Long,
+        channel: LogicalChannelEntity,
+        title: String,
+        source: LiveSource? = null,
+    ): RecordingRuleEntity = withContext(Dispatchers.IO) {
+        val chosen = source ?: recordingSourceSelector?.select(channel.id)?.source
+        val info = chosen?.let {
+            ChannelInfo(
+                channelId = channel.id,
+                channelSourceId = it.sourceRowId,
+                sourceId = it.sourceId,
+                channelName = channel.name,
+                channelIconUrl = it.logoUrl ?: channel.logoUrl,
+                epgChannelId = it.epgChannelId ?: channel.epgChannelId,
+                streamUrl = it.streamUrl,
+                httpHeaders = it.httpHeaders,
+            )
+        }
         val key = RecordingRuleMatcher.fold(title)
         val existing = recordingDao.findRule(profileId, channel.id, key)
         val rule = (existing ?: RecordingRuleEntity(
             profileId = profileId,
-            sourceId = channel.sourceId,
+            sourceId = info?.sourceId ?: channel.primarySourceId ?: -1L,
             channelId = channel.id,
             channelName = channel.name,
-            epgChannelId = channel.epgChannelId,
+            epgChannelId = info?.epgChannelId ?: channel.epgChannelId,
             title = title,
             titleKey = key,
         )).copy(enabled = true)
@@ -368,9 +581,17 @@ class RecordingManager(
         val now = System.currentTimeMillis()
         val rules = recordingDao.enabledRules()
         if (rules.isEmpty()) return@withContext
-        for (rule in rules) {
-            val channel = channelDao.getById(rule.channelId) ?: continue
-            val epgKey = rule.epgChannelId ?: channel.epgChannelId ?: continue
+        for (storedRule in rules) {
+            val info = channelInfoFor(storedRule.channelId) ?: continue
+            val rule = if (info.channelId != storedRule.channelId) {
+                storedRule.copy(
+                    channelId = info.channelId,
+                    sourceId = info.sourceId,
+                    channelName = info.channelName,
+                    epgChannelId = storedRule.epgChannelId ?: info.epgChannelId,
+                ).also { recordingDao.upsertRule(it) }
+            } else storedRule
+            val epgKey = rule.epgChannelId ?: info.epgChannelId ?: continue
             // No source filter: a series rule matches on the channel's guide, and that guide routinely
             // arrives from a separate EPG feed rather than the playlist the channel came from. Pinning
             // it to the channel's own source made a rule miss showings that were sitting in the table.
@@ -387,7 +608,7 @@ class RecordingManager(
                 existing = recordingDao.observeForProfile(rule.profileId).first(),
                 now = now,
             )
-            plan.move.forEach { (row, programme) -> move(row, programme, channel) }
+            plan.move.forEach { (row, programme) -> move(row, programme, info) }
             for ((row, programme) in plan.extend) {
                 val stop = windowFor(programme.startMs, programme.stopMs).last
                 recordingDao.extendRunning(
@@ -400,13 +621,14 @@ class RecordingManager(
                 schedule(
                     RecordingEntity(
                         profileId = rule.profileId,
-                        sourceId = channel.sourceId,
-                        channelId = channel.id,
-                        channelName = channel.name,
-                        channelIconUrl = channel.logoUrl,
-                        epgChannelId = channel.epgChannelId,
-                        streamUrl = channel.streamUrl,
-                        httpHeaders = channel.httpHeaders,
+                        sourceId = info.sourceId,
+                        channelId = info.channelId,
+                        channelSourceId = info.channelSourceId,
+                        channelName = info.channelName,
+                        channelIconUrl = info.channelIconUrl,
+                        epgChannelId = info.epgChannelId,
+                        streamUrl = info.streamUrl,
+                        httpHeaders = info.httpHeaders,
                         title = programme.title,
                         description = programme.description,
                         programmeStartMs = programme.startMs,
@@ -422,7 +644,7 @@ class RecordingManager(
     }
 
     /** Take the timer [row] along to [programme], the time the guide now gives its showing, and set its alarm again. */
-    private suspend fun move(row: RecordingEntity, programme: EpgProgrammeEntity, channel: ChannelEntity) {
+    private suspend fun move(row: RecordingEntity, programme: EpgProgrammeEntity, channel: ChannelInfo) {
         val window = windowFor(programme.startMs, programme.stopMs)
         // The start is in the file's name, and the old name must be free again for a showing at the old time.
         val target = (if (window.first == row.startMs) null else newTarget(row.channelName, programme.title, window.first))

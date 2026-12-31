@@ -153,6 +153,9 @@ interface ChannelAssignmentDao {
     @Query("SELECT * FROM channel_aliases WHERE channelId = :channelId ORDER BY id ASC")
     suspend fun aliasesFor(channelId: Long): List<ChannelAliasEntity>
 
+    @Query("SELECT * FROM channel_aliases ORDER BY id ASC")
+    suspend fun allAliases(): List<ChannelAliasEntity>
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAlias(alias: ChannelAliasEntity): Long
 
@@ -172,6 +175,9 @@ interface ChannelAssignmentDao {
     // --- remembered source state ---
     @Query("SELECT * FROM channel_source_state WHERE channelId = :channelId")
     suspend fun stateForChannel(channelId: Long): ChannelSourceStateEntity?
+
+    @Query("SELECT * FROM channel_source_state ORDER BY channelId ASC")
+    suspend fun allStates(): List<ChannelSourceStateEntity>
 
     @Query("SELECT * FROM channel_source_state WHERE channelId IN (:channelIds)")
     suspend fun statesForChannels(channelIds: List<Long>): List<ChannelSourceStateEntity>
