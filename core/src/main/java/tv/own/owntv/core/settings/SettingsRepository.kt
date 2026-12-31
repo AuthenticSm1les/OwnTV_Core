@@ -3856,11 +3856,15 @@ class SettingsRepository(private val context: Context, private val localeStore: 
                 if (pid !in existingProfileIds) return@forEach
                 val raw = o.optJSONObject(key)?.toString() ?: return@forEach
                 val ref = StartupChannelRef.fromJson(raw) ?: return@forEach
-                val mappedSourceId = if (ref.sourceId > 0L) sourceIdMap[ref.sourceId] ?: return@forEach else 0L
+                val mappedSourceId = if (ref.sourceId > 0L) sourceIdMap[ref.sourceId] else null
+                // A legacy source row that was removed on restore must not drop a ref that still has
+                // a portable logical identity; keep it resolveable by identityKey.
+                if (ref.sourceId > 0L && mappedSourceId == null && ref.identityKey == null && ref.channelId == null) return@forEach
                 val mappedChannelId = ref.channelId?.let { logicalChannelIdMap[it] }
-                if (mappedChannelId == null && ref.identityKey == null && mappedSourceId == 0L) return@forEach
+                val finalSourceId = mappedSourceId ?: 0L
+                if (mappedChannelId == null && ref.identityKey == null && finalSourceId == 0L) return@forEach
                 prefs[stringPreferencesKey("startup_channel_$pid")] =
-                    ref.copy(sourceId = mappedSourceId, itemId = -1L, channelId = mappedChannelId).toJson().toString()
+                    ref.copy(sourceId = finalSourceId, itemId = -1L, channelId = mappedChannelId).toJson().toString()
             }
         }
     }

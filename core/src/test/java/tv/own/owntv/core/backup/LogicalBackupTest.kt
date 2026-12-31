@@ -209,6 +209,29 @@ class LogicalBackupTest {
     }
 
     @Test
+    fun `startup channel ref survives a removed legacy source via identityKey`() = runBlocking {
+        val ref = StartupChannelRef(sourceId = 77, remoteId = "r1", name = "News One", itemId = -1, channelId = 500, identityKey = "n:news one")
+        val obj = JSONObject().put("1", ref.toJson())
+        settings.importStartupChannels(obj, setOf(1), sourceIdMap = emptyMap(), logicalChannelIdMap = mapOf(500L to channelId))
+        val restored = settings.startupChannel(1).first()!!
+        assertEquals(0L, restored.sourceId)
+        assertEquals(channelId, restored.channelId)
+        assertEquals("n:news one", restored.identityKey)
+    }
+
+    @Test
+    fun `EpgAutoMatcher supports logical-only construction`() = runBlocking {
+        val matcher = tv.own.owntv.core.epg.EpgAutoMatcher(
+            guideCandidates = tv.own.owntv.core.epg.GuideCandidates(db.epgDao()),
+            logicalChannels = db.logicalChannelDao(),
+            channelAssignmentDao = db.channelAssignmentDao(),
+        )
+        val outcome = matcher.runLogical(tv.own.owntv.core.customize.SectionCustomizations(), listOf(1L))
+        assertFalse(outcome.hadCandidates)
+        assertTrue(outcome.applied.isEmpty())
+    }
+
+    @Test
     fun `ChannelKeyResolver prefers ch keys and falls back to legacy source keys`() = runBlocking {
         val channel = db.logicalChannelDao().getById(channelId)!!
         val source = db.channelAssignmentDao().source(sourceRowId)!!

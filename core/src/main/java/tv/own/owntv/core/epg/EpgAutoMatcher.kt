@@ -54,7 +54,8 @@ data class AutoMatchOutcome(
  * choice is the user's.
  */
 class EpgAutoMatcher(
-    private val channelDao: ChannelDao,
+    /** Legacy source-row DAO; optional for logical-only construction (`runLogical`). */
+    private val channelDao: ChannelDao? = null,
     private val guideCandidates: GuideCandidates,
     /** Logical-channel matcher (full split): new code uses ch:<identityKey> keys; null keeps legacy. */
     private val logicalChannels: LogicalChannelDao? = null,
@@ -156,7 +157,10 @@ class EpgAutoMatcher(
         val idsWithProgrammes = candidates.filter { it.hasProgrammes }
             .mapTo(HashSet()) { it.epgChannelId.trim().lowercase() }
         val hasProgrammesById = candidates.associate { it.epgChannelId to it.hasProgrammes }
-        val channels = channelDao.allForSources(playlistIds, maxChannels)
+        val legacyDao = channelDao ?: return AutoMatchOutcome(
+            emptyList(), emptyList(), hadCandidates = true, withheldForNoProgrammes = 0,
+        )
+        val channels = legacyDao.allForSources(playlistIds, maxChannels)
 
         return withContext(Dispatchers.Default) {
             val prepared = prepareWithProgrammesFirst(candidates)

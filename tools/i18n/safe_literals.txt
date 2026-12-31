@@ -3073,7 +3073,7 @@
 1	protocol	core/src/main/java/tv/own/owntv/core/home/HomeFeed.kt	SD
 1	locale	core/src/main/java/tv/own/owntv/core/home/HomeFeed.kt	en
 1	technical	core/src/main/java/tv/own/owntv/core/home/HomeFeed.kt	episode:${episode.id}
-1	technical	core/src/main/java/tv/own/owntv/core/home/HomeFeed.kt	live:${channel.id}
+1	technical	core/src/main/java/tv/own/owntv/core/home/HomeFeed.kt	live:${logicalChannel?.channelId ?: channel.id}
 1	technical	core/src/main/java/tv/own/owntv/core/home/HomeFeed.kt	movie:${movie.id}
 1	empty	core/src/main/java/tv/own/owntv/core/i18n/AppLocale.kt	\0
 1	empty	core/src/main/java/tv/own/owntv/core/i18n/LocaleStore.kt	\0

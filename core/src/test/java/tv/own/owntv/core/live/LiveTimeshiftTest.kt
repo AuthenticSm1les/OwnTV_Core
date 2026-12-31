@@ -11,6 +11,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import tv.own.owntv.core.database.entity.ChannelEntity
+import kotlinx.coroutines.CompletableDeferred
 import tv.own.owntv.core.database.entity.LogicalChannelEntity
 import tv.own.owntv.core.model.LiveChannelRef
 import tv.own.owntv.core.model.LiveSource
@@ -391,5 +392,34 @@ class LiveTimeshiftTest {
             h.timeshift.beginAt(ref, source, offsetSec = 600)
             h.await("archive load") { h.loads.isNotEmpty() }
         } finally { h.stop() }
+    }
+
+    @Test
+    fun `logical archive loader receives the logical target instead of a synthetic source row`() = runBlocking {
+        val scope = CoroutineScope(Dispatchers.Default)
+        val playback = FakePlayback()
+        val seen = CompletableDeferred<Pair<LogicalTimeshiftTarget, Int>>()
+        val ts = LiveTimeshift(
+            scope = scope,
+            playback = playback,
+            onLiveEdge = {},
+            nowMs = { 1_000_000_000L },
+            coalesceMs = 10,
+            tickMs = 10,
+            loadArchiveLogical = { target, startMs, offsetSec ->
+                seen.complete(target to offsetSec)
+                startMs
+            },
+        )
+        try {
+            val logical = LogicalChannelEntity(id = 51, identityKey = "n:logical", identityBase = "n:logical", name = "Logical", catchup = true, catchupDays = 1)
+            val source = LiveSource(sourceRowId = 9, channelId = 51, sourceId = 1, name = "Logical", streamUrl = "http://x/9.ts", catchup = true, catchupDays = 1)
+            ts.beginAt(logical, source, offsetSec = 300)
+            val (target, offset) = seen.await()
+            assertTrue(target is LogicalTimeshiftTarget.Entity)
+            assertEquals(51L, (target as LogicalTimeshiftTarget.Entity).channel.id)
+            assertEquals(9L, target.source?.sourceRowId)
+            assertEquals(300, offset)
+        } finally { scope.cancel() }
     }
 }

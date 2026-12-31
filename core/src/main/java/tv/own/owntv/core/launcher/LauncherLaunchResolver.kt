@@ -55,21 +55,28 @@ class LauncherLaunchResolver(
         val bySourceName = if (linkSourceId != null && !linkName.isNullOrBlank()) {
             channelDao.findByName(linkSourceId, linkName)?.channelId?.let { logicalDao.getById(it) }
         } else null
+        val byItemId = deepLink.itemId?.let { id ->
+            // Legacy deep links carry a source-row id while newer ones carry a logical id. When a
+            // source row exists for the id, prefer its logical channel (resolves the collision).
+            val legacyRow = channelDao.getById(id)
+            if (legacyRow != null) legacyRow.channelId?.let { logicalDao.getById(it) }
+            else logicalDao.getById(id)
+        }
         val channel = deepLink.identityKey?.takeIf { it.isNotBlank() }?.let { logicalDao.findByIdentityKey(it) }
-            ?: deepLink.itemId?.let { id ->
-                logicalDao.getById(id) ?: channelDao.getById(id)?.channelId?.let { logicalDao.getById(it) }
-            }
+            ?: byItemId
             ?: bySourceRemote
             ?: bySourceName
             ?: return@withContext null
         val rows = assignments.sourcesForChannel(channel.id)
         if (rows.none { it.enabled && it.sourceId in liveIds }) return@withContext null
         val categories = logicalDao.categoryIds(channel.id)
-        if (categories.any { !AdultCategoryClassifier.allows(profileId, it, profileDao, categoryDao) }) return@withContext null
         val cust = customize.observeVisible(profileId, MediaType.LIVE).first()
         val isKids = profileDao.getById(profileId)?.isKids == true
         val catEntities = categories.mapNotNull { categoryDao.getById(it) }
-        val hiddenCats = AdultCategoryClassifier.hiddenCategoryIds(catEntities, cust.hiddenCategories, isKids)
+        // Same union rule as playback visibility: kids/adult and hidden folders hide only a channel
+        // whose every category is hidden, and shown linked folders stay visible.
+        val hiddenCats = AdultCategoryClassifier.hiddenCategoryIds(catEntities, cust.hiddenCategories, isKids) -
+            cust.shownLinkedFolderIds
         val sourceKeys = rows.flatMap { listOf(CustomizeKeys.source(it), CustomizeKeys.channel(it)) }.toSet()
         if (!isLogicalChannelVisible(channel, categories.toSet(), sourceKeys, cust, hiddenCats, LiveKey.All)) return@withContext null
         if (categories.any { customize.sealsCategory(profileId, it) }) return@withContext null

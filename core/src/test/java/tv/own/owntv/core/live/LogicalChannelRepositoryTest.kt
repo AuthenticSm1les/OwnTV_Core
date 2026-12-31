@@ -232,6 +232,10 @@ class LogicalChannelRepositoryTest {
         val unionCh = db.logicalChannelDao().findByIdentityKey("n:union")!!.id
         customize.setItemHidden(1, MediaType.LIVE, CustomizeKeys.logicalChannel(db.logicalChannelDao().getById(sportCh)!!), "Sport One", true)
         val custom = "custom:snap"
+        val newsCatKey = CustomizeKeys.category(db.categoryDao().getById(newsId)!!)
+        customize.update(1, MediaType.LIVE) {
+            it.copy(customCategories = listOf(tv.own.owntv.core.customize.CustomCategory(custom, "Snap", folders = setOf(newsCatKey))))
+        }
         db.customCategoryDao().replaceContext(1, MediaType.LIVE, custom, listOf(
             CustomCategoryMemberEntity(profileId = 1, mediaType = MediaType.LIVE, contextKey = custom, itemId = newsCh, position = 0),
             CustomCategoryMemberEntity(profileId = 1, mediaType = MediaType.LIVE, contextKey = custom, itemId = unionCh, position = 1),
@@ -242,7 +246,20 @@ class LogicalChannelRepositoryTest {
         assertEquals(listOf(newsCh, unionCh), rows.map { it.channel.channelId })
         // Snapshot includes hidden Sport One and reports hidden flags/order/positions.
         val snap = repo.customizeSnapshot(1, activeFor(), LiveKey.Custom(custom))
-        assertTrue(snap.rows.single { it.row.channel.channelId == sportCh }.hidden)
+        val hiddenSport = snap.rows.single { it.row.channel.channelId == sportCh }
+        assertTrue(hiddenSport.hidden)
+        assertFalse("category-hide state is separate from item hide", hiddenSport.categoryHidden)
+        assertFalse(hiddenSport.sealed)
+        assertEquals("Sport One", hiddenSport.baseName)
+        assertEquals("Sport One", hiddenSport.displayName)
+        assertFalse(hiddenSport.renamed)
+        val newsRow = snap.rows.single { it.row.channel.channelId == newsCh }
+        assertTrue("custom:snap" in newsRow.linkedFoldersByCustom)
+        assertTrue(newsRow.isLinkedInCustom("custom:snap"))
+        assertTrue(newsId in newsRow.linkedFoldersByCustom.getValue("custom:snap"))
+        assertEquals(newsCh, repo.findByIdentityKey("n:news one")?.channelId)
+        db.historyDao().insertIfAbsent(tv.own.owntv.core.database.entity.WatchHistoryEntity(profileId = 1, mediaType = MediaType.LIVE, itemId = newsCh, watchedAt = 123))
+        assertEquals(newsCh, repo.recentlyWatchedRows(1, activeFor()).first().first.channel.channelId)
         assertEquals(3, snap.rows.size)
         assertEquals(mapOf(newsCh to 0, unionCh to 1, sportCh to 2), snap.memberPositions)
         assertEquals(0, snap.rows.single { it.row.channel.channelId == newsCh }.memberPosition)

@@ -13,6 +13,7 @@ import tv.own.owntv.core.content.SearchReader
 import tv.own.owntv.core.customize.CustomizationStore
 import tv.own.owntv.core.customize.CustomizeKeys
 import tv.own.owntv.core.customize.SectionCustomizations
+import tv.own.owntv.core.customize.seals
 import tv.own.owntv.core.database.dao.CategoryDao
 import tv.own.owntv.core.database.dao.ChannelAssignmentDao
 import tv.own.owntv.core.database.dao.LogicalChannelDao
@@ -31,12 +32,25 @@ import tv.own.owntv.core.repository.ActiveProfileSources
 /** One row of the logical Customize snapshot, including hidden state, linked folders and order slots. */
 data class LogicalCustomizeRow(
     val row: LiveChannelRow,
+    /** Item-level hide only (hiddenItems keys). Category hiding/sealing is reported separately below. */
     val hidden: Boolean,
     val hiddenKeys: List<String> = emptyList(),
     val manualPosition: Int? = null,
     val memberPosition: Int? = null,
+    /** Union of linked folders (legacy convenience); prefer [linkedFoldersByCustom]/[isLinkedInCustom]. */
     val linkedFolderIds: Set<Long> = emptySet(),
-)
+    val linkedFoldersByCustom: Map<String, Set<Long>> = emptyMap(),
+    /** Base (provider/original) name even when the logical entity has no originalName stored. */
+    val baseName: String = row.channel.originalName ?: row.channel.name,
+    val displayName: String = row.channel.name,
+    val renamed: Boolean = displayName != baseName,
+    /** True when every category of the row is hidden (kids/adult or customized hidden folder). */
+    val categoryHidden: Boolean = false,
+    /** True when any category is behind a PIN lock (sealed) in the current session. */
+    val sealed: Boolean = false,
+) {
+    fun isLinkedInCustom(customId: String): Boolean = linkedFoldersByCustom[customId]?.isNotEmpty() == true
+}
 
 /** Logical LIVE customize snapshot for Customize/locks/folders without App-side assembly. */
 data class LogicalCustomizeSnapshot(
@@ -332,7 +346,6 @@ class LogicalChannelRepository(
         val manual = if (contextKey != null) channelDao.contentOrderPositions(profileId, contextKey).associate { it.itemId to it.position } else emptyMap()
         val memberPositions = if (key is LiveKey.Custom) channelDao.customCategoryMemberPositions(profileId, key.id).associate { it.itemId to it.position } else emptyMap()
         val positions = if (key is LiveKey.Custom) memberPositions + manual else manual
-        val linkedFolderSet = cust.linkedFolderIds.values.flatten().toSet()
         val rowsByChannel = candidates.mapNotNull { ch ->
             val channelSources = rawSources[ch.id].orEmpty()
             if (channelSources.none { it.enabled && it.sourceId in sourceIds }) return@mapNotNull null
@@ -343,14 +356,19 @@ class LogicalChannelRepository(
                 if (logicalKey in cust.hiddenItems) add(logicalKey)
                 keys.filterTo(mutableListOf()) { it in cust.hiddenItems }.forEach { add(it) }
             }
-            val hidden = hiddenKeys.isNotEmpty() || categories.any { it in cust.sealedCategoryIds } ||
-                (categories.isNotEmpty() && categories.all { it in hiddenCats })
+            val itemHidden = hiddenKeys.isNotEmpty()
+            val sealedState = categories.any { it in cust.sealedCategoryIds } || (key != null && cust.seals(key))
+            val categoryHidden = categories.isNotEmpty() &&
+                categories.all { it in hiddenCats && it !in cust.sealedCategoryIds }
             val sources = liveSources[ch.id].orEmpty()
             val enabled = sources.filter { it.enabled }.ifEmpty { sources }
             val selected = selectSource(enabled)
             val epg = cust.logicalEpgChannelId(ch, channelSources)
             val catchupSources = sources.filter { it.enabled && it.catchup }
             val displayName = cust.logicalDisplayName(ch, keys)
+            val baseName = ch.originalName ?: ch.name
+            val linksByCustom = cust.linkedFolderIds.mapValues { (_, ids) -> ids.toSet() intersect categories }
+                .filterValues { it.isNotEmpty() }
             LogicalCustomizeRow(
                 row = LiveChannelRow(
                     channel = ch.toRef(displayName, epg, channelSources),
@@ -362,11 +380,17 @@ class LogicalChannelRepository(
                     badges = sourceBadges(sources),
                     categories = categories,
                 ),
-                hidden = hidden,
+                hidden = itemHidden,
                 hiddenKeys = hiddenKeys,
                 manualPosition = positions[ch.id],
                 memberPosition = memberPositions[ch.id],
-                linkedFolderIds = categories intersect linkedFolderSet,
+                linkedFolderIds = linksByCustom.values.flatten().toSet(),
+                linkedFoldersByCustom = linksByCustom,
+                baseName = baseName,
+                displayName = displayName,
+                renamed = displayName != baseName,
+                categoryHidden = categoryHidden,
+                sealed = sealedState,
             )
         }
         val natural = if (key is LiveKey.Custom) {
@@ -419,6 +443,23 @@ class LogicalChannelRepository(
     fun categoryCounts(sourceIds: List<Long>) = channelDao.observeCountsByCategory(sourceIds)
 
     suspend fun logicalEntity(channelId: Long): LogicalChannelEntity? = channelDao.getById(channelId)
+
+    /** Full-split identity lookup returning the user-facing logical ref. */
+    suspend fun findByIdentityKey(identityKey: String): LiveChannelRef? =
+        channelDao.findByIdentityKey(identityKey)?.let { channelRef(it.id) }
+
+    /** Recently watched logical rows paired with their watchedAt timestamps (in history order). */
+    suspend fun recentlyWatchedRows(
+        profileId: Long,
+        active: ActiveProfileSources,
+        limit: Int = ALL_FETCH_LIMIT,
+    ): List<Pair<LiveChannelRow, Long>> {
+        val history = channelDao.recentlyWatchedWithTimestamp(profileId, limit).first()
+        if (history.isEmpty()) return emptyList()
+        val rows = visibleRows(profileId, active, LiveKey.History, limit = limit)
+            .associateBy { it.channel.channelId }
+        return history.mapNotNull { h -> rows[h.channel.id]?.let { it to h.watchedAt } }
+    }
 
     suspend fun sourceEntities(channelId: Long): List<ChannelSourceEntity> = assignmentDao.sourcesForChannel(channelId)
 

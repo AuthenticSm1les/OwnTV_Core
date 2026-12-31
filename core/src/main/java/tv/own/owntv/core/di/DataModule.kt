@@ -312,6 +312,7 @@ val dataModule = module {
             metadataDao = get(),
             epgSourceStore = get(),
             subtitles = get(),
+            logicalChannels = get(),
         )
     }
     // context, channelDao, movieDao, seriesDao, profileDao, favoriteDao, historyDao, progressDao,

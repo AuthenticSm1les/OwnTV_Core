@@ -18,6 +18,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import tv.own.owntv.core.database.dao.SourceDao
 import tv.own.owntv.core.database.entity.ChannelEntity
+import tv.own.owntv.core.database.entity.LogicalChannelEntity
 import tv.own.owntv.core.database.entity.SourceEntity
 import tv.own.owntv.core.database.entity.playStreamUrl
 import tv.own.owntv.core.database.entity.resolveStreamUrl
@@ -1013,6 +1014,10 @@ class LiveTuneController(
     val localRewind: tv.own.owntv.core.live.LiveTimeshift.Local = object : tv.own.owntv.core.live.LiveTimeshift.Local {
         override fun windowSec(ch: ChannelEntity): Int? =
             ts?.takeIf { it.channelKey == timeshiftKey(ch) && current?.id == ch.id }?.let { tsWindowSec }
+        override fun windowSec(ch: LogicalChannelEntity, source: LiveSource?): Int? =
+            ts?.takeIf { current != null && activeLogicalSource.value?.channel?.channelId == ch.id }?.let { tsWindowSec }
+        override fun windowSec(ch: LiveChannelRef, source: LiveSource?): Int? =
+            ts?.takeIf { current != null && activeLogicalSource.value?.channel?.channelId == ch.channelId }?.let { tsWindowSec }
         override fun depthSec(): Int {
             val session = ts ?: return 0
             val oldest = session.oldestWallMs() ?: return 0

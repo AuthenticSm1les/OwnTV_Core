@@ -9,6 +9,7 @@ import androidx.room.execSQL
 import androidx.room.useWriterConnection
 import tv.own.owntv.core.database.OwnTVDatabase
 import tv.own.owntv.core.database.dao.ChannelDao
+import tv.own.owntv.core.database.dao.LogicalChannelDao
 import tv.own.owntv.core.database.dao.MovieDao
 import tv.own.owntv.core.database.dao.SeriesDao
 import tv.own.owntv.core.database.entity.SourceEntity
@@ -31,6 +32,8 @@ class ImportFinalizer(
     private val metadataDao: tv.own.owntv.core.database.dao.MetadataDao,
     private val epgSourceStore: tv.own.owntv.core.epg.EpgSourceStore,
     private val subtitles: tv.own.owntv.core.subtitles.SubtitleRepository,
+    /** Full-split logical LIVE count (distinct logical channels per playlist). */
+    private val logicalChannels: LogicalChannelDao? = null,
 ) {
     suspend fun finalize(source: SourceEntity, deferIndexes: Boolean = false): SyncCounts {
         val counts = contentCounts(source.id)
@@ -88,7 +91,7 @@ class ImportFinalizer(
 
     /** Current content counts for a source (no EPG) — for the success message and the Playlists list rows. */
     suspend fun contentCounts(sourceId: Long): SyncCounts = SyncCounts(
-        channels = channelDao.countForSourceOnce(sourceId),
+        channels = logicalChannels?.countChannelsForSource(sourceId) ?: channelDao.countForSourceOnce(sourceId),
         movies = movieDao.countForSourceOnce(sourceId),
         series = seriesDao.countForSourceOnce(sourceId),
     )
