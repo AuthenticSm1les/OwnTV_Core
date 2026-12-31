@@ -39,4 +39,25 @@ object ChannelKeyResolver {
 
     /** Whether a stored customization key already uses the full-split namespace. */
     fun isLogicalKey(key: String): Boolean = key.startsWith(LOGICAL_PREFIX) || key.startsWith(VARIANT_PREFIX)
+
+    /**
+     * Lazy DataStore rewrite helper: given stored keys and logical channels (+ their source rows),
+     * return oldKey → logicalKey for only the keys that can be upgraded now. Callers rewrite these
+     * maps (hiddenItems/epgMatches/epgShifts/movedFromOrigin/itemNames/categoryPositions) and drop
+     * them once migrated; unknown/removed keys stay untouched.
+     */
+    fun migrateStoredKeys(
+        storedKeys: Collection<String>,
+        channels: List<Pair<LogicalChannelEntity, List<ChannelSourceEntity>>>,
+    ): Map<String, String> {
+        val byKey = HashMap<String, String>()
+        channels.forEach { (channel, sources) ->
+            val logical = logicalKey(channel)
+            keysFor(channel, sources).forEach { byKey[it] = logical }
+        }
+        return storedKeys.mapNotNull { key ->
+            val migrated = byKey[key]
+            if (migrated != null && migrated != key) key to migrated else null
+        }.toMap()
+    }
 }

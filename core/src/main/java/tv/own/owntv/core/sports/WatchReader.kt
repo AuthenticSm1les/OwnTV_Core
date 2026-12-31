@@ -16,7 +16,12 @@ import tv.own.owntv.core.database.dao.ProfileDao
 import tv.own.owntv.core.database.dao.SourceDao
 import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.core.database.entity.EpgProgrammeLite
+import tv.own.owntv.core.database.dao.ChannelAssignmentDao
+import tv.own.owntv.core.database.dao.LogicalChannelDao
+import tv.own.owntv.core.live.LiveKey
+import tv.own.owntv.core.live.LogicalChannelRepository
 import tv.own.owntv.core.live.epgKeyOf
+import tv.own.owntv.core.model.LiveChannelRef
 import tv.own.owntv.core.model.MediaType
 import tv.own.owntv.core.repository.activeProfileSources
 import tv.own.owntv.core.settings.SettingsRepository
@@ -42,6 +47,11 @@ interface WatchData {
 
     /** Visible channels whose name has all of [words]. */
     suspend fun channelsNamingAll(words: List<String>): List<ChannelEntity>
+
+    /** Full-split logical variants: one [LogicalWatchOption] per logical channel, source rows inside. */
+    suspend fun logicalChannelsForGuideKeys(epgKeys: Set<String>): Map<String, List<LogicalWatchOption>> = emptyMap()
+    suspend fun logicalChannelsNamingAny(words: List<String>): List<LogicalWatchOption> = emptyList()
+    suspend fun logicalChannelsNamingAll(words: List<String>): List<LogicalWatchOption> = emptyList()
 }
 
 /**
@@ -57,18 +67,32 @@ class WatchReader(private val data: WatchData) {
 
     private class Raw(val guide: List<WatchOption>, val event: List<ChannelEntity>, val likely: List<ChannelEntity>)
 
+    private class RawLogical(
+        val guide: List<LogicalWatchOption>,
+        val event: List<LogicalWatchOption>,
+        val likely: List<LogicalWatchOption>,
+    )
+
     private val lock = Mutex()
     private var cacheFingerprint: String? = null
     private val cache = HashMap<String, Raw>()
     private val likelyByLeague = HashMap<String, List<ChannelEntity>>()
+    private var logicalCacheFingerprint: String? = null
+    private val logicalCache = HashMap<String, RawLogical>()
+    private val likelyLogicalByLeague = HashMap<String, List<LogicalWatchOption>>()
 
     /** Forget every ranked match, so the next [watchFor] matches again from the guide ("Refresh now"). */
     suspend fun clear() = lock.withLock {
         cache.clear(); likelyByLeague.clear(); cacheFingerprint = null
+        logicalCache.clear(); likelyLogicalByLeague.clear(); logicalCacheFingerprint = null
     }
 
     /** How many match runs have happened (tests prove a score refresh adds none). */
     var runs: Int = 0
+        private set
+
+    /** How many logical match runs have happened. */
+    var logicalRuns: Int = 0
         private set
 
     /** Every match's channels, best first. [rememberedFor] gives the remembered channel per league key. Runs on Dispatchers.Default whoever calls it: a slot can read thousands of guide titles. */
@@ -84,6 +108,45 @@ class WatchReader(private val data: WatchData) {
         for ((start, slot) in todo.groupBy { it.startMs }) runSlot(start, slot)
         matches.associate { m -> m.key to ranked(cache[m.key] ?: Raw(emptyList(), emptyList(), emptyList()), rememberedFor(m)) }
     } }
+
+    /** Logical variant of [watchFor]: one option per logical channel with selected/eligible source binding. */
+    suspend fun watchForLogical(
+        matches: List<Match>,
+        rememberedFor: (Match) -> RememberedChannel? = { null },
+    ): Map<String, List<LogicalWatchOption>> = withContext(Dispatchers.Default) { lock.withLock {
+        val fingerprint = data.fingerprint()
+        if (fingerprint != logicalCacheFingerprint) {
+            logicalCache.clear(); likelyLogicalByLeague.clear(); logicalCacheFingerprint = fingerprint
+        }
+        val todo = matches.filter { it.key !in logicalCache }.distinctBy { it.key }
+        for ((start, slot) in todo.groupBy { it.startMs }) runSlotLogical(start, slot)
+        matches.associate { m ->
+            m.key to rankedLogical(logicalCache[m.key] ?: RawLogical(emptyList(), emptyList(), emptyList()), rememberedFor(m))
+        }
+    } }
+
+    /** Logical variant of [found]: cached logical options only while the guide/playlists are unchanged. */
+    suspend fun foundLogical(
+        match: Match,
+        rememberedFor: (Match) -> RememberedChannel? = { null },
+    ): List<LogicalWatchOption>? = withContext(Dispatchers.Default) {
+        lock.withLock {
+            if (data.fingerprint() != logicalCacheFingerprint) return@withLock null
+            logicalCache[match.key]?.let { rankedLogical(it, rememberedFor(match)) }
+        }
+    }
+
+    /** Logical remembered pick: the logical ref + eligible source binding for the competition memory. */
+    suspend fun rememberedLogical(
+        match: Match,
+        filter: WatchFilter,
+        rememberedFor: (Match) -> RememberedChannel?,
+    ): LogicalWatchOption? {
+        val pick = rememberedFor(match) ?: return null
+        val candidates = data.logicalChannelsNamingAll(ftsWords(pick.name))
+        return WatchMatcher.rememberedLogicalOptions(candidates, pick)
+            .firstOrNull { !filter.strict || filter.accepts(it) }
+    }
 
     /**
      * [match]'s channels if a screen already found them and the guide and playlists have not changed
@@ -164,6 +227,65 @@ class WatchReader(private val data: WatchData) {
     private suspend fun WatchMatcher.Keys.broadcasterChannels(): List<ChannelEntity> =
         match.broadcasts.flatMap { b -> likelyByLeague.getOrPut("b:${b.name}") { data.channelsNamingAll(ftsWords(b.name)) } }
 
+    private suspend fun rankedLogical(raw: RawLogical, remembered: RememberedChannel?): List<LogicalWatchOption> {
+        val rememberedCandidates = remembered?.let { data.logicalChannelsNamingAll(ftsWords(it.name)) }.orEmpty()
+        return WatchMatcher.rankLogical(raw.guide, raw.event, raw.likely, rememberedCandidates, remembered)
+    }
+
+    private fun LogicalWatchOption.nameForMatch(): String = selectedSource?.name ?: channel.originalName ?: channel.name
+
+    private suspend fun runSlotLogical(start: Long, slot: List<Match>) {
+        logicalRuns++
+        val keys = slot.map { WatchMatcher.Keys(it) }
+        val programmes = data.programmes(start - SLOT_BEFORE_MS, start + SLOT_AFTER_MS, minStop = start)
+        val tokens = programmes.associate { it.id to TeamNames.tokens(it.title).toSet() }
+        val words = programmes.associate { it.id to CompetitionNames.words(it.title) }
+        val confirmed = HashMap<String, MutableList<EpgProgrammeLite>>()
+        val partial = HashMap<Long, MutableList<WatchMatcher.Keys>>()
+        for (p in programmes) for (k in keys) {
+            when (WatchMatcher.hit(k, tokens.getValue(p.id), words.getValue(p.id))) {
+                WatchMatcher.Hit.CONFIRMED -> confirmed.getOrPut(k.match.key) { mutableListOf() } += p
+                WatchMatcher.Hit.PARTIAL -> partial.getOrPut(p.id) { mutableListOf() } += k
+                WatchMatcher.Hit.NONE -> Unit
+            }
+        }
+        if (partial.isNotEmpty()) {
+            val texts = partial.keys.take(MAX_DESCRIPTIONS).chunked(ID_CHUNK).fold(HashMap<Long, String>()) { acc, ids ->
+                acc.apply { putAll(data.descriptions(ids)) }
+            }
+            val byId = programmes.associateBy { it.id }
+            for ((id, text) in texts) {
+                val all = tokens.getValue(id) + TeamNames.tokens(text)
+                val allWords = words.getValue(id) + "" + CompetitionNames.words(text)
+                partial[id]?.forEach { k ->
+                    if (WatchMatcher.hit(k, all, allWords) == WatchMatcher.Hit.CONFIRMED) {
+                        confirmed.getOrPut(k.match.key) { mutableListOf() } += byId.getValue(id)
+                    }
+                }
+            }
+        }
+        val channelsByKey = data.logicalChannelsForGuideKeys(confirmed.values.flatten().map { it.epgChannelId }.toSet())
+        for (k in keys) {
+            val m = k.match
+            val guide = confirmed[m.key].orEmpty().flatMap { p ->
+                (channelsByKey[p.epgChannelId] ?: channelsByKey[p.epgChannelId.trim().lowercase()]).orEmpty()
+                    .map { it.copy(tier = WatchTier.GUIDE, guideTitle = p.title) }
+            }
+            val event = if (k.searchWords.isEmpty()) emptyList()
+            else data.logicalChannelsNamingAny(k.searchWords).filter { WatchMatcher.isEventChannel(k, it.nameForMatch()) }
+            val likely = likelyLogicalByLeague.getOrPut(m.leagueSlug) {
+                k.competitionNames.flatMap { data.logicalChannelsNamingAll(ftsWords(it)) }.distinctBy { it.channel.channelId }
+            }.plus(k.broadcasterLogicalChannels()).filter { WatchMatcher.isLikely(k, it.nameForMatch()) }
+            logicalCache[m.key] = RawLogical(guide, event, likely)
+        }
+        Log.d(TAG, "slot logical start=$start matches=${slot.size} programmes=${programmes.size} near=${partial.size}")
+    }
+
+    private suspend fun WatchMatcher.Keys.broadcasterLogicalChannels(): List<LogicalWatchOption> =
+        match.broadcasts.flatMap { b ->
+            likelyLogicalByLeague.getOrPut("b:${b.name}") { data.logicalChannelsNamingAll(ftsWords(b.name)) }
+        }
+
     companion object {
         internal const val TAG = "OwnTV-Sports"
 
@@ -188,6 +310,8 @@ class RoomWatchData(
     private val profileDao: ProfileDao,
     private val customize: CustomizationStore,
     private val settings: SettingsRepository,
+    /** Full-split logical read model; null keeps legacy source-row sports reads working. */
+    private val logicalRepo: LogicalChannelRepository? = null,
 ) : WatchData {
 
     private class Scope(val sourceIds: List<Long>, val visible: (ChannelEntity) -> Boolean, val cust: tv.own.owntv.core.customize.SectionCustomizations)
@@ -254,10 +378,51 @@ class RoomWatchData(
             .sortedWith(compareBy({ s.sourceIds.indexOf(it.sourceId) }, { it.sortOrder }))
     }
 
+    override suspend fun logicalChannelsForGuideKeys(epgKeys: Set<String>): Map<String, List<LogicalWatchOption>> =
+        withContext(Dispatchers.IO) {
+            val repo = logicalRepo ?: return@withContext emptyMap()
+            if (epgKeys.isEmpty()) return@withContext emptyMap()
+            val sources = activeProfileSources(settings, sourceDao).first()
+            if (sources.liveSourceIds.isEmpty()) return@withContext emptyMap()
+            val wanted = epgKeys.mapTo(HashSet()) { it.trim().lowercase() }
+            val rows = repo.visibleRows(sources.profileId, sources, LiveKey.All, alpha = false, limit = MAX_LOGICAL)
+            val out = HashMap<String, MutableList<LogicalWatchOption>>()
+            for (row in rows) {
+                val keys = buildList {
+                    row.epgChannelId?.let { add(it.trim().lowercase()) }
+                    row.sources.forEach { s -> s.epgChannelId?.let { add(it.trim().lowercase()) } }
+                }.distinct().filter { it.isNotEmpty() && it in wanted }
+                if (keys.isEmpty()) continue
+                val option = LogicalWatchOption.fromRow(row, WatchTier.GUIDE)
+                keys.forEach { key -> out.getOrPut(key) { mutableListOf() } += option }
+            }
+            out.mapValues { (_, list) -> list.distinctBy { it.channel.channelId } }
+        }
+
+    override suspend fun logicalChannelsNamingAny(words: List<String>): List<LogicalWatchOption> =
+        withContext(Dispatchers.IO) {
+            words.flatMap { word -> logicalSearch(word) }.distinctBy { it.channel.channelId }
+        }
+
+    override suspend fun logicalChannelsNamingAll(words: List<String>): List<LogicalWatchOption> =
+        withContext(Dispatchers.IO) {
+            if (words.isEmpty()) emptyList() else logicalSearch(words.joinToString(" "))
+        }
+
+    private suspend fun logicalSearch(query: String): List<LogicalWatchOption> {
+        val repo = logicalRepo ?: return emptyList()
+        if (query.isBlank()) return emptyList()
+        val sources = activeProfileSources(settings, sourceDao).first()
+        if (sources.liveSourceIds.isEmpty()) return emptyList()
+        return repo.visibleRows(sources.profileId, sources, LiveKey.All, query = query, alpha = false, limit = MAX_LOGICAL)
+            .map { LogicalWatchOption.fromRow(it, WatchTier.LIKELY) }
+    }
+
     private companion object {
         /** A very large guide's slot is ~20k rows; the cap only guards a malformed one. */
         const val MAX_PROGRAMMES = 30_000
         const val MAX_CHANNELS = 300
+        const val MAX_LOGICAL = 3_000
         const val KEY_CHUNK = 400
     }
 }

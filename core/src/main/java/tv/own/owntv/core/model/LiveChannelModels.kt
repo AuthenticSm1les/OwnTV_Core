@@ -1,6 +1,7 @@
 package tv.own.owntv.core.model
 
 import androidx.compose.runtime.Immutable
+import tv.own.owntv.core.database.entity.ChannelEntity
 
 /**
  * Full-split read/tuning DTOs (v60 / Phase 1.2).
@@ -129,4 +130,36 @@ data class TunePlan(
     val candidates: List<ResolvedLiveSource>,
     val chosen: ResolvedLiveSource? = null,
     val requestedCatchUp: Boolean = false,
+)
+
+
+/**
+ * Adapter for legacy consumer APIs (e.g. `LiveTimeshift` callbacks / shared App screens) while they
+ * still accept a [ChannelEntity]: builds a synthetic row from the logical channel and its selected
+ * concrete source. New logical code should use [LiveChannelRef] + [LiveSource]/[ResolvedLiveSource]
+ * directly and never persist this row.
+ */
+fun LiveChannelRef.toLegacyChannel(
+    source: LiveSource? = null,
+    resolved: ResolvedLiveSource? = null,
+): ChannelEntity = ChannelEntity(
+    id = channelId,
+    channelId = channelId,
+    sourceId = resolved?.sourceId ?: source?.sourceId ?: primarySourceId ?: 0L,
+    name = name,
+    logoUrl = logoUrl,
+    streamUrl = resolved?.url ?: source?.streamUrl.orEmpty(),
+    epgChannelId = epgChannelId,
+    remoteId = source?.remoteId,
+    catchup = resolved?.catchup ?: source?.catchup ?: catchup,
+    catchupDays = (resolved?.catchup ?: source?.catchup)?.let { (resolved?.catchupDays ?: source?.catchupDays ?: catchupDays) } ?: catchupDays,
+    catchupSource = resolved?.catchupSource ?: source?.catchupSource,
+    catchupType = resolved?.catchupType ?: source?.catchupType,
+    catchupCorrectionMin = resolved?.catchupCorrectionMin ?: source?.catchupCorrectionMin ?: 0,
+    httpHeaders = resolved?.httpHeaders ?: source?.httpHeaders,
+    drmConfig = resolved?.drmConfig ?: source?.drmConfig,
+    manifestType = resolved?.manifestType ?: source?.manifestType,
+    directSource = resolved?.directSource ?: source?.directSource,
+    providerName = resolved?.providerName ?: source?.providerName,
+    enabled = true,
 )

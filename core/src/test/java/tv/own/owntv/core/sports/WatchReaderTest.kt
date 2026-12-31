@@ -6,6 +6,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.core.database.entity.EpgProgrammeLite
+import tv.own.owntv.core.model.LiveChannelRef
+import tv.own.owntv.core.model.LiveSource
 import tv.own.owntv.core.sports.model.Broadcast
 import tv.own.owntv.core.sports.model.Competitor
 import tv.own.owntv.core.sports.model.Match
@@ -73,6 +75,14 @@ class WatchReaderTest {
             all.filter { c -> words.any { w -> c.name.lowercase().contains(w) } }
         override suspend fun channelsNamingAll(words: List<String>) =
             all.filter { c -> words.all { w -> c.name.lowercase().contains(w) } }
+
+        val logical = mutableListOf<LogicalWatchOption>()
+        override suspend fun logicalChannelsForGuideKeys(epgKeys: Set<String>) =
+            logical.filter { it.channel.epgChannelId in epgKeys }.groupBy { it.channel.epgChannelId!! }
+        override suspend fun logicalChannelsNamingAny(words: List<String>) =
+            logical.filter { o -> words.any { w -> o.channel.name.lowercase().contains(w) || (o.selectedSource?.name ?: "").lowercase().contains(w) } }
+        override suspend fun logicalChannelsNamingAll(words: List<String>) =
+            logical.filter { o -> words.all { w -> o.channel.name.lowercase().contains(w) || (o.selectedSource?.name ?: "").lowercase().contains(w) } }
     }
 
     @Test fun `tiers - guide, event, remembered, likely - each once, best first`() = runBlocking {
@@ -217,5 +227,56 @@ class WatchReaderTest {
     @Test fun `a colon country prefix gives country and language`() {
         val f = ChannelFacets.of("UK: PREMIER LEAGUE+ 1")
         assertEquals("UK", f.country); assertEquals("EN", f.language)
+    }
+
+    private fun logicalCh(
+        id: Long,
+        name: String,
+        epg: String? = null,
+        sourceId: Long = 1,
+        providerName: String? = null,
+        preferred: Boolean = false,
+    ) = LogicalWatchOption.of(
+        channel = LiveChannelRef(channelId = id, identityKey = "n:c$id", name = name, originalName = name, epgChannelId = epg),
+        tier = WatchTier.LIKELY,
+        sources = listOf(
+            LiveSource(sourceRowId = id * 10, channelId = id, sourceId = sourceId, name = name, providerName = providerName, streamUrl = "http://x/$id", epgChannelId = epg),
+            LiveSource(sourceRowId = id * 10 + 1, channelId = id, sourceId = sourceId + 1, name = name, providerName = providerName, streamUrl = "http://x/$id/alt", epgChannelId = epg, isPreferred = preferred),
+        ),
+    )
+
+    @Test fun `logical watch ranks one option per logical channel with source binding`() = runBlocking {
+        val fake = Fake()
+        val skyBl1L = logicalCh(101, "DE| SKY SPORT BUNDESLIGA 1 FHD", epg = "sky.bl1", sourceId = 1, preferred = true)
+        val skyAtL = logicalCh(102, "AT| SKY SPORT AUSTRIA 1 HD", epg = "sky.at1", sourceId = 1)
+        val eventL = logicalCh(103, "DE| BL 18:30 Frankfurt v Köln", sourceId = 1)
+        val skyUkL = logicalCh(104, "UK| SKY SPORTS FOOTBALL FHD", epg = "sky.uk.football", sourceId = 3)
+        val skyBl2L = logicalCh(105, "DE| SKY SPORT BUNDESLIGA 2", epg = "sky.bl2", sourceId = 1)
+        fake.logical += listOf(skyBl1L, skyAtL, eventL, skyUkL, skyBl2L)
+        val m = match("1", frankfurt, koln)
+        val options = WatchReader(fake).watchForLogical(listOf(m)) { RememberedChannel("SKY SPORTS FOOTBALL", "UK") }.getValue(m.key)
+        assertEquals(
+            listOf(101L to WatchTier.GUIDE, 102L to WatchTier.GUIDE, 103L to WatchTier.EVENT, 104L to WatchTier.REMEMBERED, 105L to WatchTier.LIKELY),
+            options.map { it.channel.channelId to it.tier },
+        )
+        assertEquals("Bundesliga: Eintracht Frankfurt – 1. FC Köln", options[0].guideTitle)
+        assertEquals("preferred source bound to the guide option", 1011L, options[0].selectedSource?.sourceRowId)
+        assertEquals(3L, options[3].selectedSource?.sourceId)
+        // Source filter uses the channel's eligible playlist sources, not a source-row id.
+        val filtered = LogicalWatchList.of(options, WatchFilter(sourceIds = setOf(3L)))
+        assertEquals(listOf(104L), filtered.shown.map { it.channel.channelId })
+    }
+
+    @Test fun `logical remembered pick returns the channel ref and eligible source without guide reads`() = runBlocking {
+        val fake = Fake()
+        val skyUkL = logicalCh(204, "UK| SKY SPORTS FOOTBALL FHD", epg = "sky.uk.football", sourceId = 3)
+        fake.logical += skyUkL
+        val reader = WatchReader(fake)
+        val m = match("1", frankfurt, koln)
+        val pick = reader.rememberedLogical(m, WatchFilter()) { RememberedChannel("SKY SPORTS FOOTBALL", "UK") }
+        assertEquals(204L, pick?.channel?.channelId)
+        assertEquals(3L, pick?.eligibleSource(setOf(3L))?.sourceId)
+        assertEquals(0, fake.programmeReads)
+        assertEquals(null, reader.rememberedLogical(m, WatchFilter(countries = setOf("DE"))) { RememberedChannel("SKY SPORTS FOOTBALL", "UK") })
     }
 }

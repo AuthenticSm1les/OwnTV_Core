@@ -2,8 +2,12 @@ package tv.own.owntv.core.live
 
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import tv.own.owntv.core.content.AdultCategoryClassifier
 import tv.own.owntv.core.content.SearchReader
 import tv.own.owntv.core.customize.CustomizationStore
@@ -116,14 +120,16 @@ class LogicalChannelRepository(
             if (channelSources.none { it.enabled && it.sourceId in vis.sourceIds }) return@mapNotNull null
             val keys = channelSources.flatMap { it.legacyItemKeys() }.toSet()
             val categories = links[ch.id].orEmpty().toSet()
+            val logicalKey = CustomizeKeys.logicalChannel(ch)
+            // movedFromOrigin: a channel moved out of a provider folder leaves only that folder.
+            if (key is LiveKey.Folder && vis.cust.movedFromOrigin.isNotEmpty()) {
+                val categoryKey = contextKeyFor(key)
+                if (categoryKey != null && (keys + logicalKey).any { vis.cust.movedFromOrigin[it] == categoryKey }) return@mapNotNull null
+            }
             if (!isLogicalChannelVisible(ch, categories, keys, vis.cust, vis.hiddenCategoryIds, key)) return@mapNotNull null
             val sources = liveSources[ch.id].orEmpty()
             val enabled = sources.filter { it.enabled }.ifEmpty { sources }
-            val selected = enabled.firstOrNull { it.isPinned }
-                ?: enabled.firstOrNull { it.isPreferred }
-                ?: enabled.firstOrNull { it.isPrimary }
-                ?: enabled.firstOrNull { it.isRememberedGood }
-                ?: enabled.firstOrNull()
+            val selected = selectSource(enabled)
             val epg = vis.cust.logicalEpgChannelId(ch, channelSources)
             val catchupSources = sources.filter { it.enabled && it.catchup }
             val displayName = vis.cust.logicalDisplayName(ch, keys)
@@ -166,10 +172,11 @@ class LogicalChannelRepository(
         query: String? = null,
         alpha: Boolean = false,
     ): PagingSource<Int, LiveChannelRow> = object : PagingSource<Int, LiveChannelRow>() {
+        private var cached: List<LiveChannelRow>? = null
         override suspend fun load(params: PagingSource.LoadParams<Int>): PagingSource.LoadResult<Int, LiveChannelRow> {
             val offset = params.key ?: 0
             return try {
-                val all = visibleRows(profileId, active, key, query, alpha, limit = ALL_FETCH_LIMIT)
+                val all = cached ?: visibleRows(profileId, active, key, query, alpha, limit = ALL_FETCH_LIMIT).also { cached = it }
                 val page = all.drop(offset).take(params.loadSize)
                 PagingSource.LoadResult.Page(
                     data = page,
@@ -191,6 +198,24 @@ class LogicalChannelRepository(
         key: LiveKey? = null,
         query: String? = null,
     ): Int = visibleRows(profileId, active, key, query, limit = ALL_FETCH_LIMIT).size
+
+    /** Reactive logical custom-category rows/count: recompute on active sources or customization changes. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun observeCustomCategoryRows(
+        profileId: Long,
+        active: Flow<ActiveProfileSources>,
+        contextKey: String,
+        limit: Int = ALL_FETCH_LIMIT,
+    ): Flow<List<LiveChannelRow>> =
+        combine(active, customize.observeVisible(profileId, MediaType.LIVE)) { sources, _ -> sources }
+            .flatMapLatest { sources -> kotlinx.coroutines.flow.flow { emit(visibleRows(profileId, sources, LiveKey.Custom(contextKey), limit = limit)) } }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun observeCustomCategoryCount(
+        profileId: Long,
+        active: Flow<ActiveProfileSources>,
+        contextKey: String,
+    ): Flow<Int> = observeCustomCategoryRows(profileId, active, contextKey).map { it.size }
 
     fun favoriteCount(profileId: Long, sourceIds: List<Long>): Flow<Int> = channelDao.countFavorites(profileId, sourceIds)
     fun historyCount(profileId: Long, sourceIds: List<Long>): Flow<Int> = channelDao.countHistory(profileId, sourceIds)
@@ -219,7 +244,7 @@ class LogicalChannelRepository(
         val live = sourceReader.sourcesForChannel(channelId)
         val keys = raw.flatMap { it.legacyItemKeys() }.toSet()
         val enabled = live.filter { it.enabled }.ifEmpty { live }
-        val selected = enabled.firstOrNull { it.isPreferred } ?: enabled.firstOrNull { it.isPrimary } ?: enabled.firstOrNull()
+        val selected = selectSource(enabled)
         val epg = cust.logicalEpgChannelId(ch, raw)
         val catchup = live.filter { it.enabled && it.catchup }
         return LiveChannelRow(
@@ -256,7 +281,7 @@ class LogicalChannelRepository(
             LiveChannelRow(
                 channel = ch.toRef(ch.name, epg, sources),
                 sources = live,
-                selectedPreviewSource = live.filter { it.enabled }.firstOrNull { it.isPreferred || it.isPrimary } ?: live.firstOrNull(),
+                selectedPreviewSource = selectSource(live.filter { it.enabled }.ifEmpty { live }),
                 epgChannelId = epg,
                 catchUpAvailable = live.any { it.enabled && it.catchup },
                 catchUpDays = live.filter { it.enabled && it.catchup }.maxOfOrNull { it.catchupDays } ?: 0,
@@ -302,6 +327,14 @@ class LogicalChannelRepository(
         val keys = assignmentDao.sourcesForChannel(channelId).flatMap { it.legacyItemKeys() }.toSet()
         return isLogicalChannelVisible(ch, categories, keys, vis.cust, vis.hiddenCategoryIds, key)
     }
+
+    /** Single source-selection order shared by rows and `channelRow` (matches LiveTunePlanner). */
+    private fun selectSource(enabled: List<LiveSource>): LiveSource? =
+        enabled.firstOrNull { it.isPinned }
+            ?: enabled.firstOrNull { it.isPreferred }
+            ?: enabled.firstOrNull { it.isPrimary }
+            ?: enabled.firstOrNull { it.isRememberedGood }
+            ?: enabled.firstOrNull()
 
     private fun sourceBadges(sources: List<LiveSource>): List<String> = buildList {
         sources.filter { it.enabled }.forEach { source ->

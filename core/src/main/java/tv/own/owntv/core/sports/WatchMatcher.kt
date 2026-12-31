@@ -5,6 +5,9 @@ import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.core.database.entity.matchName
 import tv.own.owntv.core.epg.EpgMatcher
 import tv.own.owntv.core.live.ProviderTags
+import tv.own.owntv.core.model.LiveChannelRef
+import tv.own.owntv.core.model.LiveChannelRow
+import tv.own.owntv.core.model.LiveSource
 import tv.own.owntv.core.sports.model.Match
 import tv.own.owntv.core.sports.model.Sport
 
@@ -54,6 +57,70 @@ data class WatchOption(
     val guideTitle: String? = null,
     val facets: ChannelFacets = ChannelFacets.of(channel.matchName),
 )
+
+/**
+ * Full-split Watch live option: logical channel identity + its concrete stream rows. [selectedSource]
+ * is the eligible source binding the player should tune (pinned > preferred > primary > remembered
+ * good > playlist/provider order); the planner can still re-rank with filters/failed sources.
+ */
+data class LogicalWatchOption(
+    val channel: LiveChannelRef,
+    val tier: WatchTier,
+    val guideTitle: String? = null,
+    val sources: List<LiveSource> = emptyList(),
+    val selectedSource: LiveSource? = null,
+    val facets: ChannelFacets = ChannelFacets.of(channel.originalName ?: channel.name),
+) {
+    /** Enabled sources (all rows when a legacy/partial row has no enabled flag yet). */
+    val eligibleSources: List<LiveSource> get() = sources.filter { it.enabled }.ifEmpty { sources }
+
+    /** The selected source restricted to [sourceIds] (empty = any playlist), or null when none matches. */
+    fun eligibleSource(sourceIds: Set<Long> = emptySet()): LiveSource? =
+        eligibleSources.firstOrNull { sourceIds.isEmpty() || it.sourceId in sourceIds }
+
+    companion object {
+        fun fromRow(row: LiveChannelRow, tier: WatchTier, guideTitle: String? = null): LogicalWatchOption {
+            val enabled = row.sources.filter { it.enabled }.ifEmpty { row.sources }
+            val selected = enabled.firstOrNull { it.isPinned }
+                ?: enabled.firstOrNull { it.isPreferred }
+                ?: enabled.firstOrNull { it.isPrimary }
+                ?: enabled.firstOrNull { it.isRememberedGood }
+                ?: enabled.firstOrNull()
+            val name = selected?.providerName ?: selected?.name ?: row.channel.originalName ?: row.channel.name
+            return LogicalWatchOption(
+                channel = row.channel,
+                tier = tier,
+                guideTitle = guideTitle,
+                sources = row.sources,
+                selectedSource = selected,
+                facets = ChannelFacets.of(name),
+            )
+        }
+
+        fun of(
+            channel: LiveChannelRef,
+            tier: WatchTier,
+            sources: List<LiveSource> = emptyList(),
+            guideTitle: String? = null,
+        ): LogicalWatchOption {
+            val enabled = sources.filter { it.enabled }.ifEmpty { sources }
+            val selected = enabled.firstOrNull { it.isPinned }
+                ?: enabled.firstOrNull { it.isPreferred }
+                ?: enabled.firstOrNull { it.isPrimary }
+                ?: enabled.firstOrNull { it.isRememberedGood }
+                ?: enabled.firstOrNull()
+            val name = selected?.providerName ?: selected?.name ?: channel.originalName ?: channel.name
+            return LogicalWatchOption(
+                channel = channel,
+                tier = tier,
+                guideTitle = guideTitle,
+                sources = sources,
+                selectedSource = selected,
+                facets = ChannelFacets.of(name),
+            )
+        }
+    }
+}
 
 /**
  * The pure half of "where is it live": which guide titles and channel names name a
@@ -156,6 +223,35 @@ object WatchMatcher {
         return candidates.asSequence()
             .filterNot { isSeparator(it.name) }
             .map { WatchOption(it, WatchTier.REMEMBERED) }
+            .filter { it.facets.portableKey == key && (remembered.country == null || it.facets.country == null || it.facets.country == remembered.country) }
+    }
+
+    /** Logical-channel variant of [rank]: one option per logical channel id, best tier first. */
+    fun rankLogical(
+        guide: List<LogicalWatchOption>,
+        event: List<LogicalWatchOption>,
+        likely: List<LogicalWatchOption>,
+        rememberedCandidates: List<LogicalWatchOption>,
+        remembered: RememberedChannel?,
+    ): List<LogicalWatchOption> {
+        val out = LinkedHashMap<Long, LogicalWatchOption>()
+        fun add(option: LogicalWatchOption) {
+            if (isSeparator(option.facets.name) || isSeparator(option.channel.name)) return
+            val prior = out[option.channel.channelId]
+            if (prior == null || option.tier < prior.tier) out[option.channel.channelId] = option
+        }
+        guide.forEach(::add)
+        event.forEach { add(it.copy(tier = if (it.tier == WatchTier.EVENT) it.tier else WatchTier.EVENT)) }
+        if (remembered != null) rememberedLogicalOptions(rememberedCandidates, remembered).forEach(::add)
+        likely.forEach { add(it.copy(tier = if (it.tier == WatchTier.LIKELY) it.tier else WatchTier.LIKELY)) }
+        return out.values.sortedBy { it.tier.ordinal }
+    }
+
+    internal fun rememberedLogicalOptions(candidates: List<LogicalWatchOption>, remembered: RememberedChannel): Sequence<LogicalWatchOption> {
+        val key = EpgMatcher.normalizeForEpg(remembered.name)
+        return candidates.asSequence()
+            .filterNot { isSeparator(it.facets.name) || isSeparator(it.channel.name) }
+            .map { it.copy(tier = WatchTier.REMEMBERED) }
             .filter { it.facets.portableKey == key && (remembered.country == null || it.facets.country == null || it.facets.country == remembered.country) }
     }
 
