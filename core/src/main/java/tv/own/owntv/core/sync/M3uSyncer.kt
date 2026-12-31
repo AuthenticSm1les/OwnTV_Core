@@ -76,11 +76,13 @@ internal class M3uSyncer(
         var processed = 0
         var moviesProcessed = 0
         var seriesProcessed = 0
+        // Legacy source rows write to `channel_sources`; the FTS index now belongs to logical
+        // `channels` (v60) and is populated by Phase 1.2's assignment/rebuild, so no FTS hook here.
         val header = bulkInsertHelper.withOptimizedBulkInsert(
-            "channels",
-            "channels_fts",
+            "channel_sources",
+            null,
             eligible = freshSource,
-            ftsOnly = true,
+            ftsOnly = false,
         ) {
             // Existing rows' (remoteId -> id, contentHash) lookups — loaded lazily per type so a
             // live-only playlist never pays for movie/series queries. Loaded even on a fresh source:

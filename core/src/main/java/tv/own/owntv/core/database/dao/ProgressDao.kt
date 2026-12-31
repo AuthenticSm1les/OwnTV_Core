@@ -101,7 +101,7 @@ interface ProgressDao {
             "e.seasonNumber AS seasonNumber, e.episodeNumber AS episodeNumber, " +
             "p.updatedAt AS at, p.positionMs AS positionMs, p.durationMs AS durationMs " +
             "FROM playback_progress p " +
-            "LEFT JOIN channels c ON p.mediaType = 'LIVE' AND p.itemId = c.id " +
+            "LEFT JOIN channel_sources c ON p.mediaType = 'LIVE' AND p.itemId = c.id " +
             "LEFT JOIN movies m ON p.mediaType = 'MOVIE' AND p.itemId = m.id " +
             "LEFT JOIN series s ON p.mediaType = 'SERIES' AND p.itemId = s.id " +
             "LEFT JOIN episodes e ON p.mediaType = 'EPISODE' AND p.itemId = e.id " +
@@ -112,7 +112,7 @@ interface ProgressDao {
 
     @Query(
         "DELETE FROM playback_progress WHERE profileId = :profileId AND mediaType = :type AND itemId = :itemId AND (" +
-            "(:type = 'LIVE'   AND itemId NOT IN (SELECT id FROM channels)) OR " +
+            "(:type = 'LIVE'   AND itemId NOT IN (SELECT id FROM channel_sources)) OR " +
             "(:type = 'MOVIE'  AND itemId NOT IN (SELECT id FROM movies))   OR " +
             "(:type = 'SERIES' AND itemId NOT IN (SELECT id FROM series))  OR " +
             // Resume positions and history are mostly EPISODE rows, and without this branch the

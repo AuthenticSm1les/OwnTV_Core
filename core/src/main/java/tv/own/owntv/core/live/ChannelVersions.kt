@@ -13,6 +13,7 @@ import tv.own.owntv.core.database.dao.ProfileDao
 import tv.own.owntv.core.database.dao.SourceDao
 import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.core.database.entity.matchName
+import tv.own.owntv.core.live.identity.ChannelIdentity
 import tv.own.owntv.core.model.MediaType
 import tv.own.owntv.core.repository.activeProfileSources
 import tv.own.owntv.core.settings.SettingsRepository
@@ -36,29 +37,19 @@ data class ChannelVersion(
  * channel that breaks up can be swapped for its twin without hunting for it.
  */
 object ChannelVersionRules {
-    /** Shorter keys match too much ("TV", "24"): such a channel is matched by its guide id alone. */
-    private const val MIN_KEY_LENGTH = 3
-
     /**
-     * The same channel when their names agree once the country prefix and quality marks are gone
-     * ([ChannelFacets.portableKey]) and they name no two different countries — "ES| DAZN 1" and
-     * "AR| DAZN 1" are different feeds — or when both read the same guide channel and one name's
-     * words all appear in the other. That check is needed because providers file sister channels under one guide id
-     * ("Sky Sports Main Events" under Sky Sports News's).
+     * TEMPORARY (Phase 1.1): delegates to the one canonical [ChannelIdentity] rule so grouping and
+     * version selection can never disagree again. Deleted with `ChannelVersions` once the app
+     * consumes logical channels + source lists (Phase 4/5/7).
+     *
+     * Two channels are versions when [ChannelIdentity] says they are the same: same explicit guide
+     * id plus shared words, or identical normalized name (and compatible country).
      */
-    fun same(a: ChannelFacets, aGuide: String?, b: ChannelFacets, bGuide: String?): Boolean {
-        if (!aGuide.isNullOrEmpty() && aGuide == bGuide && sharesWord(a, b)) return true
-        val key = a.portableKey
-        if (key.length < MIN_KEY_LENGTH || key != b.portableKey) return false
-        return a.country == null || b.country == null || a.country == b.country
-    }
-
-    /** One key's words all in the other: "Sky Sports News" vs "Sky Sports News HQ" passes, vs "Sky Sports Main Events" fails. */
-    private fun sharesWord(a: ChannelFacets, b: ChannelFacets): Boolean {
-        val x = a.portableKey.split(' ').filter { it.length >= 2 }.toSet()
-        val y = b.portableKey.split(' ').filter { it.length >= 2 }.toSet()
-        return x.isNotEmpty() && y.isNotEmpty() && (x.containsAll(y) || y.containsAll(x))
-    }
+    fun same(a: ChannelFacets, aGuide: String?, b: ChannelFacets, bGuide: String?): Boolean =
+        ChannelIdentity.compatible(
+            ChannelIdentity.of(a.name, aGuide, country = a.country),
+            ChannelIdentity.of(b.name, bGuide, country = b.country),
+        )
 
     /** The channel playing ([playingId]) first; then best picture, the playlists' order and the provider's own. */
     fun ordered(versions: List<ChannelVersion>, sourceOrder: List<Long>, playingId: Long = -1): List<ChannelVersion> =

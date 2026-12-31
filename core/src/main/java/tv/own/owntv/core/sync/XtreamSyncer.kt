@@ -70,7 +70,7 @@ internal class XtreamSyncer(
             s, progress, stats,
             XtreamPhase(
                 phase = SyncPhase.LIVE, type = MediaType.LIVE,
-                table = "channels", ftsTable = "channels_fts",
+                table = "channel_sources", ftsTable = null,
                 countsKey = "channels", timingKey = "live",
                 adapter = support.channelAdapter,
                 fetchCategories = { report -> xtream.liveCategories(s, report) },
@@ -202,7 +202,7 @@ internal class XtreamSyncer(
         val phase: SyncPhase,
         val type: MediaType,
         val table: String,
-        val ftsTable: String,
+        val ftsTable: String?,
         val countsKey: String,
         /** Only Live records its own timing key; movies/series get theirs from [guardStep]. */
         val timingKey: String? = null,
@@ -267,7 +267,7 @@ internal class XtreamSyncer(
             p.table,
             p.ftsTable,
             eligible = freshSource,
-            ftsOnly = true,
+            ftsOnly = false,
         ) {
             val bulkStart = SystemClock.elapsedRealtime()
             Log.i(TAG, "$label bulk start sourceId=${s.id}")

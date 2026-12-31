@@ -110,7 +110,7 @@ class ImportFinalizer(
             // this pass can never miss an index those paths expect (the old hand-copied list omitted
             // the rating-sort indexes — drift that crashed the next migration's schema validation).
             db.useWriterConnection { connection ->
-                listOf("channels", "movies", "series").forEach { table ->
+                listOf("channel_sources", "movies", "series").forEach { table ->
                     OwnTVDatabase.EXPECTED_NON_UNIQUE_INDEXES.getValue(table).forEach { connection.execSQL(it) }
                 }
             }
@@ -119,7 +119,7 @@ class ImportFinalizer(
             // Refresh planner stats so the indices above are chosen for the grids' "WHERE … ORDER BY …" —
             // without this, stale stats from a bulk REPLACE make SQLite ignore them and full-sort.
             val analyzeStartedAt = SystemClock.elapsedRealtime()
-            bulkInsertHelper.analyzeTables("movies", "series", "channels", "categories")
+            bulkInsertHelper.analyzeTables("movies", "series", "channel_sources", "categories")
             Log.d(TAG, "ensureContentIndexes analyze ms=${SystemClock.elapsedRealtime() - analyzeStartedAt}")
         }.onSuccess {
             Log.i(TAG, "ensureContentIndexes end ms=${SystemClock.elapsedRealtime() - startedAt}")

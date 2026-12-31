@@ -42,6 +42,19 @@ class ChannelVersionRulesTest {
     @Test
     fun `a very short name is matched by guide id only`() {
         assertFalse(ChannelVersionRules.same(f("TV"), null, f("TV"), null))
+        assertTrue(ChannelVersionRules.same(f("TV"), "tv.uk", f("TV"), "tv.uk"))
+    }
+
+    @Test
+    fun `different explicit guide ids never merge even with the same name`() {
+        assertFalse(ChannelVersionRules.same(f("Sky News"), "sky.uk", f("Sky News"), "sky.de"))
+    }
+
+    @Test
+    fun `the same guide id still requires shared words and compatible countries`() {
+        assertTrue(ChannelVersionRules.same(f("Sky Sports News HEVC"), "ssn.uk", f("Sky Sports News HQ"), "ssn.uk"))
+        assertFalse(ChannelVersionRules.same(f("Sky Sports News"), "ssn.uk", f("Sky Sports Main Events HEVC HD"), "ssn.uk"))
+        assertFalse(ChannelVersionRules.same(f("ES| DAZN 1"), "dazn1", f("AR| DAZN 1"), "dazn1"))
     }
 
     @Test

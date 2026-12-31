@@ -12,6 +12,9 @@ import tv.own.owntv.core.model.MediaType
  * User data is scoped per profile. `itemId` is the local id of a channel/movie/series/episode and is
  * disambiguated by `mediaType` (it can't be a single foreign key since it points at several tables),
  * so referential cleanup of these rows is handled in the repository layer.
+ *
+ * In the v60 full split, for `mediaType = LIVE` `itemId` is the **logical** `channels.id` (the user-facing
+ * channel), never a `channel_sources.id`; the ids are stable across provider re-syncs.
  */
 
 @Entity(

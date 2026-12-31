@@ -318,6 +318,6 @@ class LinkedFoldersTest {
             assertTrue("$sql\n$plan", plan.none { step -> catalogue.any { step == it || step.startsWith("$it ") } })
         }
         val order = driver.plans.filterKeys { "UNION ALL SELECT c.id AS id" in it && "nameKey" !in it }.values.single()
-        assertTrue("the provider's order comes from the index alone: $order", order.any { "SEARCH c USING COVERING INDEX index_channels_categoryId_sortOrder_name" in it })
+        assertTrue("the provider's order comes from the index alone: $order", order.any { "SEARCH c USING COVERING INDEX index_channel_sources_categoryId_sortOrder_name" in it })
     }
 }

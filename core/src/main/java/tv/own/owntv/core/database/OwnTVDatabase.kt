@@ -7,6 +7,9 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import tv.own.owntv.core.database.dao.CategoryDao
 import tv.own.owntv.core.database.dao.ChannelDao
+import tv.own.owntv.core.database.dao.ChannelSourceDao
+import tv.own.owntv.core.database.dao.LogicalChannelDao
+import tv.own.owntv.core.database.dao.ChannelAssignmentDao
 import tv.own.owntv.core.database.dao.ContentOrderDao
 import tv.own.owntv.core.database.dao.DownloadDao
 import tv.own.owntv.core.database.dao.EpgDao
@@ -27,6 +30,12 @@ import tv.own.owntv.core.database.dao.TrendingDao
 import tv.own.owntv.core.database.dao.SourceDao
 import tv.own.owntv.core.database.entity.CategoryEntity
 import tv.own.owntv.core.database.entity.ChannelEntity
+import tv.own.owntv.core.database.entity.ChannelSourceEntity
+import tv.own.owntv.core.database.entity.LogicalChannelEntity
+import tv.own.owntv.core.database.entity.ChannelCategoryEntity
+import tv.own.owntv.core.database.entity.ChannelAliasEntity
+import tv.own.owntv.core.database.entity.ChannelSourcePinEntity
+import tv.own.owntv.core.database.entity.ChannelSourceStateEntity
 import tv.own.owntv.core.database.entity.ChannelFtsEntity
 import tv.own.owntv.core.database.entity.ContentOrderEntity
 import tv.own.owntv.core.database.entity.CustomCategoryMemberEntity
@@ -65,6 +74,15 @@ import tv.own.owntv.core.database.entity.TrendingSnapshotEntity
 import tv.own.owntv.core.database.dao.CustomCategoryDao
 import tv.own.owntv.core.database.dao.SubtitleDao
 
+/*
+ * TODO(fullsplit): BLOCKER — v60 is a fresh-schema development version with NO 59→60 migration yet.
+ * Opening a v59 database with the strict builder fails loudly (by design); `-Powntv.fullsplitDevWipe=true`
+ * enables Room's destructive fallback for dev only. Before shipping: write `Migration59To60` (reusing
+ * primary source ids as logical ids, remapping/deduping favorites/history/progress/content_order/
+ * custom-category members/tombstones/recordings/rules/reminders, rebuilding FTS), add
+ * `Migration59To60Test` + `OwnTVDatabaseMigrationTest` schema-60 coverage + backup v31 import, and
+ * remove the dev-wipe fallback.
+ */
 @Database(
     entities = [
         // Profiles & sources
@@ -74,7 +92,13 @@ import tv.own.owntv.core.database.dao.SubtitleDao
         ProfileSourceCrossRef::class,
         // Content
         CategoryEntity::class,
-        ChannelEntity::class,
+        // Logical channels (v60): the user-facing identity, separate from its playable sources.
+        LogicalChannelEntity::class,
+        ChannelSourceEntity::class,
+        ChannelCategoryEntity::class,
+        ChannelAliasEntity::class,
+        ChannelSourcePinEntity::class,
+        ChannelSourceStateEntity::class,
         MovieEntity::class,
         SeriesEntity::class,
         SeasonEntity::class,
@@ -121,7 +145,7 @@ import tv.own.owntv.core.database.dao.SubtitleDao
         SeriesFtsEntity::class,
         EpisodeFtsEntity::class,
     ],
-    version = OwnTVDatabase.VERSION, // v7: content_order (Move). v8: contentHash + browse/unique indexes. v9: EPG contentHash + natural key. v10: TMDB metadata cache. v11: movies/series rating-sort indexes. v12: metadata_cache trailerKey. v13: metadata_cache logoPath. v14: sources.mac (Stalker portal). v15: external-subtitle cache/selection/timing tables. v16: subtitle_link (downloaded-sub ↔ content). v17: sources.syncLive/Movies/Series (skip-sync enabledScope). v18: series.episodesSyncedAt (episode-cache freshness). v19: epg_channels.iconUrl (XMLTV channel logos). v20: channels (sourceId, number) index for direct tune. v21: series.addedAt + date-added sort indexes. v22: series_sort_order (per-series season/episode order). v23: sources.hlsSupported and sources.preferHls. v24: custom_category_members (user custom categories). v25: sources.livePrerollSecs (per-playlist "Pre-buffer"). v26: channels.catchupType + channels.httpHeaders (M3U catch-up styles + per-channel HTTP headers). v27: sources.maxConnections (Xtream session limit read at sync). v28: movies.httpHeaders + episodes.httpHeaders (per-item M3U HTTP headers). v29: optional Stalker serial/device IDs/signature. v30: source-scoped Now Trending snapshots. v31: indexed provider-title metadata and persistent Trending attempt state. v32: playback_prefs (per-item zoom + volume, keyed by the stable content key). v33: channels/movies/episodes drmConfig (M3U Widevine/ClearKey licence details). v34: sources.liveEnginePreference + sources.liveLatencyMode/liveLatencyCustomSecs (per-playlist Live TV engine and Live latency). v35: playback_prefs.audioDelayMs (per-item A/V-sync memory). v36: user_data_tombstones (deleted favorites/history/resume/memberships, so local sync propagates a deletion instead of undoing it). v37: episodes.airDateMs + metadata_cache.airDate (when an episode first aired — the provider's date, with TMDB's as the fallback) profiles.avatarPath (a picture of the user's own instead of a drawn tile). v38: sources.importPortalEpg (whether a Stalker portal's own guide may be imported). v39: recordings + recording_rules (live recording and its standing "record every showing" rules; never synced, never backed up). v40: sources.maxConnectionsProbedAt (when the app measured how many streams the provider really allows, for the providers that never say). v41: epg_channels.normName/normId (the matcher's normalized forms, stored at sync instead of recomputed per keystroke) and an epg_programmes (startMs, stopMs) index for time-bounded guide reads. v42: catalog_backfill (the Stalker VOD pages setup deliberately did not fetch, drained in the background). v43: channels/movies/episodes manifestType (the container an M3U entry declares via #KODIPROP:…manifest_type) and channels.directSource (the Xtream panel’s own URL, kept as a last-resort retry only). v44: playback_quirks (what a stream needs, shared by all profiles), playback_prefs.sourceId/audioLang/subtitleLang, and five per-playlist overrides on sources (catch-up zone/offset, VOD engine, tune timeout, Referer). v45: metadata_cache.originalLanguage (TMDB's original language, for the "Original language" audio choice). v46: playback_quirks.softwareDecode dropped (never written). v47: epg_programmes details (categories, year, rating, lengthMin, episode — the XMLTV details line) and programme_reminders. v48: downloads.reason/httpCode (why a download failed, waits or was paused). v49: sources.serverTimeZone (the Xtream panel's own zone, catch-up Automatic) and channels.catchupCorrectionMin (M3U catchup-correction). v50: epg_programmes (sourceId) and (sourceId, epgChannelId) indexes dropped (the natural key covers both; each slowed every guide write). v51: sources.cleanChannelNames/channelNameStrip (per-playlist "Clean channel names") and channels.providerName (the raw name, for guide matching). v52: the single-column channels/movies/series (sourceId) and (categoryId) indexes and channels (name) dropped (composites starting with the same column serve every query; each slowed every catalogue write). v53: sources.ignoreConnectionLimit (per-playlist "Ignore connection limit": Multiview and recordings stop counting the provider's stream limit). v54: playback_prefs.audioDelayMs dropped (the per-item delay lives in playback_quirks since v44; any value left is moved there first). v55: sources.catchupPreferHls (per-playlist "Prefer HLS for catch-up"). v56: channels/movies/series nameKey (the Unicode lowercase name: A–Z and search in every alphabet), their A–Z indexes on it, and their FTS tables on unicode61. v57: episodes.imageUrl (the provider's own picture of an episode). v58: local_file_progress (positions in Files). v59: sources.sortOrder (the user's order of the playlists), the programme's details on recordings, a list name in the trending tables' keys, and six indexes dropped that repeated the start of another one.
+    version = OwnTVDatabase.VERSION, // v7: content_order (Move). v8: contentHash + browse/unique indexes. v9: EPG contentHash + natural key. v10: TMDB metadata cache. v11: movies/series rating-sort indexes. v12: metadata_cache trailerKey. v13: metadata_cache logoPath. v14: sources.mac (Stalker portal). v15: external-subtitle cache/selection/timing tables. v16: subtitle_link (downloaded-sub ↔ content). v17: sources.syncLive/Movies/Series (skip-sync enabledScope). v18: series.episodesSyncedAt (episode-cache freshness). v19: epg_channels.iconUrl (XMLTV channel logos). v20: channels (sourceId, number) index for direct tune. v21: series.addedAt + date-added sort indexes. v22: series_sort_order (per-series season/episode order). v23: sources.hlsSupported and sources.preferHls. v24: custom_category_members (user custom categories). v25: sources.livePrerollSecs (per-playlist "Pre-buffer"). v26: channels.catchupType + channels.httpHeaders (M3U catch-up styles + per-channel HTTP headers). v27: sources.maxConnections (Xtream session limit read at sync). v28: movies.httpHeaders + episodes.httpHeaders (per-item M3U HTTP headers). v29: optional Stalker serial/device IDs/signature. v30: source-scoped Now Trending snapshots. v31: indexed provider-title metadata and persistent Trending attempt state. v32: playback_prefs (per-item zoom + volume, keyed by the stable content key). v33: channels/movies/episodes drmConfig (M3U Widevine/ClearKey licence details). v34: sources.liveEnginePreference + sources.liveLatencyMode/liveLatencyCustomSecs (per-playlist Live TV engine and Live latency). v35: playback_prefs.audioDelayMs (per-item A/V-sync memory). v36: user_data_tombstones (deleted favorites/history/resume/memberships, so local sync propagates a deletion instead of undoing it). v37: episodes.airDateMs + metadata_cache.airDate (when an episode first aired — the provider's date, with TMDB's as the fallback) profiles.avatarPath (a picture of the user's own instead of a drawn tile). v38: sources.importPortalEpg (whether a Stalker portal's own guide may be imported). v39: recordings + recording_rules (live recording and its standing "record every showing" rules; never synced, never backed up). v40: sources.maxConnectionsProbedAt (when the app measured how many streams the provider really allows, for the providers that never say). v41: epg_channels.normName/normId (the matcher's normalized forms, stored at sync instead of recomputed per keystroke) and an epg_programmes (startMs, stopMs) index for time-bounded guide reads. v42: catalog_backfill (the Stalker VOD pages setup deliberately did not fetch, drained in the background). v43: channels/movies/episodes manifestType (the container an M3U entry declares via #KODIPROP:…manifest_type) and channels.directSource (the Xtream panel’s own URL, kept as a last-resort retry only). v44: playback_quirks (what a stream needs, shared by all profiles), playback_prefs.sourceId/audioLang/subtitleLang, and five per-playlist overrides on sources (catch-up zone/offset, VOD engine, tune timeout, Referer). v45: metadata_cache.originalLanguage (TMDB's original language, for the "Original language" audio choice). v46: playback_quirks.softwareDecode dropped (never written). v47: epg_programmes details (categories, year, rating, lengthMin, episode — the XMLTV details line) and programme_reminders. v48: downloads.reason/httpCode (why a download failed, waits or was paused). v49: sources.serverTimeZone (the Xtream panel's own zone, catch-up Automatic) and channels.catchupCorrectionMin (M3U catchup-correction). v50: epg_programmes (sourceId) and (sourceId, epgChannelId) indexes dropped (the natural key covers both; each slowed every guide write). v51: sources.cleanChannelNames/channelNameStrip (per-playlist "Clean channel names") and channels.providerName (the raw name, for guide matching). v52: the single-column channels/movies/series (sourceId) and (categoryId) indexes and channels (name) dropped (composites starting with the same column serve every query; each slowed every catalogue write). v53: sources.ignoreConnectionLimit (per-playlist "Ignore connection limit": Multiview and recordings stop counting the provider's stream limit). v54: playback_prefs.audioDelayMs dropped (the per-item delay lives in playback_quirks since v44; any value left is moved there first). v55: sources.catchupPreferHls (per-playlist "Prefer HLS for catch-up"). v56: channels/movies/series nameKey (the Unicode lowercase name: A–Z and search in every alphabet), their A–Z indexes on it, and their FTS tables on unicode61. v57: episodes.imageUrl (the provider's own picture of an episode). v58: local_file_progress (positions in Files). v59: sources.sortOrder (the user's order of the playlists), the programme's details on recordings, a list name in the trending tables' keys, and six indexes dropped that repeated the start of another one. v60 (FULLSPLIT DEVELOPMENT SCHEMA, no migration yet): logical `channels` + `channel_sources` (renamed from old channels) + `channel_categories`/`channel_aliases`/`channel_source_pins`/`channel_source_state`, logical channel FTS, recordings.channelSourceId.
 
     exportSchema = true,
 )
@@ -132,6 +156,8 @@ abstract class OwnTVDatabase : RoomDatabase() {
     abstract fun sourceDao(): SourceDao
     abstract fun categoryDao(): CategoryDao
     abstract fun channelDao(): ChannelDao
+    abstract fun logicalChannelDao(): LogicalChannelDao
+    abstract fun channelAssignmentDao(): ChannelAssignmentDao
     abstract fun movieDao(): MovieDao
     abstract fun seriesDao(): SeriesDao
     abstract fun favoriteDao(): FavoriteDao
@@ -158,7 +184,7 @@ abstract class OwnTVDatabase : RoomDatabase() {
         const val NAME = "owntv.db"
 
         /** The format of this version; [tv.own.owntv.core.goback.GoBack] compares a file with it before Room does. */
-        const val VERSION = 59
+        const val VERSION = 60
 
         /**
          * v1 → v2: drop the foreign key on the EPG tables (standalone EPG sources use ids that
@@ -1519,13 +1545,15 @@ abstract class OwnTVDatabase : RoomDatabase() {
          * them, and re-creating a unique index on unexpected data could itself fail.
          */
         val EXPECTED_NON_UNIQUE_INDEXES: Map<String, List<String>> = mapOf(
-            "channels" to listOf(
-                "CREATE INDEX IF NOT EXISTS `index_channels_epgChannelId` ON `channels` (`epgChannelId`)",
-                "CREATE INDEX IF NOT EXISTS `index_channels_sourceId_nameKey` ON `channels` (`sourceId`, `nameKey`)",
-                "CREATE INDEX IF NOT EXISTS `index_channels_categoryId_nameKey` ON `channels` (`categoryId`, `nameKey`)",
-                "CREATE INDEX IF NOT EXISTS `index_channels_sourceId_sortOrder_name` ON `channels` (`sourceId`, `sortOrder`, `name`)",
-                "CREATE INDEX IF NOT EXISTS `index_channels_categoryId_sortOrder_name` ON `channels` (`categoryId`, `sortOrder`, `name`)",
-                "CREATE INDEX IF NOT EXISTS `index_channels_sourceId_number` ON `channels` (`sourceId`, `number`)",
+            "channel_sources" to listOf(
+                "CREATE INDEX IF NOT EXISTS `index_channel_sources_epgChannelId` ON `channel_sources` (`epgChannelId`)",
+                "CREATE INDEX IF NOT EXISTS `index_channel_sources_channelId` ON `channel_sources` (`channelId`)",
+                "CREATE INDEX IF NOT EXISTS `index_channel_sources_identityKey` ON `channel_sources` (`identityKey`)",
+                "CREATE INDEX IF NOT EXISTS `index_channel_sources_sourceId_nameKey` ON `channel_sources` (`sourceId`, `nameKey`)",
+                "CREATE INDEX IF NOT EXISTS `index_channel_sources_categoryId_nameKey` ON `channel_sources` (`categoryId`, `nameKey`)",
+                "CREATE INDEX IF NOT EXISTS `index_channel_sources_sourceId_sortOrder_name` ON `channel_sources` (`sourceId`, `sortOrder`, `name`)",
+                "CREATE INDEX IF NOT EXISTS `index_channel_sources_categoryId_sortOrder_name` ON `channel_sources` (`categoryId`, `sortOrder`, `name`)",
+                "CREATE INDEX IF NOT EXISTS `index_channel_sources_sourceId_number` ON `channel_sources` (`sourceId`, `number`)",
             ),
             "movies" to listOf(
                 "CREATE INDEX IF NOT EXISTS `index_movies_nameKey` ON `movies` (`nameKey`)",
@@ -1568,7 +1596,7 @@ abstract class OwnTVDatabase : RoomDatabase() {
          */
         // internal, not private: the migration test asserts healSchema restores every entry.
         internal val EXPECTED_FTS_TABLES: Map<String, String> = mapOf(
-            "channels_fts" to "CREATE VIRTUAL TABLE IF NOT EXISTS `channels_fts` USING FTS4(`name` TEXT NOT NULL, tokenize=unicode61, content=`channels`)",
+            "channels_fts" to "CREATE VIRTUAL TABLE IF NOT EXISTS `channels_fts` USING FTS4(`name` TEXT NOT NULL, `originalName` TEXT, tokenize=unicode61, content=`channels`)",
             "movies_fts" to "CREATE VIRTUAL TABLE IF NOT EXISTS `movies_fts` USING FTS4(`name` TEXT NOT NULL, tokenize=unicode61, content=`movies`)",
             "series_fts" to "CREATE VIRTUAL TABLE IF NOT EXISTS `series_fts` USING FTS4(`name` TEXT NOT NULL, tokenize=unicode61, content=`series`)",
             "episodes_fts" to "CREATE VIRTUAL TABLE IF NOT EXISTS `episodes_fts` USING FTS4(`name` TEXT NOT NULL, content=`episodes`)",

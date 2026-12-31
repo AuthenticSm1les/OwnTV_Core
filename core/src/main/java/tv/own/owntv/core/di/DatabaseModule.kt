@@ -20,7 +20,7 @@ import tv.own.owntv.core.database.OwnTVDatabase
  */
 val databaseModule = module {
     single {
-        Room.databaseBuilder(androidContext(), OwnTVDatabase::class.java, OwnTVDatabase.NAME)
+        val builder = Room.databaseBuilder(androidContext(), OwnTVDatabase::class.java, OwnTVDatabase.NAME)
             .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
             // The engine swap: SQLite ships inside the APK. Moving to the driver API and swapping the
             // engine are deliberately separate, so this stays one line.
@@ -33,6 +33,15 @@ val databaseModule = module {
             // Revert path, if 3.x ever misbehaves on a specific device: change this to
             // AndroidSQLiteDriver(). Nothing else in the codebase knows the difference.
             .setDriver(tv.own.owntv.core.goback.GoBack.driver(androidContext(), BundledSQLiteDriver()))
+        // TODO(fullsplit): BLOCKER — v60 has no 59→60 migration yet. This destructive fallback is
+        // compiled only when the dev build passes -Powntv.fullsplitDevWipe=true; default/release
+        // builds stay strict and fail loudly on a v59 database instead of wiping user data.
+        // Before shipping: ship Migration59To60 + Migration59To60Test + backup v31 import and remove
+        // this branch and the FULLSPLIT_DEV_WIPE field in core/build.gradle.kts.
+        if (tv.own.owntv.core.BuildConfig.FULLSPLIT_DEV_WIPE) {
+            builder.fallbackToDestructiveMigration(true)
+        }
+        builder
             .addMigrations(*OwnTVDatabase.ALL_MIGRATIONS.map(tv.own.owntv.core.database.DatabaseUpgrade::watch).toTypedArray())
             .addCallback(object : RoomDatabase.Callback() {
                 // Self-heal index/FTS drift on every open (no-op when healthy): an interrupted bulk
@@ -103,6 +112,9 @@ val databaseModule = module {
     single { get<OwnTVDatabase>().sourceDao() }
     single { get<OwnTVDatabase>().categoryDao() }
     single { get<OwnTVDatabase>().channelDao() }
+    single { get<OwnTVDatabase>().logicalChannelDao() }
+    single { get<OwnTVDatabase>().channelAssignmentDao() }
+    single { tv.own.owntv.core.sync.ChannelAssignmentCoordinator(get(), get()) }
     single { get<OwnTVDatabase>().movieDao() }
     single { get<OwnTVDatabase>().seriesDao() }
     single { get<OwnTVDatabase>().favoriteDao() }

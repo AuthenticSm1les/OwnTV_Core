@@ -39,20 +39,88 @@ data class CategoryEntity(
     val sortOrder: Int = 0,
 )
 
+/**
+ * The user-facing Live TV channel (v60): the row every list, number, favorite, history entry, guide
+ * row, recording and reminder points at. Its streams live in [ChannelSourceEntity] rows
+ * (`channel_sources`); only sync/import and playback source resolution work with those.
+ *
+ * This is the logical-channel half of the full-split study: a logical channel survives provider
+ * syncs, keeps its local id and user data, and can have zero sources (dormant) without being
+ * deleted.
+ */
 @Entity(
     tableName = "channels",
+    // No foreign key on primarySourceId/preferredSourceId: channel_sources.channelId points back at
+    // channels, and a second FK cycle would make deletion order fragile. Both columns are plain ids.
+    indices = [
+        Index(value = ["identityKey"], unique = true),
+        Index(value = ["sortOrder", "id"]),
+        Index("epgChannelId"),
+    ],
+)
+@Immutable
+data class LogicalChannelEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    /** Unique canonical identity key (see `ChannelIdentity`), stable across syncs. */
+    val identityKey: String,
+    /** Canonical identity base: `g:<guide>` when an explicit guide id exists, else `n:<name tokens>`. */
+    val identityBase: String,
+    /** Country extracted from the provider prefix (`DE|`, `UK:`), or null when unknown. */
+    val identityCountry: String? = null,
+    val name: String,
+    val originalName: String? = null,
+    /** Provider's own name before "Clean channel names", for guide matching. */
+    val providerName: String? = null,
+    val logoUrl: String? = null,
+    /** Chosen EPG binding (manual override or auto from the primary source). */
+    val epgChannelId: String? = null,
+    /** True when the user set the EPG binding manually: sync must never overwrite it. */
+    @ColumnInfo(defaultValue = "0") val epgOverride: Boolean = false,
+    val number: Int? = null,
+    val sortOrder: Int = 0,
+    /** Best source by the assigner comparator (guide data, quality, playlist/source order, id). */
+    val primarySourceId: Long? = null,
+    /** User-preferred source from a PIN override; null means automatic. */
+    val preferredSourceId: Long? = null,
+    val catchup: Boolean = false,
+    val catchupDays: Int = 0,
+    @ColumnInfo(defaultValue = "0") val isCustom: Boolean = false,
+    /** Last sync that saw at least one source for this channel; 0 for never. Dormant = no sources. */
+    @ColumnInfo(defaultValue = "0") val lastSeenAt: Long = 0,
+    @ColumnInfo(defaultValue = "0") val createdAt: Long = 0,
+    @ColumnInfo(defaultValue = "0") val updatedAt: Long = 0,
+) {
+    /** [name] folded for A–Z and search — see [nameKeyOf]. Recomputed by every `copy(name = …)`. */
+    @ColumnInfo(defaultValue = "''")
+    var nameKey: String = nameKeyOf(name)
+}
+
+/**
+ * One playable stream belonging to a [LogicalChannelEntity] (v60), keeping every column the old
+ * `channels` table had (URL, headers, DRM, catch-up template, provider metadata, positions).
+ *
+ * During the fresh-schema phase the legacy syncers/readers still write and read this table through
+ * the temporary `ChannelEntity` typealias and `ChannelDao`; Phase 1.2/1.4 move them to the logical
+ * read model and `ChannelAssigner`. `channelId` is nullable while a source is staged before
+ * assignment, and becomes null again if its logical channel is deleted.
+ */
+@Entity(
+    tableName = "channel_sources",
     foreignKeys = [
         ForeignKey(entity = SourceEntity::class, parentColumns = ["id"], childColumns = ["sourceId"], onDelete = ForeignKey.CASCADE),
         ForeignKey(entity = CategoryEntity::class, parentColumns = ["id"], childColumns = ["categoryId"], onDelete = ForeignKey.SET_NULL),
+        ForeignKey(entity = LogicalChannelEntity::class, parentColumns = ["id"], childColumns = ["channelId"], onDelete = ForeignKey.SET_NULL),
     ],
-    // No single-column (sourceId) or (categoryId) index (v52): the composites below start with the
-    // same column and serve every query, and each extra index is one more B-tree every write updates.
+    // No single-column (sourceId) or (categoryId) index: the composites below start with the same
+    // column and serve every query. channelId and identityKey have their own small indexes for the
+    // assigner / source-list lookups.
     indices = [
         Index("epgChannelId"),
+        Index("channelId"),
+        Index("identityKey"),
         Index(value = ["sourceId", "remoteId"], unique = true),
-        // Composite grid read-indices (v6): A–Z order (ORDER BY nameKey, v56) and playlist/provider order
-        // (ORDER BY sortOrder, name), for both the whole-source list and per-category. Mirrors movies/series
-        // so all three browse grids (Live/Movies/Series) are index-served in either sort.
+        // Composite grid read-indices: A–Z order and playlist/provider order, whole-source and
+        // per-category. Mirrors movies/series so all three browse grids are index-served in either sort.
         Index(value = ["sourceId", "nameKey"]),
         Index(value = ["categoryId", "nameKey"]),
         Index(value = ["sourceId", "sortOrder", "name"]),
@@ -61,10 +129,14 @@ data class CategoryEntity(
     ],
 )
 @Immutable
-data class ChannelEntity(
+data class ChannelSourceEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    /** Owning logical channel; null before assignment or while staged. */
+    val channelId: Long? = null,
     val sourceId: Long,
     val categoryId: Long? = null,
+    /** Source's own normalized identity key (for alias/merge repair after row replacement). */
+    val identityKey: String? = null,
     val name: String,
     val logoUrl: String? = null,
     val streamUrl: String,
@@ -116,11 +188,25 @@ data class ChannelEntity(
     /** The provider's own name when the playlist's "Clean channel names" changed [name] (v51), so
      *  guide matching keeps seeing what the provider wrote. Null when [name] is that name. */
     val providerName: String? = null,
+    /** Whether this source is currently offered for tuning (dormant sources stay disabled). */
+    @ColumnInfo(defaultValue = "1") val enabled: Boolean = true,
+    /** Last sync that saw this source row (epoch ms; 0 = never). */
+    @ColumnInfo(defaultValue = "0") val lastSeenAt: Long = 0,
+    @ColumnInfo(defaultValue = "0") val createdAt: Long = 0,
+    @ColumnInfo(defaultValue = "0") val updatedAt: Long = 0,
 ) {
     /** [name] folded for A–Z and search — see [nameKeyOf] (v56). Recomputed by every `copy(name = …)`. */
     @ColumnInfo(defaultValue = "''")
     var nameKey: String = nameKeyOf(name)
 }
+
+/**
+ * Temporary compatibility alias while syncers/readers still consume source rows (Phase 1.1 keeps
+ * the legacy pipelines compiling and running against `channel_sources`). New code must use
+ * [ChannelSourceEntity] for a stream and [LogicalChannelEntity] for the user-facing channel; remove
+ * this alias once every source-aware reader has moved to the logical read model.
+ */
+typealias ChannelEntity = ChannelSourceEntity
 
 /**
  * The form names are sorted and searched by: lowercased with full Unicode case mapping. SQLite's own

@@ -27,9 +27,10 @@ import tv.own.owntv.core.parser.EpgDetails
  * actually recorded, pre-roll and post-roll included. Keeping both is what lets the screen say
  * "the 9 o'clock news" while the recorder runs from 20:58 to 21:35.
  *
- * `channelId` is a local id and goes stale on a re-sync, exactly as `DownloadEntity.itemId` does.
- * `channelName` and `epgChannelId` are stored beside it so a row stays readable, and re-matchable,
- * after the catalogue underneath it has been replaced.
+ * `channelId` is the logical `channels.id` (v60) and is stable across provider re-syncs;
+ * `channelSourceId` records which `channel_sources.id` was actually tuned (0 when unknown, e.g. a
+ * legacy row before v60). `channelName` and `epgChannelId` are stored beside them so a row stays
+ * readable, and re-matchable, after the catalogue underneath it has been replaced.
  */
 @Entity(
     tableName = "recordings",
@@ -54,7 +55,10 @@ data class RecordingEntity(
     val profileId: Long,
     /** Which playlist's connection this spends. A plain column — see the class KDoc. */
     val sourceId: Long,
+    /** Logical channel id (v60). [channelSourceId] is the concrete source row that was tuned. */
     val channelId: Long,
+    /** The `channel_sources.id` actually recorded; 0 when unknown/legacy before v60. */
+    @androidx.room.ColumnInfo(defaultValue = "0") val channelSourceId: Long = 0,
     val channelName: String,
     val channelIconUrl: String? = null,
     /** The stable guide key, for re-matching after a re-sync and for series rules. */
@@ -105,8 +109,9 @@ data class RecordingEntity(
  * recordings it produces. Each showing the guide reveals becomes a [RecordingEntity] carrying this
  * rule's id.
  *
- * Scoped to one channel on purpose: "every showing anywhere" across a 20 000-channel playlist is a
- * different and much worse feature, and nobody asked for it.
+ * Scoped to one logical channel (`channelId` = `channels.id`, v60) on purpose: "every showing
+ * anywhere" across a 20 000-channel playlist is a different and much worse feature, and nobody
+ * asked for it.
  *
  * [titleKey] is the folded form the guide is matched against — the raw [title] is what the user
  * reads. Folding lives with the matcher rather than here, so the rule for what counts as the same

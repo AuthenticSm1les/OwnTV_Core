@@ -61,7 +61,7 @@ interface FavoriteDao {
             "e.seasonNumber AS seasonNumber, e.episodeNumber AS episodeNumber, " +
             "f.addedAt AS at, 0 AS positionMs, 0 AS durationMs " +
             "FROM favorites f " +
-            "LEFT JOIN channels c ON f.mediaType = 'LIVE' AND f.itemId = c.id " +
+            "LEFT JOIN channel_sources c ON f.mediaType = 'LIVE' AND f.itemId = c.id " +
             "LEFT JOIN movies m ON f.mediaType = 'MOVIE' AND f.itemId = m.id " +
             "LEFT JOIN series s ON f.mediaType = 'SERIES' AND f.itemId = s.id " +
             "LEFT JOIN episodes e ON f.mediaType = 'EPISODE' AND f.itemId = e.id " +
@@ -72,7 +72,7 @@ interface FavoriteDao {
 
     @Query(
         "DELETE FROM favorites WHERE profileId = :profileId AND mediaType = :type AND itemId = :itemId AND (" +
-            "(:type = 'LIVE'   AND itemId NOT IN (SELECT id FROM channels)) OR " +
+            "(:type = 'LIVE'   AND itemId NOT IN (SELECT id FROM channel_sources)) OR " +
             "(:type = 'MOVIE'  AND itemId NOT IN (SELECT id FROM movies))   OR " +
             "(:type = 'SERIES' AND itemId NOT IN (SELECT id FROM series))" +
             ")",

@@ -85,7 +85,7 @@ interface ContentOrderDao {
             "COALESCE(c.remoteId, m.remoteId, s.remoteId) AS remoteId, " +
             "COALESCE(c.name, m.name, s.name) AS name " +
             "FROM content_order o " +
-            "LEFT JOIN channels c ON o.mediaType = 'LIVE' AND o.itemId = c.id " +
+            "LEFT JOIN channel_sources c ON o.mediaType = 'LIVE' AND o.itemId = c.id " +
             "LEFT JOIN movies m ON o.mediaType = 'MOVIE' AND o.itemId = m.id " +
             "LEFT JOIN series s ON o.mediaType = 'SERIES' AND o.itemId = s.id " +
             "WHERE c.sourceId = :sourceId OR m.sourceId = :sourceId OR s.sourceId = :sourceId",
@@ -100,7 +100,7 @@ interface ContentOrderDao {
      */
     @Query(
         "DELETE FROM content_order WHERE profileId = :profileId AND mediaType = :type AND itemId IN (:itemIds) AND (" +
-            "(:type = 'LIVE'   AND itemId NOT IN (SELECT id FROM channels)) OR " +
+            "(:type = 'LIVE'   AND itemId NOT IN (SELECT id FROM channel_sources)) OR " +
             "(:type = 'MOVIE'  AND itemId NOT IN (SELECT id FROM movies))   OR " +
             "(:type = 'SERIES' AND itemId NOT IN (SELECT id FROM series))" +
             ")",

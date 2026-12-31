@@ -193,7 +193,7 @@ internal class StalkerSyncer(
         // (tens of thousands), so the extra inserts cost nothing.
         val chunkSize = STALKER_CHUNK
 
-        bulkInsertHelper.withOptimizedBulkInsert("channels", "channels_fts", eligible = freshSource, ftsOnly = true) {
+        bulkInsertHelper.withOptimizedBulkInsert("channel_sources", null, eligible = freshSource, ftsOnly = false) {
             support.chunked<ChannelEntity, Unit>(ctx, SyncPhase.LIVE, label, progress, insertFn, total, remoteIds, adapter.remoteIdOf, chunkSize) { add ->
                 val emit: suspend (StalkerClient.Channel, String?) -> Unit = { ch, fallbackGenreId ->
                     val entity = tv.own.owntv.core.customize.ChannelNameCleanup.apply(s, ChannelEntity(

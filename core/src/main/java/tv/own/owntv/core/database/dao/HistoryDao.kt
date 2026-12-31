@@ -11,7 +11,7 @@ import tv.own.owntv.core.model.MediaType
 /** A history row `h` whose channel, film, series or episode is still in the database. */
 private const val STILL_EXISTS =
     "CASE h.mediaType " +
-        "WHEN 'LIVE' THEN EXISTS(SELECT 1 FROM channels WHERE id = h.itemId) " +
+        "WHEN 'LIVE' THEN EXISTS(SELECT 1 FROM channel_sources WHERE id = h.itemId) " +
         "WHEN 'MOVIE' THEN EXISTS(SELECT 1 FROM movies WHERE id = h.itemId) " +
         "WHEN 'SERIES' THEN EXISTS(SELECT 1 FROM series WHERE id = h.itemId) " +
         "WHEN 'EPISODE' THEN EXISTS(SELECT 1 FROM episodes WHERE id = h.itemId) " +
@@ -128,7 +128,7 @@ interface HistoryDao {
             "e.seasonNumber AS seasonNumber, e.episodeNumber AS episodeNumber, " +
             "h.watchedAt AS at, 0 AS positionMs, 0 AS durationMs " +
             "FROM watch_history h " +
-            "LEFT JOIN channels c ON h.mediaType = 'LIVE' AND h.itemId = c.id " +
+            "LEFT JOIN channel_sources c ON h.mediaType = 'LIVE' AND h.itemId = c.id " +
             "LEFT JOIN movies m ON h.mediaType = 'MOVIE' AND h.itemId = m.id " +
             "LEFT JOIN series s ON h.mediaType = 'SERIES' AND h.itemId = s.id " +
             "LEFT JOIN episodes e ON h.mediaType = 'EPISODE' AND h.itemId = e.id " +
@@ -139,7 +139,7 @@ interface HistoryDao {
 
     @Query(
         "DELETE FROM watch_history WHERE profileId = :profileId AND mediaType = :type AND itemId = :itemId AND (" +
-            "(:type = 'LIVE'   AND itemId NOT IN (SELECT id FROM channels)) OR " +
+            "(:type = 'LIVE'   AND itemId NOT IN (SELECT id FROM channel_sources)) OR " +
             "(:type = 'MOVIE'  AND itemId NOT IN (SELECT id FROM movies))   OR " +
             "(:type = 'SERIES' AND itemId NOT IN (SELECT id FROM series))  OR " +
             // Resume positions and history are mostly EPISODE rows, and without this branch the
