@@ -1,5 +1,9 @@
 package tv.own.owntv.core.repository
 
+import tv.own.owntv.core.live.toChannelSourceEntity
+import tv.own.owntv.core.live.logicalEpgKeyOf
+import tv.own.owntv.core.database.entity.LogicalChannelEntity
+import tv.own.owntv.core.database.entity.ChannelSourceEntity
 import android.os.SystemClock
 import android.util.Log
 import androidx.room.PooledConnection
@@ -21,7 +25,9 @@ import tv.own.owntv.core.backup.AddressSecrets
 import tv.own.owntv.core.database.BulkInsertHelper
 import tv.own.owntv.core.customize.CustomizationStore
 import tv.own.owntv.core.customize.SectionCustomizations
+import tv.own.owntv.core.customize.CustomizeKeys
 import tv.own.owntv.core.database.dao.ChannelDao
+import tv.own.owntv.core.database.dao.LogicalChannelDao
 import tv.own.owntv.core.database.dao.EpgDao
 import tv.own.owntv.core.model.MediaType
 import tv.own.owntv.core.settings.SettingsRepository
@@ -59,6 +65,8 @@ class EpgRepository(
     private val bulkInsertHelper: BulkInsertHelper,
     private val sourceDao: tv.own.owntv.core.database.dao.SourceDao,
     private val stalkerEpg: tv.own.owntv.core.stalker.StalkerEpgLoader,
+    /** Logical-channel guide ids/matches (Phase 1.2/1.3); optional for legacy test constructors. */
+    private val logicalChannelDao: LogicalChannelDao? = null,
 ) {
 
     /** Where a source's downloaded XMLTV is cached, so a later smart-match can top up programmes from it
@@ -133,6 +141,7 @@ class EpgRepository(
         val ids = HashSet<String>()
         try {
             channelDao.allEpgChannelIds().forEach { ids.add(it) } // already lower+trim from SQL
+            logicalChannelDao?.allEpgChannelIds()?.forEach { ids.add(it) }
         } catch (c: CancellationException) {
             throw c
         } catch (e: NoProgrammesInWindowException) {
@@ -181,10 +190,23 @@ class EpgRepository(
             ch.epgChannelId?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }?.let(ids::add)
         }
         try {
+            logicalChannelDao?.allCatchupChannels()?.forEach { ch ->
+                ch.epgChannelId?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }?.let(ids::add)
+            }
             for (profile in db.profileDao().getAllOnce()) {
-                val resolver = customize.observe(profile.id, MediaType.LIVE).first().epgMatchResolver
+                val cust = customize.observe(profile.id, MediaType.LIVE).first()
+                val resolver = cust.epgMatchResolver
                 catchupChannels.forEach { ch ->
                     resolver.epgIdFor(ch)?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }?.let(ids::add)
+                }
+                // Logical channel manual EPG keys (`ch:<identityKey>`), plus source variant keys (`v:...`).
+                logicalChannelDao?.allCatchupChannels()?.forEach { ch ->
+                    cust.epgMatches[CustomizeKeys.logicalChannel(ch)]?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }?.let(ids::add)
+                }
+                cust.epgMatches.forEach { (key, epgId) ->
+                    if (key.startsWith("ch:") || key.startsWith("v:")) {
+                        epgId.trim().lowercase().takeIf { it.isNotEmpty() }?.let(ids::add)
+                    }
                 }
             }
         } catch (c: CancellationException) {
@@ -985,22 +1007,43 @@ class EpgRepository(
      * they did not (or the request failed), and null when the provider was not asked at all (not a
      * catch-up Xtream channel, or asked too recently), so a caller pacing its requests can skip ahead.
      */
-    internal suspend fun fillArchiveGuide(channel: ChannelEntity, cust: SectionCustomizations): Int? = withContext(Dispatchers.IO) {
-        if (!channel.catchup) return@withContext null
-        val streamId = channel.remoteId?.takeIf { it.isNotBlank() } ?: return@withContext null
-        // Trimmed and lower-cased, the way the guide stores and reads its ids.
-        val key = epgKeyOf(channel, cust) ?: return@withContext null
+    internal suspend fun fillArchiveGuide(channel: ChannelEntity, cust: SectionCustomizations): Int? {
+        if (!channel.catchup) return null
+        val key = epgKeyOf(channel, cust) ?: return null
+        return fillArchiveGuideRow(channel.id, channel, channel.catchupDays, key)
+    }
+
+    /** Logical-channel variant: archive rows are stored/filled for the selected catch-up source row, while
+     *  `archiveGuideAdded` emits the logical channel id so a guide row re-reads the logical channel. */
+    internal suspend fun fillArchiveGuideLogical(
+        channel: LogicalChannelEntity,
+        source: ChannelSourceEntity,
+        cust: SectionCustomizations,
+    ): Int? {
+        if (!source.catchup && !channel.catchup) return null
+        val key = logicalEpgKeyOf(channel, listOf(source), cust) ?: return null
+        val days = if (source.catchup) source.catchupDays else channel.catchupDays
+        return fillArchiveGuideRow(channel.id, source, days, key)
+    }
+
+    private suspend fun fillArchiveGuideRow(
+        trackerId: Long,
+        sourceRow: ChannelEntity,
+        catchupDays: Int,
+        key: String,
+    ): Int? = withContext(Dispatchers.IO) {
+        val streamId = sourceRow.remoteId?.takeIf { it.isNotBlank() } ?: return@withContext null
         val now = System.currentTimeMillis()
         synchronized(archiveTries) {
-            if (!ArchiveGuidePlan.due(archiveTries[channel.id], now)) return@withContext null
-            archiveTries[channel.id] = now
+            if (!ArchiveGuidePlan.due(archiveTries[trackerId], now)) return@withContext null
+            archiveTries[trackerId] = now
         }
         val stored = try {
-            val source = sourceDao.getById(channel.sourceId)?.takeIf { it.type == SourceType.XTREAM }
+            val source = sourceDao.getById(sourceRow.sourceId)?.takeIf { it.type == SourceType.XTREAM }
                 ?: return@withContext null
             val listings = xtream.getArchiveSchedule(source, streamId)
-            val from = ArchiveGuidePlan.windowStart(now, channel.catchupDays, WINDOW_BACK_MS)
-            val store = ArchiveGuidePlan.storeId(channel.sourceId)
+            val from = ArchiveGuidePlan.windowStart(now, catchupDays, WINDOW_BACK_MS)
+            val store = ArchiveGuidePlan.storeId(sourceRow.sourceId)
             val (own, feeds) = epgDao.programmeSummariesForChannel(key, from, Long.MAX_VALUE)
                 .partition { it.sourceId == store }
             val keep = ArchiveGuidePlan.toStore(
@@ -1025,15 +1068,15 @@ class EpgRepository(
                     },
                 )
             }
-            Log.i("EpgRepository", "archive guide channelId=${channel.id} listed=${listings.size} kept=${keep.size} changed=$changed")
-            if (changed) _archiveGuideAdded.tryEmit(channel.id)
+            Log.i("EpgRepository", "archive guide channelId=$trackerId listed=${listings.size} kept=${keep.size} changed=$changed")
+            if (changed) _archiveGuideAdded.tryEmit(trackerId)
             if (changed) keep.size else 0
         } catch (c: CancellationException) {
             throw c
         } catch (e: Exception) {
             // A provider that hiccuped is asked again sooner than one that answered.
-            archiveTries[channel.id] = ArchiveGuidePlan.failedAt(now)
-            Log.w("EpgRepository", "archive guide failed channelId=${channel.id}: ${e.javaClass.simpleName}")
+            archiveTries[trackerId] = ArchiveGuidePlan.failedAt(now)
+            Log.w("EpgRepository", "archive guide failed channelId=$trackerId: ${e.javaClass.simpleName}")
             0
         }
         stored

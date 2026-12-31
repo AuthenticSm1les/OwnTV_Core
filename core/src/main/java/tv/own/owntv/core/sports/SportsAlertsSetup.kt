@@ -51,6 +51,28 @@ class SportsAlertsSetup(
         return programme || notification
     }
 
+    /**
+     * Full-split logical overload: reminder stored under the logical channel id (with selected source's
+     * EPG id when present); falls back to the sports notification when no logical channel is available.
+     */
+    @JvmName("remindLogical")
+    suspend fun remind(profileId: Long, match: Match, channels: List<LogicalWatchOption>, leadMinutes: Int): Boolean {
+        val pair = MatchNotifications.pair(AppLocale.wrap(context, localeStore.currentTag.value), match)
+        val best = channels.firstOrNull()
+        val programme = best != null && reminders.add(
+            profileId = profileId,
+            channelId = best.channel.channelId,
+            channelName = best.facets.name,
+            epgChannelId = best.channel.epgChannelId ?: best.eligibleSource()?.epgChannelId,
+            title = pair,
+            startMs = match.startMs,
+            stopMs = match.startMs + MATCH_LENGTH_MS,
+            leadMinutes = leadMinutes,
+        )
+        val notification = !programme && scheduler.remind(match, leadMinutes, channels.map { it.facets.name }.distinct())
+        return programme || notification
+    }
+
     private companion object {
         /** A reminder's programme slot when the guide gives none: most matches end inside two and a half hours. */
         const val MATCH_LENGTH_MS = 150 * 60_000L

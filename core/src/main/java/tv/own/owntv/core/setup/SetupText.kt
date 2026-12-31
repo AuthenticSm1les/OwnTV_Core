@@ -50,6 +50,7 @@ fun SourceImporter.SetupFailure.displayText(res: Resources): String = when (this
     SourceImporter.SetupFailure.InvalidMac -> res.getString(R.string.setup_invalid_mac)
     SourceImporter.SetupFailure.BackupRead -> res.getString(R.string.setup_backup_read_failed)
     SourceImporter.SetupFailure.Restore -> res.getString(R.string.setup_restore_failed)
+    SourceImporter.SetupFailure.BackupTooNew -> res.getString(R.string.settings_backup_too_new)
     is SourceImporter.SetupFailure.Sync -> failure.displayText(res)
 }
 

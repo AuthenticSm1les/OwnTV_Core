@@ -15,7 +15,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.core.database.entity.SourceEntity
+import tv.own.owntv.core.model.LiveChannelRef
+import tv.own.owntv.core.model.LiveSource
+import tv.own.owntv.core.model.LiveSourcePreferences
+import tv.own.owntv.core.model.ResolvedLiveSource
 import tv.own.owntv.core.model.SourceType
+import tv.own.owntv.core.model.TunePlan
+import tv.own.owntv.core.model.TuneRequest
 import tv.own.owntv.core.player.EnginePreference
 import tv.own.owntv.core.stalker.ReconnectUrlProvider
 
@@ -124,7 +130,13 @@ class LiveTuneControllerTest {
         val links = ArrayDeque<String?>()
         var resolveCalls = 0
         var busySource: Long? = null
+        val logicalEvents = mutableListOf<LiveTuneController.LogicalEvent>()
+        val remembered = mutableListOf<Triple<Long, Long, Long>>()
         override fun recordingBlocksPreview(channel: ChannelEntity) = channel.sourceId == busySource
+        override fun onLogicalTuneEvent(event: LiveTuneController.LogicalEvent) { logicalEvents += event }
+        override suspend fun rememberGoodSource(channelId: Long, sourceRowId: Long, sourceId: Long, providerName: String?) {
+            remembered += Triple(channelId, sourceRowId, sourceId)
+        }
         var downloadHolds = false
 
         override suspend fun sourceOf(sourceId: Long): SourceEntity? {
@@ -219,6 +231,131 @@ class LiveTuneControllerTest {
 
     private fun TestScope.controller(engines: FakeEngines, host: FakeHost) =
         LiveTuneController(backgroundScope, engines, host)
+
+    private fun ref(id: Long) = LiveChannelRef(channelId = id, identityKey = "n:c$id", name = "Logical $id")
+    private fun resolved(channelId: Long, rowId: Long, playlistId: Long, url: String) =
+        ResolvedLiveSource(channelId = channelId, sourceRowId = rowId, sourceId = playlistId, url = url)
+    private fun plan(channelId: Long, vararg candidates: ResolvedLiveSource) =
+        TunePlan(channelId = channelId, candidates = candidates.toList(), chosen = candidates.firstOrNull())
+
+    @Test
+    fun `logical tune fails over to the next source and remembers the source that opened`() = runTest {
+        val engines = FakeEngines()
+        val host = FakeHost(this).apply { preference = EnginePreference.EXO_ONLY }
+        val c = controller(engines, host)
+        val first = resolved(7, 71, 1, "http://logical.invalid/source1.ts")
+        val second = resolved(7, 72, 2, "http://logical.invalid/source2.ts")
+        val request = TuneRequest(channelId = 7)
+        c.tune(ref(7), request, listOf(
+            LiveSource(sourceRowId = 72, channelId = 7, sourceId = 2, name = "src2", streamUrl = second.url),
+            LiveSource(sourceRowId = 71, channelId = 7, sourceId = 1, name = "src1", streamUrl = first.url),
+        ))
+        runCurrent()
+        assertTrue(engines.log.contains("exo:${second.url}") || engines.log.contains("exo:${first.url}"))
+        // Exhaust the first source's Exo rungs (HLS then TS) -> source failover to the other row.
+        runCurrent()
+        engines.exoWatch!!.complete("boom")
+        runCurrent()
+        if (engines.log.count { it.startsWith("exo:") } < 2) {
+            engines.exoWatch!!.complete("boom")
+            runCurrent()
+        }
+        assertTrue("both sources tried: ${engines.log}", engines.log.any { it == "exo:${second.url}" } && engines.log.any { it == "exo:${first.url}" })
+        // The second source opens: started + remembered once.
+        engines.exoWatch!!.complete(null)
+        runCurrent()
+        assertTrue("remember source that opened: ${host.remembered}", host.remembered.contains(Triple(7L, 72L, 2L)))
+        assertTrue(host.logicalEvents.any { it is LiveTuneController.LogicalEvent.SourceFailed && it.channelId == 7L })
+        assertTrue(host.logicalEvents.any { it is LiveTuneController.LogicalEvent.SourceStarted && it.channelId == 7L })
+    }
+
+    @Test
+    fun `logical source failover keeps the logical channel in recall`() = runTest {
+        val engines = FakeEngines()
+        val host = FakeHost(this).apply { preference = EnginePreference.EXO_ONLY }
+        val c = controller(engines, host)
+        val a = plan(1, resolved(1, 11, 1, "http://logical.invalid/a.ts"))
+        val b = plan(2, resolved(2, 21, 1, "http://logical.invalid/b1.ts"), resolved(2, 22, 2, "http://logical.invalid/b2.ts"))
+        c.tune(ref(1), a)
+        runCurrent()
+        c.tune(ref(2), b)
+        runCurrent()
+        assertEquals(1L, c.previousChannelId.value)
+        engines.exoWatch!!.complete("boom")
+        runCurrent()
+        engines.exoWatch?.complete("boom")
+        runCurrent()
+        assertTrue(engines.log.any { it.startsWith("exo:http://logical.invalid/b2.ts") || it.startsWith("exo:http://logical.invalid/b1.ts") })
+        assertEquals("a source switch is not a channel switch", 1L, c.previousChannelId.value)
+    }
+
+    @Test
+    fun `logical preview plays the chosen candidate and sets active source`() = runTest {
+        val engines = FakeEngines()
+        val host = FakeHost(this)
+        val c = controller(engines, host)
+        val plan = plan(4, resolved(4, 41, 1, "http://logical.invalid/preview.ts"))
+        c.preview(ref(4), plan, muted = true)
+        runCurrent()
+        assertEquals("exo:http://logical.invalid/preview.ts", engines.log.last())
+        assertEquals(4L, c.activeLogicalSource.value?.channel?.channelId)
+        assertEquals(41L, c.activeLogicalSource.value?.source?.sourceRowId)
+    }
+
+    @Test
+    fun `an empty logical plan stops old playback and reports PlanExhausted`() = runTest {
+        val engines = FakeEngines()
+        val host = FakeHost(this)
+        val c = controller(engines, host)
+        c.tune(channel(5))
+        runCurrent()
+        assertTrue(engines.exoUrl != null)
+        c.tune(ref(5), TunePlan(channelId = 5, candidates = emptyList()))
+        runCurrent()
+        assertTrue("old playback must stop", engines.exoUrl == null)
+        assertTrue(host.logicalEvents.any { it is LiveTuneController.LogicalEvent.PlanExhausted && it.channelId == 5L })
+    }
+
+    @Test
+    fun `logical preview empty plan stops old preview and reports PlanExhausted`() = runTest {
+        val engines = FakeEngines()
+        val host = FakeHost(this)
+        val c = controller(engines, host)
+        c.preview(channel(7), muted = true)
+        runCurrent()
+        assertTrue(engines.exoUrl != null)
+        c.preview(ref(7), TunePlan(channelId = 7, candidates = emptyList()), muted = true)
+        runCurrent()
+        assertTrue("old preview must stop", engines.exoUrl == null)
+        assertTrue(host.logicalEvents.any { it is LiveTuneController.LogicalEvent.PlanExhausted && it.channelId == 7L })
+    }
+
+    @Test
+    fun `logical expectPromotion recognizes the previewed candidate`() = runTest {
+        val engines = FakeEngines()
+        val host = FakeHost(this)
+        val c = controller(engines, host)
+        val plan = plan(8, resolved(8, 81, 1, "http://logical.invalid/p8.ts"))
+        c.preview(ref(8), plan, muted = true)
+        runCurrent()
+        assertFalse(c.liveOnExo.value)
+        c.expectPromotion(ref(8), plan)
+        assertTrue(c.liveOnExo.value)
+    }
+
+    @Test
+    fun `logical request uses a requested source first`() = runTest {
+        val engines = FakeEngines()
+        val host = FakeHost(this)
+        val c = controller(engines, host)
+        val sources = listOf(
+            LiveSource(sourceRowId = 31, channelId = 3, sourceId = 1, name = "low", streamUrl = "http://logical.invalid/low.ts"),
+            LiveSource(sourceRowId = 32, channelId = 3, sourceId = 2, name = "pinned", streamUrl = "http://logical.invalid/pin.ts"),
+        )
+        c.tune(ref(3), TuneRequest(channelId = 3, requestedSourceRowId = 32), sources)
+        runCurrent()
+        assertTrue(engines.log.any { it == "exo:http://logical.invalid/pin.ts" })
+    }
 
     @Test
     fun `remote takeover stops both engines and waits for the remaining Exo release time`() = runTest {

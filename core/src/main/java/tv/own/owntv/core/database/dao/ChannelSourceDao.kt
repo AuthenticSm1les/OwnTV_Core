@@ -16,6 +16,14 @@ import tv.own.owntv.core.database.entity.nameKeyOf
 import tv.own.owntv.core.database.entity.ChannelNumberProjection
 import tv.own.owntv.core.database.entity.ContentHashProjection
 
+/** Stored assignment/provenance fields restored across a sync's row rewrite. */
+data class ChannelAssignmentSnapshot(
+    val id: Long,
+    val channelId: Long?,
+    val identityKey: String?,
+    val createdAt: Long,
+)
+
 /** A channel plus its category name, for richer global-search results ("category · #number"). */
 data class ChannelSearchResult(
     @Embedded val channel: ChannelEntity,
@@ -35,12 +43,16 @@ data class ChannelWithWatchedAt(
 )
 
 /**
- * Live TV channels. Big lists are exposed as [PagingSource]; totals come from indexed COUNT queries
- * (per the plan's count requirements). FTS search joins via `channels_fts.rowid = channels.id`.
- * Favorites/history join the profile-scoped user-data tables.
+ * TEMPORARY SOURCE-ROW DAO (Phase 1.1): the legacy channel DAO renamed to [ChannelSourceDao] and
+ * pointed at `channel_sources`, so the existing syncers/readers that still consume source rows keep
+ * compiling and working while the logical model is wired in Phase 1.2/1.4. New code should use
+ * [LogicalChannelDao] for user-facing channel lists and the assignment methods below for sources.
+ *
+ * Live source rows. Big lists are exposed as [PagingSource]; totals come from indexed COUNT queries.
+ * Favorites/history join the profile-scoped user-data tables (legacy source-level reads).
  */
 @Dao
-interface ChannelDao {
+interface ChannelSourceDao {
     /** Batch insert; the sync layer calls this in chunks (~500) inside a transaction. */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(channels: List<ChannelEntity>)
@@ -48,40 +60,90 @@ interface ChannelDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAll(channels: List<ChannelEntity>)
 
+    /**
+     * Raw @Update: writes every column. Callers should use [updateAll], which first restores the
+     * source's existing logical assignment and provenance that a freshly-built sync row does not carry.
+     */
     @Update
-    suspend fun updateAll(channels: List<ChannelEntity>)
+    suspend fun updateAllRaw(channels: List<ChannelEntity>)
 
-    @Query("DELETE FROM channels WHERE sourceId = :sourceId")
+    @Query("SELECT id, channelId, identityKey, createdAt FROM channel_sources WHERE id IN (:ids)")
+    suspend fun assignmentSnapshots(ids: List<Long>): List<ChannelAssignmentSnapshot>
+
+    /**
+     * Full-split Phase 1.2 staging (preserve existing membership): syncers rebuild rows from the
+     * provider with no `channelId`, so an ordinary @Update would silently unassign persisted sources.
+     * Keep the stored channelId/identityKey/createdAt for every existing row; new rows stay null.
+     */
+    @Transaction
+    suspend fun updateAll(channels: List<ChannelEntity>) {
+        if (channels.isEmpty()) return
+        val ids = channels.map { it.id }.filter { it != 0L }
+        val snapshots = if (ids.isEmpty()) emptyMap() else ids.chunked(500)
+            .flatMap { assignmentSnapshots(it) }
+            .associateBy { it.id }
+        updateAllRaw(
+            channels.map { row ->
+                val old = snapshots[row.id] ?: return@map row
+                row.copy(
+                    channelId = row.channelId ?: old.channelId,
+                    identityKey = row.identityKey ?: old.identityKey,
+                    createdAt = if (row.createdAt != 0L) row.createdAt else old.createdAt,
+                )
+            },
+        )
+    }
+
+    // --- New source-management helpers (v60 full split); legacy methods above stay until Phase 1.4 ---
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(source: ChannelEntity): Long
+
+    @Update
+    suspend fun update(source: ChannelEntity)
+
+    @Query("SELECT * FROM channel_sources WHERE channelId = :channelId ORDER BY sortOrder ASC, id ASC")
+    suspend fun sourcesForChannel(channelId: Long): List<ChannelEntity>
+
+    @Query("SELECT * FROM channel_sources WHERE channelId IS NULL ORDER BY id ASC")
+    suspend fun pendingSources(): List<ChannelEntity>
+
+    @Query("UPDATE channel_sources SET channelId = :channelId WHERE id = :id")
+    suspend fun setChannelId(id: Long, channelId: Long?)
+
+    @Query("DELETE FROM channel_sources WHERE id = :id")
+    suspend fun deleteById(id: Long)
+
+    @Query("DELETE FROM channel_sources WHERE sourceId = :sourceId")
     suspend fun clearSource(sourceId: Long)
 
     /** One-time cleanup of pre-stable-key M3U rows (remoteId was always NULL under clear-then-insert). */
-    @Query("DELETE FROM channels WHERE sourceId = :sourceId AND remoteId IS NULL")
+    @Query("DELETE FROM channel_sources WHERE sourceId = :sourceId AND remoteId IS NULL")
     suspend fun deleteNullRemoteIds(sourceId: Long)
 
-    @Query("SELECT * FROM channels WHERE id = :id")
+    @Query("SELECT * FROM channel_sources WHERE id = :id")
     suspend fun getById(id: Long): ChannelEntity?
 
     // --- Stable-key lookups (Backup & Restore resolution: content ids change on re-sync) ---
-    @Query("SELECT * FROM channels WHERE sourceId = :sourceId AND remoteId = :remoteId LIMIT 1")
+    @Query("SELECT * FROM channel_sources WHERE sourceId = :sourceId AND remoteId = :remoteId LIMIT 1")
     suspend fun findByRemote(sourceId: Long, remoteId: String): ChannelEntity?
 
     /** Exact name, read through the `(sourceId, nameKey)` index. */
     suspend fun findByName(sourceId: Long, name: String): ChannelEntity? = findByNameByKey(sourceId, nameKeyOf(name), name)
 
-    @Query("SELECT * FROM channels WHERE sourceId = :sourceId AND nameKey = :key AND name = :name LIMIT 1")
+    @Query("SELECT * FROM channel_sources WHERE sourceId = :sourceId AND nameKey = :key AND name = :name LIMIT 1")
     suspend fun findByNameByKey(sourceId: Long, key: String, name: String): ChannelEntity?
 
     /** Channels whose own guide id is one of [epgKeys] (normalised lower+trim) — Search's "On TV". */
-    @Query("SELECT * FROM channels WHERE sourceId IN (:sourceIds) AND LOWER(TRIM(epgChannelId)) IN (:epgKeys)")
+    @Query("SELECT * FROM channel_sources WHERE sourceId IN (:sourceIds) AND LOWER(TRIM(epgChannelId)) IN (:epgKeys)")
     suspend fun byEpgKeys(sourceIds: List<Long>, epgKeys: List<String>): List<ChannelEntity>
 
     /** Channels a stored manual guide match may name, by its key's tail: the provider id, or the name. */
-    @Query("SELECT * FROM channels WHERE sourceId IN (:sourceIds) AND (remoteId IN (:tails) OR name IN (:tails))")
+    @Query("SELECT * FROM channel_sources WHERE sourceId IN (:sourceIds) AND (remoteId IN (:tails) OR name IN (:tails))")
     suspend fun byRemoteIdsOrNames(sourceIds: List<Long>, tails: List<String>): List<ChannelEntity>
 
     /** Channels that carry an EPG id (so the guide grid only lists channels that can have a schedule). */
     @Query(
-        "SELECT * FROM channels WHERE sourceId IN (:sourceIds) AND epgChannelId IS NOT NULL AND epgChannelId != '' " +
+        "SELECT * FROM channel_sources WHERE sourceId IN (:sourceIds) AND epgChannelId IS NOT NULL AND epgChannelId != '' " +
             "ORDER BY number ASC, name ASC LIMIT :limit",
     )
     suspend fun channelsForGuide(sourceIds: List<Long>, limit: Int): List<ChannelEntity>
@@ -91,7 +153,7 @@ interface ChannelDao {
 
     /** Distinct normalised (lower+trim) tvg-ids across ALL channels — the set of EPG ids the user's
      *  channels actually reference, used to filter the bulk EPG sync down from the whole feed. */
-    @Query("SELECT DISTINCT LOWER(TRIM(epgChannelId)) FROM channels WHERE epgChannelId IS NOT NULL AND epgChannelId != ''")
+    @Query("SELECT DISTINCT LOWER(TRIM(epgChannelId)) FROM channel_sources WHERE epgChannelId IS NOT NULL AND epgChannelId != ''")
     suspend fun allEpgChannelIds(): List<String>
 
     /**
@@ -104,7 +166,7 @@ interface ChannelDao {
      * feed without another download.
      */
     @Query(
-        "SELECT DISTINCT LOWER(TRIM(epgChannelId)) FROM channels " +
+        "SELECT DISTINCT LOWER(TRIM(epgChannelId)) FROM channel_sources " +
             "WHERE sourceId = :sourceId AND epgChannelId IS NOT NULL AND TRIM(epgChannelId) != '' " +
             "AND LOWER(TRIM(epgChannelId)) NOT IN (SELECT DISTINCT epgChannelId FROM epg_programmes)",
     )
@@ -112,17 +174,17 @@ interface ChannelDao {
 
     /** Every catch-up channel, across every source — the ones whose past programmes can still be
      *  replayed, and therefore the only ones whose history is worth keeping. */
-    @Query("SELECT * FROM channels WHERE catchup = 1")
+    @Query("SELECT * FROM channel_sources WHERE catchup = 1")
     suspend fun allCatchupChannels(): List<ChannelEntity>
 
     /** Largest archive window (days) across these sources' catch-up channels — 0 if none have catch-up.
      *  Drives how far back the Guide extends so archived programmes are visible. */
-    @Query("SELECT COALESCE(MAX(catchupDays), 0) FROM channels WHERE sourceId IN (:sourceIds) AND catchup = 1")
+    @Query("SELECT COALESCE(MAX(catchupDays), 0) FROM channel_sources WHERE sourceId IN (:sourceIds) AND catchup = 1")
     suspend fun maxCatchupDays(sourceIds: List<Long>): Int
 
     /** How many channels advertise catch-up/archive — surfaced in the Guide so the user knows their
      *  provider supports it. */
-    @Query("SELECT COUNT(*) FROM channels WHERE sourceId IN (:sourceIds) AND catchup = 1")
+    @Query("SELECT COUNT(*) FROM channel_sources WHERE sourceId IN (:sourceIds) AND catchup = 1")
     suspend fun countCatchup(sourceIds: List<Long>): Int
 
     /**
@@ -131,9 +193,9 @@ interface ChannelDao {
      * differ from the panel's epg_channel_id in case.
      */
     @Query(
-        "SELECT * FROM channels WHERE sourceId IN (:sourceIds) AND epgChannelId IS NOT NULL AND epgChannelId != '' " +
+        "SELECT * FROM channel_sources WHERE sourceId IN (:sourceIds) AND epgChannelId IS NOT NULL AND epgChannelId != '' " +
             "AND (:key = '' OR nameKey LIKE '%' || :key || '%') " +
-            // "channels that have guide data": distinct epgChannelIds present in epg_programmes. The programme
+            // "channel_sources that have guide data": distinct epgChannelIds present in epg_programmes. The programme
             // table is already pruned to the retained window, so we don't time-filter here — that lets the
             // DISTINCT use the (epgChannelId, startMs) index as a fast skip-scan instead of scanning every
             // windowed row and running LOWER(TRIM) per row (was multi-second on big guides). epg_programmes
@@ -146,20 +208,20 @@ interface ChannelDao {
 
     /** Every channel with or without guide data, same order — the TV Guide with Show › Channels without guide on. */
     @Query(
-        "SELECT * FROM channels WHERE sourceId IN (:sourceIds) " +
+        "SELECT * FROM channel_sources WHERE sourceId IN (:sourceIds) " +
             "AND (:key = '' OR nameKey LIKE '%' || :key || '%') ORDER BY number ASC, name ASC LIMIT :limit",
     )
     suspend fun channelsForGuide(sourceIds: List<Long>, key: String, limit: Int): List<ChannelEntity>
 
     /** Channels matching these remoteIds (Xtream stream ids) — to resolve smart-matched channels in bulk
      *  without loading the whole channel table. */
-    @Query("SELECT * FROM channels WHERE sourceId IN (:sourceIds) AND remoteId IN (:remoteIds)")
+    @Query("SELECT * FROM channel_sources WHERE sourceId IN (:sourceIds) AND remoteId IN (:remoteIds)")
     suspend fun findByRemoteIds(sourceIds: List<Long>, remoteIds: List<String>): List<ChannelEntity>
 
-    @Query("SELECT * FROM channels WHERE sourceId = :sourceId AND remoteId IN (:remoteIds)")
+    @Query("SELECT * FROM channel_sources WHERE sourceId = :sourceId AND remoteId IN (:remoteIds)")
     suspend fun findByRemoteIds(sourceId: Long, remoteIds: List<String>): List<ChannelEntity>
 
-    @Query("SELECT remoteId FROM channels WHERE sourceId = :sourceId AND remoteId IS NOT NULL")
+    @Query("SELECT remoteId FROM channel_sources WHERE sourceId = :sourceId AND remoteId IS NOT NULL")
     suspend fun remoteIdsForSource(sourceId: Long): List<String>
 
     /**
@@ -167,7 +229,7 @@ interface ChannelDao {
      * coarse filter so the startup check never loads the whole catalogue; the caller confirms each
      * with `ProgressiveVideoUrl`.
      */
-    @Query("SELECT streamUrl FROM channels WHERE sourceId = :sourceId AND streamUrl LIKE :pattern LIMIT :limit")
+    @Query("SELECT streamUrl FROM channel_sources WHERE sourceId = :sourceId AND streamUrl LIKE :pattern LIMIT :limit")
     suspend fun streamUrlsLike(sourceId: Long, pattern: String, limit: Int): List<String>
 
     /**
@@ -179,19 +241,19 @@ interface ChannelDao {
      * is also in play. Without this translation the guide lands under `1283349` while the channel
      * looks up `npo1.nl`, and the rows are stored but never found.
      */
-    @Query("SELECT remoteId, epgChannelId FROM channels WHERE sourceId = :sourceId AND remoteId IS NOT NULL AND epgChannelId IS NOT NULL")
+    @Query("SELECT remoteId, epgChannelId FROM channel_sources WHERE sourceId = :sourceId AND remoteId IS NOT NULL AND epgChannelId IS NOT NULL")
     suspend fun guideKeysForSource(sourceId: Long): List<ChannelGuideKey>
 
     /** Any one stream id from this source — the "Test HLS support" probe needs a channel to ask about,
      *  and an already-synced playlist can supply one without a network round-trip. */
-    @Query("SELECT remoteId FROM channels WHERE sourceId = :sourceId AND remoteId IS NOT NULL LIMIT 1")
+    @Query("SELECT remoteId FROM channel_sources WHERE sourceId = :sourceId AND remoteId IS NOT NULL LIMIT 1")
     suspend fun anyRemoteId(sourceId: Long): String?
 
     /** Prune scope for the per-category sync fallback — see [MovieDao.remoteIdsInCategories]. */
-    @Query("SELECT remoteId FROM channels WHERE sourceId = :sourceId AND categoryId IN (:categoryIds) AND remoteId IS NOT NULL")
+    @Query("SELECT remoteId FROM channel_sources WHERE sourceId = :sourceId AND categoryId IN (:categoryIds) AND remoteId IS NOT NULL")
     suspend fun remoteIdsInCategories(sourceId: Long, categoryIds: List<Long>): List<String>
 
-    @Query("SELECT remoteId, id, contentHash, sortOrder FROM channels WHERE sourceId = :sourceId AND remoteId IS NOT NULL")
+    @Query("SELECT remoteId, id, contentHash, sortOrder FROM channel_sources WHERE sourceId = :sourceId AND remoteId IS NOT NULL")
     suspend fun contentHashesForSource(sourceId: Long): List<ContentHashProjection>
 
     /**
@@ -202,7 +264,7 @@ interface ChannelDao {
      * a row that is byte-identical and has merely slid down the list because the provider removed
      * something above it. One measured resync had 1,397 real changes producing 255,775 of those.
      */
-    @Query("UPDATE channels SET sortOrder = :sortOrder WHERE id = :id")
+    @Query("UPDATE channel_sources SET sortOrder = :sortOrder WHERE id = :id")
     suspend fun setSortOrder(id: Long, sortOrder: Int)
 
     /** One transaction for the whole batch; without it each statement pays its own commit. */
@@ -212,11 +274,11 @@ interface ChannelDao {
     }
 
     /** Every channel of a source in playlist order, with its number — what `PlaylistNumbering` works from. */
-    @Query("SELECT id, remoteId, sortOrder, number FROM channels WHERE sourceId = :sourceId ORDER BY sortOrder ASC, id ASC")
+    @Query("SELECT id, remoteId, sortOrder, number FROM channel_sources WHERE sourceId = :sourceId ORDER BY sortOrder ASC, id ASC")
     suspend fun numbersForSource(sourceId: Long): List<ChannelNumberProjection>
 
     /** Sets only the number, for the same reason [setSortOrder] sets only the position. */
-    @Query("UPDATE channels SET number = :number WHERE id = :id")
+    @Query("UPDATE channel_sources SET number = :number WHERE id = :id")
     suspend fun setNumber(id: Long, number: Int?)
 
     @Transaction
@@ -231,11 +293,11 @@ interface ChannelDao {
      * exactly -2. That is one statement, not 30,000 writes. The caller has already proved that the
      * span contains nothing but the rows it means to move — see `collapsePositionRuns`.
      */
-    @Query("UPDATE channels SET sortOrder = sortOrder + :delta WHERE sourceId = :sourceId AND sortOrder BETWEEN :fromSortOrder AND :toSortOrder")
+    @Query("UPDATE channel_sources SET sortOrder = sortOrder + :delta WHERE sourceId = :sourceId AND sortOrder BETWEEN :fromSortOrder AND :toSortOrder")
     suspend fun shiftSortOrders(sourceId: Long, fromSortOrder: Int, toSortOrder: Int, delta: Int)
 
     /** Takes [PARKED_SORT_ORDER] off the rows [applyPositionRanges] parked. */
-    @Query("UPDATE channels SET sortOrder = sortOrder - :parked WHERE sourceId = :sourceId AND sortOrder >= :parked / 2")
+    @Query("UPDATE channel_sources SET sortOrder = sortOrder - :parked WHERE sourceId = :sourceId AND sortOrder >= :parked / 2")
     suspend fun unparkSortOrders(sourceId: Long, parked: Int = PARKED_SORT_ORDER)
 
     /** Every range parks its rows (see [PARKED_SORT_ORDER]), so no range shifts a row twice. */
@@ -253,59 +315,59 @@ interface ChannelDao {
     suspend fun findByNumber(sourceIds: List<Long>, number: Int): List<ChannelEntity> =
         findByNumberUnordered(sourceIds, number).sortedBy { sourceIds.indexOf(it.sourceId) }
 
-    @Query("SELECT * FROM channels WHERE sourceId IN (:sourceIds) AND number = :number ORDER BY sourceId ASC, sortOrder ASC, name ASC, id ASC")
+    @Query("SELECT * FROM channel_sources WHERE sourceId IN (:sourceIds) AND number = :number ORDER BY sourceId ASC, sortOrder ASC, name ASC, id ASC")
     suspend fun findByNumberUnordered(sourceIds: List<Long>, number: Int): List<ChannelEntity>
 
     /** Bounded window of channels in provider order AFTER [afterSortOrder]/[afterId] within a category.
      *  Combined with [channelsBeforeCategory] to build a neighbourhood around a tuned channel.
      *  Ordered by (sortOrder, id) to match the cursor predicate — avoids mismatch when sortOrder ties. */
-    @Query("SELECT * FROM channels WHERE categoryId = :categoryId AND (sortOrder > :afterSortOrder OR (sortOrder = :afterSortOrder AND id > :afterId)) ORDER BY sortOrder ASC, id ASC LIMIT :limit")
+    @Query("SELECT * FROM channel_sources WHERE categoryId = :categoryId AND (sortOrder > :afterSortOrder OR (sortOrder = :afterSortOrder AND id > :afterId)) ORDER BY sortOrder ASC, id ASC LIMIT :limit")
     suspend fun channelsAfterCategory(categoryId: Long, afterSortOrder: Int, afterId: Long, limit: Int): List<ChannelEntity>
 
     /** Bounded window of channels in provider order BEFORE [beforeSortOrder]/[beforeId] within a category. */
-    @Query("SELECT * FROM channels WHERE categoryId = :categoryId AND (sortOrder < :beforeSortOrder OR (sortOrder = :beforeSortOrder AND id < :beforeId)) ORDER BY sortOrder DESC, id DESC LIMIT :limit")
+    @Query("SELECT * FROM channel_sources WHERE categoryId = :categoryId AND (sortOrder < :beforeSortOrder OR (sortOrder = :beforeSortOrder AND id < :beforeId)) ORDER BY sortOrder DESC, id DESC LIMIT :limit")
     suspend fun channelsBeforeCategory(categoryId: Long, beforeSortOrder: Int, beforeId: Long, limit: Int): List<ChannelEntity>
 
     /** Bounded window of channels in provider order AFTER [afterSortOrder]/[afterId] within a source. */
-    @Query("SELECT * FROM channels WHERE sourceId = :sourceId AND (sortOrder > :afterSortOrder OR (sortOrder = :afterSortOrder AND id > :afterId)) ORDER BY sortOrder ASC, id ASC LIMIT :limit")
+    @Query("SELECT * FROM channel_sources WHERE sourceId = :sourceId AND (sortOrder > :afterSortOrder OR (sortOrder = :afterSortOrder AND id > :afterId)) ORDER BY sortOrder ASC, id ASC LIMIT :limit")
     suspend fun channelsAfterSource(sourceId: Long, afterSortOrder: Int, afterId: Long, limit: Int): List<ChannelEntity>
 
     /** Bounded window of channels in provider order BEFORE [beforeSortOrder]/[beforeId] within a source. */
-    @Query("SELECT * FROM channels WHERE sourceId = :sourceId AND (sortOrder < :beforeSortOrder OR (sortOrder = :beforeSortOrder AND id < :beforeId)) ORDER BY sortOrder DESC, id DESC LIMIT :limit")
+    @Query("SELECT * FROM channel_sources WHERE sourceId = :sourceId AND (sortOrder < :beforeSortOrder OR (sortOrder = :beforeSortOrder AND id < :beforeId)) ORDER BY sortOrder DESC, id DESC LIMIT :limit")
     suspend fun channelsBeforeSource(sourceId: Long, beforeSortOrder: Int, beforeId: Long, limit: Int): List<ChannelEntity>
 
-    @Query("DELETE FROM channels WHERE sourceId = :sourceId AND remoteId IN (:remoteIds)")
+    @Query("DELETE FROM channel_sources WHERE sourceId = :sourceId AND remoteId IN (:remoteIds)")
     suspend fun deleteByRemoteIds(sourceId: Long, remoteIds: List<String>)
 
     // --- Browsing (each list has a playlist-order and an A–Z variant; the sort chip picks one) ---
-    @Query("SELECT * FROM channels WHERE categoryId = :categoryId ORDER BY sortOrder ASC, name ASC")
+    @Query("SELECT * FROM channel_sources WHERE categoryId = :categoryId ORDER BY sortOrder ASC, name ASC")
     fun pagingByCategory(categoryId: Long): PagingSource<Int, ChannelEntity>
 
-    @Query("SELECT * FROM channels WHERE categoryId = :categoryId ORDER BY nameKey ASC, name ASC")
+    @Query("SELECT * FROM channel_sources WHERE categoryId = :categoryId ORDER BY nameKey ASC, name ASC")
     fun pagingByCategoryAlpha(categoryId: Long): PagingSource<Int, ChannelEntity>
 
-    @Query("SELECT * FROM channels WHERE sourceId IN (:sourceIds) ORDER BY nameKey ASC, name ASC")
+    @Query("SELECT * FROM channel_sources WHERE sourceId IN (:sourceIds) ORDER BY nameKey ASC, name ASC")
     fun pagingAll(sourceIds: List<Long>): PagingSource<Int, ChannelEntity>
 
     /** Playlist by playlist in the order of [sourceIds], each in its provider's own order. */
     fun pagingAllOriginal(sourceIds: List<Long>): PagingSource<Int, ChannelEntity> =
         pagedInPlaylistOrder(sourceIds, ::pagingAllBySource)
 
-    @Query("SELECT * FROM channels WHERE sourceId IN (:sourceIds) ORDER BY sourceId ASC, sortOrder ASC, name ASC")
+    @Query("SELECT * FROM channel_sources WHERE sourceId IN (:sourceIds) ORDER BY sourceId ASC, sortOrder ASC, name ASC")
     fun pagingAllBySource(sourceIds: List<Long>): PagingSource<Int, ChannelEntity>
 
     // --- Catch-up rail: every channel whose provider advertises an archive. A filter over the same
     //     rows as ALL, so it needs no sync work and stays correct after every re-sync. Deliberately
     //     independent of the guide: `catchup` comes from the playlist, so these lists are populated
     //     even for a user with no EPG at all (who is exactly the person looking for them).
-    @Query("SELECT * FROM channels WHERE sourceId IN (:sourceIds) AND catchup = 1 ORDER BY nameKey ASC, name ASC")
+    @Query("SELECT * FROM channel_sources WHERE sourceId IN (:sourceIds) AND catchup = 1 ORDER BY nameKey ASC, name ASC")
     fun pagingCatchup(sourceIds: List<Long>): PagingSource<Int, ChannelEntity>
 
     /** As [pagingAllOriginal], the channels with an archive. */
     fun pagingCatchupOriginal(sourceIds: List<Long>): PagingSource<Int, ChannelEntity> =
         pagedInPlaylistOrder(sourceIds, ::pagingCatchupBySource)
 
-    @Query("SELECT * FROM channels WHERE sourceId IN (:sourceIds) AND catchup = 1 ORDER BY sourceId ASC, sortOrder ASC, name ASC")
+    @Query("SELECT * FROM channel_sources WHERE sourceId IN (:sourceIds) AND catchup = 1 ORDER BY sourceId ASC, sortOrder ASC, name ASC")
     fun pagingCatchupBySource(sourceIds: List<Long>): PagingSource<Int, ChannelEntity>
 
     // --- Manual order (Move) — LEFT JOIN content_order; a row with a saved position keeps it, the rest
@@ -314,18 +376,18 @@ interface ChannelDao {
      *  around them — the same rule as `placePinned` for categories. */
     @Query(
             "WITH base AS (SELECT c.id AS id, c.sortOrder AS so, c.name AS nm, c.nameKey AS nk, 0 AS mp, o.position AS pos " +
-            "FROM channels c " +
+            "FROM channel_sources c " +
             "LEFT JOIN content_order o ON o.itemId = c.id AND o.profileId = :profileId AND o.mediaType = 'LIVE' AND o.contextKey = :contextKey " +
             "WHERE c.categoryId = :categoryId), " +
             "slots AS (SELECT id, pos - (ROW_NUMBER() OVER (ORDER BY pos, id) - 1) AS slot, 0 AS grp, pos AS tie FROM base WHERE pos IS NOT NULL " +
             "UNION ALL SELECT id, ROW_NUMBER() OVER (ORDER BY CASE WHEN :alpha THEN nk END, mp, so, nm) - 1 AS slot, 1 AS grp, 0 AS tie FROM base WHERE pos IS NULL) " +
-            "SELECT c.* FROM channels c INNER JOIN slots sl ON sl.id = c.id ORDER BY sl.slot, sl.grp, sl.tie",
+            "SELECT c.* FROM channel_sources c INNER JOIN slots sl ON sl.id = c.id ORDER BY sl.slot, sl.grp, sl.tie",
     )
     fun pagingByCategoryManual(categoryId: Long, profileId: Long, contextKey: String, alpha: Boolean): PagingSource<Int, ChannelEntity>
 
 
     @Query(
-        "SELECT c.* FROM channels c " +
+        "SELECT c.* FROM channel_sources c " +
             "INNER JOIN favorites f ON f.itemId = c.id AND f.mediaType = 'LIVE' " +
             "LEFT JOIN content_order o ON o.itemId = c.id AND o.profileId = :profileId AND o.mediaType = 'LIVE' AND o.contextKey = :contextKey " +
             "WHERE f.profileId = :profileId AND c.sourceId IN (:sourceIds) " +
@@ -337,12 +399,12 @@ interface ChannelDao {
      *  [alpha] (A–Z) or the playlist order around them. */
     @Query(
             "WITH base AS (SELECT c.id AS id, c.sortOrder AS so, c.name AS nm, c.nameKey AS nk, 0 AS mp, o.position AS pos " +
-            "FROM channels c " +
+            "FROM channel_sources c " +
             "LEFT JOIN content_order o ON o.itemId = c.id AND o.profileId = :profileId AND o.mediaType = 'LIVE' AND o.contextKey = :contextKey " +
             "WHERE c.categoryId = :categoryId), " +
             "slots AS (SELECT id, pos - (ROW_NUMBER() OVER (ORDER BY pos, id) - 1) AS slot, 0 AS grp, pos AS tie FROM base WHERE pos IS NOT NULL " +
             "UNION ALL SELECT id, ROW_NUMBER() OVER (ORDER BY CASE WHEN :alpha THEN nk END, mp, so, nm) - 1 AS slot, 1 AS grp, 0 AS tie FROM base WHERE pos IS NULL) " +
-            "SELECT c.* FROM channels c INNER JOIN slots sl ON sl.id = c.id ORDER BY sl.slot, sl.grp, sl.tie LIMIT :limit",
+            "SELECT c.* FROM channel_sources c INNER JOIN slots sl ON sl.id = c.id ORDER BY sl.slot, sl.grp, sl.tie LIMIT :limit",
     )
     suspend fun snapshotByCategoryManual(categoryId: Long, profileId: Long, contextKey: String, alpha: Boolean, limit: Int): List<ChannelEntity>
 
@@ -351,19 +413,19 @@ interface ChannelDao {
     suspend fun snapshotAll(sourceIds: List<Long>, limit: Int): List<ChannelEntity> =
         listedInPlaylistOrder(sourceIds, limit, ::snapshotAllBySource)
 
-    @Query("SELECT * FROM channels WHERE sourceId IN (:sourceIds) ORDER BY sourceId ASC, sortOrder ASC, name ASC LIMIT :limit")
+    @Query("SELECT * FROM channel_sources WHERE sourceId IN (:sourceIds) ORDER BY sourceId ASC, sortOrder ASC, name ASC LIMIT :limit")
     suspend fun snapshotAllBySource(sourceIds: List<Long>, limit: Int): List<ChannelEntity>
 
     /** Bounded snapshot of the Catch-up rail in provider order — the in-player category sheet's pick. */
     suspend fun snapshotCatchup(sourceIds: List<Long>, limit: Int): List<ChannelEntity> =
         listedInPlaylistOrder(sourceIds, limit, ::snapshotCatchupBySource)
 
-    @Query("SELECT * FROM channels WHERE sourceId IN (:sourceIds) AND catchup = 1 ORDER BY sourceId ASC, sortOrder ASC, name ASC LIMIT :limit")
+    @Query("SELECT * FROM channel_sources WHERE sourceId IN (:sourceIds) AND catchup = 1 ORDER BY sourceId ASC, sortOrder ASC, name ASC LIMIT :limit")
     suspend fun snapshotCatchupBySource(sourceIds: List<Long>, limit: Int): List<ChannelEntity>
 
     /** Bounded snapshot of Favorites in manual order, for the Move session's in-memory reorder. */
     @Query(
-        "SELECT c.* FROM channels c " +
+        "SELECT c.* FROM channel_sources c " +
             "INNER JOIN favorites f ON f.itemId = c.id AND f.mediaType = 'LIVE' " +
             "LEFT JOIN content_order o ON o.itemId = c.id AND o.profileId = :profileId AND o.mediaType = 'LIVE' AND o.contextKey = :contextKey " +
             "WHERE f.profileId = :profileId AND c.sourceId IN (:sourceIds) " +
@@ -372,108 +434,109 @@ interface ChannelDao {
     suspend fun snapshotFavoritesManual(profileId: Long, contextKey: String, sourceIds: List<Long>, limit: Int): List<ChannelEntity>
 
     // --- Counts ---
-    @Query("SELECT COUNT(*) FROM channels WHERE categoryId = :categoryId")
+    @Query("SELECT COUNT(*) FROM channel_sources WHERE categoryId = :categoryId")
     fun countByCategory(categoryId: Long): Flow<Int>
 
     /** [countByCategory] for every category of [sourceIds] at once — the counts beside each Live TV group. */
     @Query(
-        "SELECT categoryId, COUNT(*) AS itemCount FROM channels " +
+        "SELECT categoryId, COUNT(*) AS itemCount FROM channel_sources " +
             "WHERE sourceId IN (:sourceIds) AND categoryId IS NOT NULL GROUP BY categoryId",
     )
     fun observeCountsByCategory(sourceIds: List<Long>): Flow<List<CategoryItemCount>>
 
-    @Query("SELECT COUNT(*) FROM channels WHERE sourceId IN (:sourceIds)")
+    @Query("SELECT COUNT(*) FROM channel_sources WHERE sourceId IN (:sourceIds)")
     fun countAll(sourceIds: List<Long>): Flow<Int>
 
     /** "All Channels" count with hidden categories excluded (matches the filtered ALL list). */
     @Query(
-        "SELECT COUNT(*) FROM channels WHERE sourceId IN (:sourceIds) " +
+        "SELECT COUNT(*) FROM channel_sources WHERE sourceId IN (:sourceIds) " +
             "AND (categoryId IS NULL OR categoryId NOT IN (:excludedCategoryIds))",
     )
     fun countAllExcluding(sourceIds: List<Long>, excludedCategoryIds: List<Long>): Flow<Int>
 
     /** Whether [sourceIds] hold a channel filed under no category — only All channels lists those. */
-    @Query("SELECT EXISTS(SELECT 1 FROM channels WHERE categoryId IS NULL AND sourceId IN (:sourceIds))")
+    @Query("SELECT EXISTS(SELECT 1 FROM channel_sources WHERE categoryId IS NULL AND sourceId IN (:sourceIds))")
     fun observeHasUncategorised(sourceIds: List<Long>): Flow<Boolean>
 
-    @Query("SELECT COUNT(*) FROM channels WHERE sourceId = :sourceId")
+    @Query("SELECT COUNT(*) FROM channel_sources WHERE sourceId = :sourceId")
     suspend fun countForSourceOnce(sourceId: Long): Int
 
     /** Observed catch-up channel count — drives the Live TV list count AND whether the Catch-up rail
      *  entry is offered at all (a provider with no archive must not get a permanently empty folder). */
-    @Query("SELECT COUNT(*) FROM channels WHERE sourceId IN (:sourceIds) AND catchup = 1")
+    @Query("SELECT COUNT(*) FROM channel_sources WHERE sourceId IN (:sourceIds) AND catchup = 1")
     fun observeCatchupCount(sourceIds: List<Long>): Flow<Int>
 
     /** [observeCatchupCount] without the channels filed under [excluded] (locked categories). */
     @Query(
-        "SELECT COUNT(*) FROM channels WHERE sourceId IN (:sourceIds) AND catchup = 1 " +
+        "SELECT COUNT(*) FROM channel_sources WHERE sourceId IN (:sourceIds) AND catchup = 1 " +
             "AND (categoryId IS NULL OR categoryId NOT IN (:excluded))",
     )
     fun observeCatchupCountExcluding(sourceIds: List<Long>, excluded: List<Long>): Flow<Int>
 
-    // --- Search (FTS4) ---
+    // --- Search (legacy substring until Phase 1.4 switches readers to LogicalChannelDao's FTS) ---
     @Query(
-        "SELECT * FROM channels WHERE sourceId IN (:sourceIds) " +
-            "AND id IN (SELECT rowid FROM channels_fts WHERE channels_fts MATCH :query) ORDER BY nameKey ASC, name ASC",
+        "SELECT * FROM channel_sources WHERE sourceId IN (:sourceIds) " +
+            "AND nameKey LIKE '%' || :query || '%' ORDER BY nameKey ASC, name ASC",
     )
     fun search(query: String, sourceIds: List<Long>): PagingSource<Int, ChannelEntity>
 
     // --- Inline folder-scoped search (substring LIKE, matches the user's expectation) ---
-    @Query("SELECT * FROM channels WHERE sourceId IN (:sourceIds) AND nameKey LIKE '%' || :key || '%' ORDER BY nameKey ASC, name ASC")
+    @Query("SELECT * FROM channel_sources WHERE sourceId IN (:sourceIds) AND nameKey LIKE '%' || :key || '%' ORDER BY nameKey ASC, name ASC")
     fun searchAll(key: String, sourceIds: List<Long>): PagingSource<Int, ChannelEntity>
 
-    @Query("SELECT * FROM channels WHERE categoryId = :categoryId AND nameKey LIKE '%' || :key || '%' ORDER BY sortOrder ASC, name ASC")
+    @Query("SELECT * FROM channel_sources WHERE categoryId = :categoryId AND nameKey LIKE '%' || :key || '%' ORDER BY sortOrder ASC, name ASC")
     fun searchInCategory(key: String, categoryId: Long): PagingSource<Int, ChannelEntity>
 
-    @Query("SELECT * FROM channels WHERE sourceId IN (:sourceIds) AND catchup = 1 AND nameKey LIKE '%' || :key || '%' ORDER BY nameKey ASC, name ASC")
+    @Query("SELECT * FROM channel_sources WHERE sourceId IN (:sourceIds) AND catchup = 1 AND nameKey LIKE '%' || :key || '%' ORDER BY nameKey ASC, name ASC")
     fun searchCatchup(key: String, sourceIds: List<Long>): PagingSource<Int, ChannelEntity>
 
     /** Bounded list for global search (across all of a profile's sources). */
-    @Query("SELECT * FROM channels WHERE sourceId IN (:sourceIds) AND nameKey LIKE '%' || :key || '%' ORDER BY nameKey ASC, name ASC LIMIT :limit")
+    @Query("SELECT * FROM channel_sources WHERE sourceId IN (:sourceIds) AND nameKey LIKE '%' || :key || '%' ORDER BY nameKey ASC, name ASC LIMIT :limit")
     suspend fun searchList(key: String, sourceIds: List<Long>, limit: Int): List<ChannelEntity>
 
     /** Global search with the channel's category name joined in — lets results show "category · #number"
      *  so near-identical feeds (e.g. several "ABC") are distinguishable. */
     @Query(
-        "SELECT c.*, cat.name AS categoryName FROM channels c " +
+        "SELECT c.*, cat.name AS categoryName FROM channel_sources c " +
             "LEFT JOIN categories cat ON c.categoryId = cat.id " +
             "WHERE c.sourceId IN (:sourceIds) AND c.nameKey LIKE '%' || :key || '%' " +
             "ORDER BY c.nameKey ASC, c.name ASC LIMIT :limit",
     )
     suspend fun searchListDetailed(key: String, sourceIds: List<Long>, limit: Int): List<ChannelSearchResult>
 
-    /** FTS-backed variant of [searchListDetailed] for global as-you-type search (see MovieDao.searchListFts). */
-    @Query(
-        "SELECT c.*, cat.name AS categoryName FROM channels c " +
-            "LEFT JOIN categories cat ON c.categoryId = cat.id " +
-            "WHERE c.sourceId IN (:sourceIds) " +
-            "AND c.id IN (SELECT rowid FROM channels_fts WHERE channels_fts MATCH :ftsQuery) " +
-            "ORDER BY c.nameKey ASC, c.name ASC LIMIT :limit",
-    )
-    suspend fun searchListDetailedFts(ftsQuery: String, sourceIds: List<Long>, limit: Int): List<ChannelSearchResult>
+    /**
+     * Legacy source-row variant of [searchListDetailed] used by pre-full-split readers. The channel
+     * FTS index now belongs to logical `channels` (v60), so this falls back to a substring match on
+     * the first search term until Phase 1.4 moves these readers to LogicalChannelDao.
+     */
+    suspend fun searchListDetailedFts(ftsQuery: String, sourceIds: List<Long>, limit: Int): List<ChannelSearchResult> {
+        val first = ftsQuery.split(Regex("\\s+")).firstOrNull { it.isNotBlank() }
+            ?.removeSuffix("*")?.lowercase() ?: return emptyList()
+        return searchListDetailed(first, sourceIds, limit)
+    }
 
     @Query(
-        "SELECT c.* FROM channels c INNER JOIN favorites f ON f.itemId = c.id AND f.mediaType = 'LIVE' " +
+        "SELECT c.* FROM channel_sources c INNER JOIN favorites f ON f.itemId = c.id AND f.mediaType = 'LIVE' " +
             "WHERE f.profileId = :profileId AND c.sourceId IN (:sourceIds) AND c.nameKey LIKE '%' || :key || '%' ORDER BY f.addedAt DESC",
     )
     fun searchFavorites(key: String, profileId: Long, sourceIds: List<Long>): PagingSource<Int, ChannelEntity>
 
     @Query(
-        "SELECT c.* FROM channels c INNER JOIN watch_history h ON h.itemId = c.id AND h.mediaType = 'LIVE' " +
+        "SELECT c.* FROM channel_sources c INNER JOIN watch_history h ON h.itemId = c.id AND h.mediaType = 'LIVE' " +
             "WHERE h.profileId = :profileId AND c.sourceId IN (:sourceIds) AND c.nameKey LIKE '%' || :key || '%' ORDER BY h.watchedAt DESC",
     )
     fun searchHistory(key: String, profileId: Long, sourceIds: List<Long>): PagingSource<Int, ChannelEntity>
 
     // --- Favorites / History (profile-scoped) ---
     @Query(
-        "SELECT c.* FROM channels c " +
+        "SELECT c.* FROM channel_sources c " +
             "INNER JOIN favorites f ON f.itemId = c.id AND f.mediaType = 'LIVE' " +
             "WHERE f.profileId = :profileId ORDER BY f.addedAt DESC",
     )
     fun pagingFavorites(profileId: Long): PagingSource<Int, ChannelEntity>
 
     @Query(
-        "SELECT c.* FROM channels c " +
+        "SELECT c.* FROM channel_sources c " +
             "INNER JOIN favorites f ON f.itemId = c.id AND f.mediaType = 'LIVE' " +
             "WHERE f.profileId = :profileId ORDER BY c.nameKey ASC, c.id ASC",
     )
@@ -482,34 +545,34 @@ interface ChannelDao {
     // Counts via the same join the list uses, so the badge can't show favorites whose channel id went
     // stale on a re-sync (the old "(2) but the folder is empty" bug) before the relink purges them.
     @Query(
-        "SELECT COUNT(*) FROM favorites f INNER JOIN channels c ON c.id = f.itemId " +
+        "SELECT COUNT(*) FROM favorites f INNER JOIN channel_sources c ON c.id = f.itemId " +
             "WHERE f.profileId = :profileId AND f.mediaType = 'LIVE' AND c.sourceId IN (:sourceIds)",
     )
     fun countFavorites(profileId: Long, sourceIds: List<Long>): Flow<Int>
 
     /** History rail count, joined to channels so it can honor the active-playlist filter. */
     @Query(
-        "SELECT COUNT(*) FROM watch_history h INNER JOIN channels c ON c.id = h.itemId " +
+        "SELECT COUNT(*) FROM watch_history h INNER JOIN channel_sources c ON c.id = h.itemId " +
             "WHERE h.profileId = :profileId AND h.mediaType = 'LIVE' AND c.sourceId IN (:sourceIds)",
     )
     fun countHistory(profileId: Long, sourceIds: List<Long>): Flow<Int>
 
     /** [countFavorites] without the channels filed under [excluded] (locked categories). */
     @Query(
-        "SELECT COUNT(*) FROM favorites f INNER JOIN channels c ON c.id = f.itemId WHERE f.profileId = :profileId " +
+        "SELECT COUNT(*) FROM favorites f INNER JOIN channel_sources c ON c.id = f.itemId WHERE f.profileId = :profileId " +
             "AND f.mediaType = 'LIVE' AND c.sourceId IN (:sourceIds) AND (c.categoryId IS NULL OR c.categoryId NOT IN (:excluded))",
     )
     fun countFavoritesExcluding(profileId: Long, sourceIds: List<Long>, excluded: List<Long>): Flow<Int>
 
     /** [countHistory] without the channels filed under [excluded] (locked categories). */
     @Query(
-        "SELECT COUNT(*) FROM watch_history h INNER JOIN channels c ON c.id = h.itemId WHERE h.profileId = :profileId " +
+        "SELECT COUNT(*) FROM watch_history h INNER JOIN channel_sources c ON c.id = h.itemId WHERE h.profileId = :profileId " +
             "AND h.mediaType = 'LIVE' AND c.sourceId IN (:sourceIds) AND (c.categoryId IS NULL OR c.categoryId NOT IN (:excluded))",
     )
     fun countHistoryExcluding(profileId: Long, sourceIds: List<Long>, excluded: List<Long>): Flow<Int>
 
     @Query(
-        "SELECT c.* FROM channels c " +
+        "SELECT c.* FROM channel_sources c " +
             "INNER JOIN watch_history h ON h.itemId = c.id AND h.mediaType = 'LIVE' " +
             "WHERE h.profileId = :profileId AND c.sourceId IN (:sourceIds) ORDER BY h.watchedAt DESC",
     )
@@ -517,14 +580,14 @@ interface ChannelDao {
 
     /** Recently-watched row at the top of Live TV. */
     @Query(
-        "SELECT c.* FROM channels c " +
+        "SELECT c.* FROM channel_sources c " +
             "INNER JOIN watch_history h ON h.itemId = c.id AND h.mediaType = 'LIVE' " +
             "WHERE h.profileId = :profileId ORDER BY h.watchedAt DESC LIMIT :limit",
     )
     fun recentlyWatched(profileId: Long, limit: Int): Flow<List<ChannelEntity>>
 
     @Query(
-        "SELECT c.*, h.watchedAt FROM channels c " +
+        "SELECT c.*, h.watchedAt FROM channel_sources c " +
             "INNER JOIN watch_history h ON h.itemId = c.id AND h.mediaType = 'LIVE' " +
             "WHERE h.profileId = :profileId ORDER BY h.watchedAt DESC LIMIT :limit",
     )
@@ -532,7 +595,7 @@ interface ChannelDao {
 
     /** Recently-watched live channels, filtered to the active playlist ids before the LIMIT is applied. */
     @Query(
-        "SELECT c.*, h.watchedAt FROM channels c " +
+        "SELECT c.*, h.watchedAt FROM channel_sources c " +
             "INNER JOIN watch_history h ON h.itemId = c.id AND h.mediaType = 'LIVE' " +
             "WHERE h.profileId = :profileId AND c.sourceId IN (:sourceIds) " +
             "ORDER BY h.watchedAt DESC LIMIT :limit",
@@ -543,3 +606,6 @@ interface ChannelDao {
         limit: Int,
     ): Flow<List<ChannelWithWatchedAt>>
 }
+
+/** Temporary compatibility alias; see file KDoc. */
+typealias ChannelDao = ChannelSourceDao

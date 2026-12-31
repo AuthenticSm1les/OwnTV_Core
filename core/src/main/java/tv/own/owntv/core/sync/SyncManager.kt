@@ -74,8 +74,9 @@ class SyncManager(
     jellyfinEpisodes: tv.own.owntv.core.jellyfin.JellyfinEpisodes,
     private val jellyfinProgress: tv.own.owntv.core.jellyfin.JellyfinProgress,
     metadataDao: tv.own.owntv.core.database.dao.MetadataDao,
+    private val channelAssignment: ChannelAssignmentCoordinator,
 ) {
-    private val support = SyncSupport(categoryDao, channelDao, movieDao, seriesDao, sourceDao, customize, settings)
+    private val support = SyncSupport(categoryDao, channelDao, movieDao, seriesDao, sourceDao, customize, settings, channelAssignment)
     private val xtreamSyncer = XtreamSyncer(xtream, bulkInsertHelper, support)
     private val m3uSyncer = M3uSyncer(context, sourceDao, categoryDao, channelDao, movieDao, seriesDao, m3u, http, bulkInsertHelper, support)
     private val stalkerSyncer = StalkerSyncer(stalkerClient, stalkerAuth, bulkInsertHelper, support, sourceDao, catalogBackfillDao, catalogPriority, PortalCeilingStore(context))
@@ -151,6 +152,22 @@ class SyncManager(
                             jellyfinSyncer.sync(source, progress, stats, effective)
                             jellyfinProgress.pull(source, effective.movies, effective.series)
                         }
+                    }
+                    // Full-split Phase 1.2: after a successful live pass (post-prune, outside the
+                    // bulk-insert index-drop block) run the transactional assigner/reconcile so new
+                    // source rows get logical channels and existing ones keep theirs while logical
+                    // metadata (primary/name/categories/EPG/catch-up/aliases) is refreshed. A
+                    // failed/cancelled pass never reaches here, so partial refreshes never prune or
+                    // destroy membership.
+                    if (effective.live) {
+                        val reconcileStarted = SystemClock.elapsedRealtime()
+                        val assigned = support.reconcileLive(source.id)
+                        Log.i(
+                            TAG,
+                            "live reconcile sourceId=${source.id} rows=${assigned.size} " +
+                                "created=${assigned.count { it.createdChannel }} revived=${assigned.count { it.revivedDormant }} " +
+                                "ms=${SystemClock.elapsedRealtime() - reconcileStarted}",
+                        )
                     }
                     // Stamp lastSyncAt only when this pass covered every enabled+constrained section.
                     // A staged partial pass leaves it null; the background remainder worker stamps via

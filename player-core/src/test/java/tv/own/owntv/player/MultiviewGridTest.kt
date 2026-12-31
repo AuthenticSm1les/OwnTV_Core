@@ -21,7 +21,10 @@ import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.core.database.entity.SourceEntity
 import tv.own.owntv.core.i18n.LocaleStore
 import tv.own.owntv.core.live.OpenStreamRegistry
+import tv.own.owntv.core.model.LiveChannelRef
+import tv.own.owntv.core.model.ResolvedLiveSource
 import tv.own.owntv.core.model.SourceType
+import tv.own.owntv.core.model.TunePlan
 import tv.own.owntv.core.network.ConnectivityObserver
 import tv.own.owntv.core.network.StreamingHttpClient
 import tv.own.owntv.core.player.PlaybackPrefsStore
@@ -63,6 +66,35 @@ class MultiviewGridTest {
 
     @After
     fun tearDown() = grid.releaseAll()
+
+    @Test
+    fun `a logical tile keeps its channel ref and tune plan and plays the chosen source`() {
+        val logicalStarted = mutableListOf<Triple<Long, Long, String>>()
+        val logicalGrid = MultiviewGrid(
+            pool, registry, maxTiles = 4,
+            logicalTune = { _, ref, plan, muted ->
+                val chosen = plan.chosen!!
+                logicalStarted += Triple(ref.channelId, chosen.sourceRowId, "${chosen.url}:${muted()}")
+            },
+            logicalSourceOf = { playlist() },
+        )
+        try {
+            val ref = LiveChannelRef(channelId = 8, identityKey = "n:c8", name = "C8")
+            val plan = TunePlan(
+                channelId = 8,
+                candidates = listOf(ResolvedLiveSource(8, 81, 1, url = "http://h/81.ts")),
+                chosen = ResolvedLiveSource(8, 81, 1, url = "http://h/81.ts"),
+            )
+            logicalGrid.fill(0, ref, plan)
+            idle()
+            assertEquals(ref, logicalGrid.tiles[0].channelRef)
+            assertEquals(plan, logicalGrid.tiles[0].tunePlan)
+            assertEquals(listOf(Triple(8L, 81L, "http://h/81.ts:false")), logicalStarted)
+            assertEquals(1, open)
+        } finally {
+            logicalGrid.releaseAll()
+        }
+    }
 
     @Test
     fun theFirstTileHasTheSoundAndTheNextOnesDoNot() {

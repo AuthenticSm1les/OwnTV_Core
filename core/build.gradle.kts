@@ -33,6 +33,14 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Core's own version, for state that must not outlive the core that wrote it (provider lessons).
         buildConfigField("String", "CORE_VERSION", "\"${project.version}\"")
+        // TODO(fullsplit): BLOCKER — development-only destructive schema reset for the v60 fresh
+        // schema (no 59→60 migration yet). Off unless `-Powntv.fullsplitDevWipe=true`; release builds
+        // must keep the strict builder and this flag false. Remove when Migration59To60 ships.
+        buildConfigField(
+            "boolean",
+            "FULLSPLIT_DEV_WIPE",
+            providers.gradleProperty("owntv.fullsplitDevWipe").orNull ?: "false",
+        )
     }
 
     buildFeatures {

@@ -22,10 +22,18 @@ import tv.own.owntv.core.live.OpenStreamRegistry
 import tv.own.owntv.core.live.StreamGrant
 import tv.own.owntv.core.live.StreamPurpose
 import tv.own.owntv.core.live.connectionBudget
+import tv.own.owntv.core.model.LiveChannelRef
+import tv.own.owntv.core.model.ResolvedLiveSource
+import tv.own.owntv.core.model.TunePlan
 
 /** One tile of the grid: empty, playing a channel, or explaining why it could not start. */
 data class MultiviewTile(
+    /** Legacy source-row identity (kept for pre-migration App callers). */
     val channel: ChannelEntity? = null,
+    /** Full-split logical channel identity; the user-facing tile row when set. */
+    val channelRef: LiveChannelRef? = null,
+    /** Full-split per-tile tune plan (ordered source candidates for [channelRef]). */
+    val tunePlan: TunePlan? = null,
     /** Set when the playlist had no connection to spare — the tile shows this instead of a picture. */
     val refusal: StreamGrant.Refused? = null,
     /**
@@ -34,7 +42,9 @@ data class MultiviewTile(
      */
     val deviceLimit: Boolean = false,
 ) {
-    val isEmpty: Boolean get() = channel == null && refusal == null && !deviceLimit
+    val isEmpty: Boolean get() = channel == null && channelRef == null && refusal == null && !deviceLimit
+    /** The chosen/primary concrete source row this tile plays. */
+    val selectedSource: ResolvedLiveSource? get() = tunePlan?.chosen ?: tunePlan?.candidates?.firstOrNull()
 }
 
 /**
@@ -61,14 +71,15 @@ class MultiviewGrid(
     private val registry: OpenStreamRegistry,
     /** The **most** tiles this grid may have, from Settings — not how many it opens with. */
     private val maxTiles: Int,
-    /** The playlist a channel came from, for what it allows. */
-    private val sourceOf: suspend (ChannelEntity) -> SourceEntity?,
-    /**
-     * Starts a channel on a tile's engine: [LiveTuneController.playTile], behind the app's own checks.
-     * `muted` is asked when the stream starts, because the sound can move while a link is being minted.
-     */
-    private val tune: suspend (engine: LivePreviewEngine, channel: ChannelEntity, muted: () -> Boolean) -> Unit,
+    /** Legacy playlist lookup; optional when the grid is used with full-split logical callbacks only. */
+    private val sourceOf: suspend (ChannelEntity) -> SourceEntity? = { null },
+    /** Legacy tile tune callback; optional when [logicalTune] is provided. */
+    private val tune: suspend (engine: LivePreviewEngine, channel: ChannelEntity, muted: () -> Boolean) -> Unit = { _, _, _ -> },
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+    /** Full-split tile tune hook ([LiveTuneController.playTile] logical overload); null adapts via [tune]. */
+    private val logicalTune: (suspend (LivePreviewEngine, LiveChannelRef, TunePlan, () -> Boolean) -> Unit)? = null,
+    /** Full-split playlist lookup for connection budget; falls back to [sourceOf] on a synthetic row. */
+    private val logicalSourceOf: (suspend (ResolvedLiveSource) -> SourceEntity?)? = null,
 ) {
     /**
      * The tiles on screen now. Grows and shrinks from the end only, which is what keeps a tile's
@@ -113,7 +124,7 @@ class MultiviewGrid(
     }
 
     fun setSoundOnly(tile: Int, value: Boolean) {
-        if (tiles.getOrNull(tile)?.channel == null) return
+        if (!hasChannel(tile)) return
         pool.setSoundOnly(tile, value)
         if (value) {
             if (tile !in soundOnly) soundOnly.add(tile)
@@ -125,7 +136,7 @@ class MultiviewGrid(
 
     /** Give the sound to a filled tile. An empty one keeps whatever had it — there is nothing to hear. */
     fun giveSoundTo(tile: Int) {
-        if (tiles.getOrNull(tile)?.channel == null) return
+        if (!hasChannel(tile)) return
         // A failed tile has no sound to give, so handing it the sound would only un-mute the audio of
         // a channel that is not on screen.
         if (failed(tile)) return
@@ -133,12 +144,14 @@ class MultiviewGrid(
         pool.giveSoundTo(tile)
     }
 
+    private fun hasChannel(tile: Int): Boolean = tiles.getOrNull(tile)?.let { it.channel != null || it.channelRef != null } == true
+
     private fun failed(tile: Int): Boolean = pool.peek(tile)?.state?.value == LivePreviewEngine.State.ERROR
 
     /** The sound leaves [tile] for the first other one that still plays something. */
     private fun passSoundOnFrom(tile: Int) {
         if (audible != tile) return
-        val next = tiles.indices.firstOrNull { it != tile && tiles[it].channel != null && !failed(it) }
+        val next = tiles.indices.firstOrNull { it != tile && hasChannel(it) && !failed(it) }
         if (next != null) giveSoundTo(next) else pool.giveSoundTo(null)
     }
 
@@ -156,7 +169,7 @@ class MultiviewGrid(
         pool.peek(tile)?.stop()
         // The first channel to arrive takes the sound; after that the user decides. Settled here, not in
         // the job: several tiles filled at once would each find an empty grid and each take it.
-        if (tiles.none { it.channel != null }) audible = tile
+        if (tiles.none { it.channel != null || it.channelRef != null }) audible = tile
         tiles[tile] = MultiviewTile(channel = channel)
         jobs[tile] = scope.launch {
             asking.withLock {
@@ -179,6 +192,65 @@ class MultiviewGrid(
             }
         }
     }
+
+    /**
+     * Full-split fill: [channel] logical identity + its per-tile [plan] (ordered source candidates).
+     * Connection budget and registry claims use the plan's chosen concrete source's playlist id;
+     * the tile keeps [MultiviewTile.channelRef]/[MultiviewTile.tunePlan] and tunes via [logicalTune]
+     * (or the legacy [tune] adapter on a synthetic source-row channel).
+     */
+    fun fill(tile: Int, channel: LiveChannelRef, plan: TunePlan) {
+        if (released || tile !in tiles.indices) return
+        val candidate = plan.chosen ?: plan.candidates.firstOrNull() ?: return
+        val synthetic = logicalChannelEntity(channel, candidate)
+        jobs.remove(tile)?.cancel()
+        releaseClaim(tile)
+        pool.peek(tile)?.stop()
+        if (tiles.none { it.channel != null || it.channelRef != null }) audible = tile
+        tiles[tile] = MultiviewTile(channel = synthetic, channelRef = channel, tunePlan = plan)
+        jobs[tile] = scope.launch {
+            asking.withLock {
+                val source = logicalSourceOf?.invoke(candidate) ?: sourceOf(synthetic)
+                val grant = connectionBudget(source, registry.openOn(candidate.sourceId), StreamPurpose.WATCHING)
+                if (grant is StreamGrant.Refused) {
+                    end(tile, MultiviewTile(channelRef = channel, tunePlan = plan, refusal = grant))
+                    return@launch
+                }
+                claims[tile] = registry.claim(candidate.sourceId, StreamPurpose.WATCHING)
+            }
+            pool.visible.collectLatest { visible ->
+                if (!visible) return@collectLatest
+                val engine = pool.engineFor(tile)
+                if (audible == tile) pool.giveSoundTo(tile)
+                val hook = logicalTune
+                if (hook != null) hook(engine, channel, plan) { audible != tile }
+                else tune(engine, synthetic) { audible != tile }
+                watch(tile, engine)
+            }
+        }
+    }
+
+    private fun logicalChannelEntity(channel: LiveChannelRef, source: ResolvedLiveSource): ChannelEntity =
+        ChannelEntity(
+            id = source.sourceRowId,
+            channelId = channel.channelId,
+            sourceId = source.sourceId,
+            name = channel.name,
+            logoUrl = channel.logoUrl,
+            streamUrl = source.url,
+            epgChannelId = channel.epgChannelId,
+            httpHeaders = source.httpHeaders,
+            drmConfig = source.drmConfig,
+            manifestType = source.manifestType,
+            directSource = source.directSource,
+            catchup = source.catchup || channel.catchup,
+            catchupDays = if (source.catchup) source.catchupDays else channel.catchupDays,
+            catchupSource = source.catchupSource,
+            catchupType = source.catchupType,
+            catchupCorrectionMin = source.catchupCorrectionMin,
+            providerName = source.providerName,
+            enabled = true,
+        )
 
     /** Follows a tuned tile until it is changed, emptied or found to be more than this device can show. */
     private suspend fun watch(tile: Int, engine: LivePreviewEngine) = coroutineScope {
@@ -213,7 +285,7 @@ class MultiviewGrid(
      * engine's own reconnects would take to give up.
      */
     fun refuseDeviceLimit(tile: Int) {
-        if (tiles.getOrNull(tile)?.channel == null) return
+        if (!hasChannel(tile)) return
         end(tile, MultiviewTile(deviceLimit = true))
     }
 

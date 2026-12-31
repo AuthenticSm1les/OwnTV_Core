@@ -44,6 +44,7 @@ internal class SyncSupport(
     val sourceDao: SourceDao,
     private val customize: CustomizationStore,
     private val settings: SettingsRepository,
+    private val channelAssignment: ChannelAssignmentCoordinator,
 ) {
     val channelAdapter = ContentAdapter<ChannelEntity>(
         remoteIdOf = { it.remoteId },
@@ -56,7 +57,10 @@ internal class SyncSupport(
         moveAll = { m -> channelDao.applyPositionMoves(m.map { it.id }, m.map { it.sortOrder }) },
         moveRanges = { src, r -> channelDao.applyPositionRanges(src, r.map { it.fromSortOrder }, r.map { it.toSortOrder }, r.map { it.delta }) },
         remoteIdsForSource = { channelDao.remoteIdsForSource(it) },
-        deleteByRemoteIds = { src, ids -> channelDao.deleteByRemoteIds(src, ids) },
+        // Full-split Phase 1.2: pruning a live source row goes through the source-deletion
+        // coordinator (unlink/promote/dormant + pin cleanup), never a raw delete that would leave
+        // the logical channel's primary/categories stale.
+        deleteByRemoteIds = { src, ids -> channelAssignment.removeSourcesByRemoteIds(src, ids) },
         loadHashes = { channelDao.contentHashesForSource(it) },
         remoteIdsInCategories = { src, cats -> channelDao.remoteIdsInCategories(src, cats) },
     )
@@ -160,6 +164,17 @@ internal class SyncSupport(
         )
         return false
     }
+
+    /** Post-live-pass reconcile: assign new rows + refresh logical channels/pins/aliases. */
+    suspend fun reconcileLive(sourceId: Long) = channelAssignment.reconcileSource(sourceId)
+
+    /** Source-deletion coordinator for a specific live key set (used by M3U reclassified prune). */
+    suspend fun removeLiveSourceRows(sourceId: Long, remoteIds: List<String>) =
+        channelAssignment.removeSourcesByRemoteIds(sourceId, remoteIds)
+
+    /** Removes legacy null-remoteId live rows through the coordinator (one-time cleanup). */
+    suspend fun removeNullRemoteIdLiveRows(sourceId: Long) =
+        channelAssignment.removeNullRemoteIdSources(sourceId)
 
     suspend fun pruneCategories(sourceId: Long, type: MediaType, seenRemoteIds: Set<String>, label: String, stats: SyncStatsCollector) {
         val start = SystemClock.elapsedRealtime()

@@ -3,6 +3,8 @@ package tv.own.owntv.core.epg
 import tv.own.owntv.core.customize.CustomizeKeys
 import tv.own.owntv.core.customize.SectionCustomizations
 import tv.own.owntv.core.database.entity.ChannelEntity
+import tv.own.owntv.core.database.entity.ChannelSourceEntity
+import tv.own.owntv.core.database.entity.LogicalChannelEntity
 import tv.own.owntv.core.database.entity.EpgProgrammeEntity
 
 /**
@@ -27,6 +29,38 @@ object EpgShift {
     /** [minutesFor] for a pre-computed customization key. */
     fun forKey(cust: SectionCustomizations, itemKey: String, globalMinutes: Int): Int =
         cust.epgShifts[itemKey]?.toIntOrNull() ?: globalMinutes
+
+    /** Logical-channel shift: logical `ch:<identityKey>` override, then any legacy source override, else global. */
+    fun minutesFor(
+        cust: SectionCustomizations,
+        ch: LogicalChannelEntity,
+        sources: List<ChannelSourceEntity>,
+        globalMinutes: Int,
+    ): Int {
+        val keys = buildList {
+            add(CustomizeKeys.logicalChannel(ch))
+            sources.forEach { s ->
+                add(CustomizeKeys.source(s))
+                add(CustomizeKeys.channel(s))
+            }
+        }
+        return keys.firstNotNullOfOrNull { cust.epgShifts[it]?.toIntOrNull() } ?: globalMinutes
+    }
+
+    fun overrideFor(
+        cust: SectionCustomizations,
+        ch: LogicalChannelEntity,
+        sources: List<ChannelSourceEntity>,
+    ): Int? {
+        val keys = buildList {
+            add(CustomizeKeys.logicalChannel(ch))
+            sources.forEach { s ->
+                add(CustomizeKeys.source(s))
+                add(CustomizeKeys.channel(s))
+            }
+        }
+        return keys.firstNotNullOfOrNull { cust.epgShifts[it]?.toIntOrNull() }
+    }
 
     /** The per-channel override alone (null = follow the global offset). */
     fun overrideFor(cust: SectionCustomizations, ch: ChannelEntity): Int? =

@@ -89,7 +89,7 @@ interface CustomCategoryDao {
     @Query(
         "SELECT contextKey, COUNT(*) AS count FROM custom_category_members " +
             "WHERE profileId = :profileId AND mediaType = :type AND contextKey IN (:contextKeys) AND (" +
-            "(:type = 'LIVE' AND itemId IN (SELECT id FROM channels WHERE sourceId IN (:sourceIds))) OR " +
+            "(:type = 'LIVE' AND itemId IN (SELECT id FROM channel_sources WHERE sourceId IN (:sourceIds))) OR " +
             "(:type = 'MOVIE' AND itemId IN (SELECT id FROM movies WHERE sourceId IN (:sourceIds))) OR " +
             "(:type = 'SERIES' AND itemId IN (SELECT id FROM series WHERE sourceId IN (:sourceIds)))" +
             ") GROUP BY contextKey",
@@ -105,7 +105,7 @@ interface CustomCategoryDao {
     @Query(
         "SELECT contextKey, COUNT(*) AS count FROM custom_category_members " +
             "WHERE profileId = :profileId AND mediaType = :type AND contextKey IN (:contextKeys) AND (" +
-            "(:type = 'LIVE' AND itemId IN (SELECT id FROM channels WHERE sourceId IN (:sourceIds) " +
+            "(:type = 'LIVE' AND itemId IN (SELECT id FROM channel_sources WHERE sourceId IN (:sourceIds) " +
             "AND (categoryId IS NULL OR categoryId NOT IN (:excluded)))) OR " +
             "(:type = 'MOVIE' AND itemId IN (SELECT id FROM movies WHERE sourceId IN (:sourceIds) " +
             "AND (categoryId IS NULL OR categoryId NOT IN (:excluded)))) OR " +
@@ -129,7 +129,7 @@ interface CustomCategoryDao {
      *  to restore items that had been moved out of their provider folder. */
     @Query(
         "SELECT CAST(c.sourceId AS TEXT) || ':' || COALESCE(c.remoteId, c.name) " +
-            "FROM custom_category_members m INNER JOIN channels c ON m.mediaType = 'LIVE' AND m.itemId = c.id " +
+            "FROM custom_category_members m INNER JOIN channel_sources c ON m.mediaType = 'LIVE' AND m.itemId = c.id " +
             "WHERE m.profileId = :profileId AND m.mediaType = 'LIVE' AND m.contextKey = :contextKey " +
             "UNION ALL " +
             "SELECT CAST(mv.sourceId AS TEXT) || ':' || COALESCE(mv.remoteId, mv.name) " +
@@ -154,7 +154,7 @@ interface CustomCategoryDao {
             "COALESCE(c.remoteId, mv.remoteId, s.remoteId) AS remoteId, " +
             "COALESCE(c.name, mv.name, s.name) AS name " +
             "FROM custom_category_members m " +
-            "LEFT JOIN channels c ON m.mediaType = 'LIVE' AND m.itemId = c.id " +
+            "LEFT JOIN channel_sources c ON m.mediaType = 'LIVE' AND m.itemId = c.id " +
             "LEFT JOIN movies mv ON m.mediaType = 'MOVIE' AND m.itemId = mv.id " +
             "LEFT JOIN series s ON m.mediaType = 'SERIES' AND m.itemId = s.id " +
             "WHERE c.sourceId = :sourceId OR mv.sourceId = :sourceId OR s.sourceId = :sourceId",
@@ -169,7 +169,7 @@ interface CustomCategoryDao {
      */
     @Query(
         "DELETE FROM custom_category_members WHERE profileId = :profileId AND mediaType = :type AND itemId IN (:itemIds) AND (" +
-            "(:type = 'LIVE'   AND itemId NOT IN (SELECT id FROM channels)) OR " +
+            "(:type = 'LIVE'   AND itemId NOT IN (SELECT id FROM channel_sources)) OR " +
             "(:type = 'MOVIE'  AND itemId NOT IN (SELECT id FROM movies))   OR " +
             "(:type = 'SERIES' AND itemId NOT IN (SELECT id FROM series))" +
             ")",
@@ -187,12 +187,12 @@ interface CustomCategoryDao {
      */
     @Query(
             "WITH base AS (SELECT c.id AS id, c.sortOrder AS so, c.name AS nm, c.nameKey AS nk, m.position AS mp, o.position AS pos " +
-            "FROM channels c INNER JOIN custom_category_members m ON m.itemId = c.id AND m.profileId = :profileId AND m.mediaType = 'LIVE' AND m.contextKey = :contextKey " +
+            "FROM channel_sources c INNER JOIN custom_category_members m ON m.itemId = c.id AND m.profileId = :profileId AND m.mediaType = 'LIVE' AND m.contextKey = :contextKey " +
             "LEFT JOIN content_order o ON o.itemId = c.id AND o.profileId = :profileId AND o.mediaType = 'LIVE' AND o.contextKey = :contextKey " +
             "WHERE c.sourceId IN (:sourceIds)), " +
             "slots AS (SELECT id, pos - (ROW_NUMBER() OVER (ORDER BY pos, id) - 1) AS slot, 0 AS grp, pos AS tie FROM base WHERE pos IS NOT NULL " +
             "UNION ALL SELECT id, ROW_NUMBER() OVER (ORDER BY CASE WHEN :alpha THEN nk END, mp, so, nm) - 1 AS slot, 1 AS grp, 0 AS tie FROM base WHERE pos IS NULL) " +
-            "SELECT c.* FROM channels c INNER JOIN slots sl ON sl.id = c.id ORDER BY sl.slot, sl.grp, sl.tie",
+            "SELECT c.* FROM channel_sources c INNER JOIN slots sl ON sl.id = c.id ORDER BY sl.slot, sl.grp, sl.tie",
     )
     fun pagingChannels(profileId: Long, contextKey: String, sourceIds: List<Long>, alpha: Boolean): PagingSource<Int, ChannelEntity>
 
@@ -225,7 +225,7 @@ interface CustomCategoryDao {
     /** Live count of a custom category's in-scope items — the rail count badge. */
     @Query(
         "SELECT COUNT(*) FROM custom_category_members m " +
-            "LEFT JOIN channels c ON m.mediaType = 'LIVE' AND m.itemId = c.id " +
+            "LEFT JOIN channel_sources c ON m.mediaType = 'LIVE' AND m.itemId = c.id " +
             "LEFT JOIN movies mv ON m.mediaType = 'MOVIE' AND m.itemId = mv.id " +
             "LEFT JOIN series s ON m.mediaType = 'SERIES' AND m.itemId = s.id " +
             "WHERE m.profileId = :profileId AND m.mediaType = :type AND m.contextKey = :contextKey " +
@@ -236,7 +236,7 @@ interface CustomCategoryDao {
     /** [countMembers] without the items filed under [excluded] (locked categories). */
     @Query(
         "SELECT COUNT(*) FROM custom_category_members m " +
-            "LEFT JOIN channels c ON m.mediaType = 'LIVE' AND m.itemId = c.id " +
+            "LEFT JOIN channel_sources c ON m.mediaType = 'LIVE' AND m.itemId = c.id " +
             "LEFT JOIN movies mv ON m.mediaType = 'MOVIE' AND m.itemId = mv.id " +
             "LEFT JOIN series s ON m.mediaType = 'SERIES' AND m.itemId = s.id " +
             "WHERE m.profileId = :profileId AND m.mediaType = :type AND m.contextKey = :contextKey " +
@@ -256,12 +256,12 @@ interface CustomCategoryDao {
      *  [alpha] (A–Z) or the playlist order around them. */
     @Query(
             "WITH base AS (SELECT c.id AS id, c.sortOrder AS so, c.name AS nm, c.nameKey AS nk, m.position AS mp, o.position AS pos " +
-            "FROM channels c INNER JOIN custom_category_members m ON m.itemId = c.id AND m.profileId = :profileId AND m.mediaType = 'LIVE' AND m.contextKey = :contextKey " +
+            "FROM channel_sources c INNER JOIN custom_category_members m ON m.itemId = c.id AND m.profileId = :profileId AND m.mediaType = 'LIVE' AND m.contextKey = :contextKey " +
             "LEFT JOIN content_order o ON o.itemId = c.id AND o.profileId = :profileId AND o.mediaType = 'LIVE' AND o.contextKey = :contextKey " +
             "WHERE c.sourceId IN (:sourceIds)), " +
             "slots AS (SELECT id, pos - (ROW_NUMBER() OVER (ORDER BY pos, id) - 1) AS slot, 0 AS grp, pos AS tie FROM base WHERE pos IS NOT NULL " +
             "UNION ALL SELECT id, ROW_NUMBER() OVER (ORDER BY CASE WHEN :alpha THEN nk END, mp, so, nm) - 1 AS slot, 1 AS grp, 0 AS tie FROM base WHERE pos IS NULL) " +
-            "SELECT c.* FROM channels c INNER JOIN slots sl ON sl.id = c.id ORDER BY sl.slot, sl.grp, sl.tie LIMIT :limit",
+            "SELECT c.* FROM channel_sources c INNER JOIN slots sl ON sl.id = c.id ORDER BY sl.slot, sl.grp, sl.tie LIMIT :limit",
     )
     suspend fun snapshotChannels(profileId: Long, contextKey: String, sourceIds: List<Long>, alpha: Boolean, limit: Int): List<ChannelEntity>
 
@@ -293,7 +293,7 @@ interface CustomCategoryDao {
 
     /** In-category search (mirrors ChannelDao.searchInCategory), for custom categories. */
     @Query(
-        "SELECT c.* FROM channels c " +
+        "SELECT c.* FROM channel_sources c " +
             "INNER JOIN custom_category_members m ON m.itemId = c.id AND m.profileId = :profileId AND m.mediaType = 'LIVE' AND m.contextKey = :contextKey " +
             "WHERE c.sourceId IN (:sourceIds) AND c.nameKey LIKE '%' || :key || '%' " +
             "ORDER BY m.position, c.sortOrder, c.name",
@@ -344,7 +344,7 @@ interface CustomCategoryDao {
     suspend fun linkedSeriesSorted(profileId: Long, contextKey: String, sourceIds: List<Long>, folders: List<Long>, key: String, sort: String): List<PlacedItem>
 
     /** Never has a row: Room invalidates it when a table behind the lists above changes, which is all it is for. */
-    @Query("SELECT c.id AS id, m.position AS position FROM channels c, custom_category_members m, content_order o, categories f, sources s WHERE 0")
+    @Query("SELECT c.id AS id, m.position AS position FROM channel_sources c, custom_category_members m, content_order o, categories f, sources s WHERE 0")
     fun channelChanges(): PagingSource<Int, PlacedItem>
 
     @Query("SELECT c.id AS id, m.position AS position FROM movies c, custom_category_members m, content_order o, categories f, sources s WHERE 0")
@@ -353,7 +353,7 @@ interface CustomCategoryDao {
     @Query("SELECT c.id AS id, m.position AS position FROM series c, custom_category_members m, content_order o, categories f, sources s WHERE 0")
     fun seriesChanges(): PagingSource<Int, PlacedItem>
 
-    @Query("SELECT * FROM channels WHERE id IN (:ids)")
+    @Query("SELECT * FROM channel_sources WHERE id IN (:ids)")
     suspend fun channelsByIds(ids: List<Long>): List<ChannelEntity>
 
     @Query("SELECT * FROM movies WHERE id IN (:ids)")
@@ -365,14 +365,14 @@ interface CustomCategoryDao {
     /** How many items the provider [folders] of the playlists [sourceIds] hold. */
     @Query(
         "SELECT CASE :type " +
-            "WHEN 'LIVE' THEN (SELECT COUNT(*) FROM channels WHERE categoryId IN (SELECT id FROM categories WHERE id IN (:folders) AND sourceId IN (:sourceIds))) " +
+            "WHEN 'LIVE' THEN (SELECT COUNT(*) FROM channel_sources WHERE categoryId IN (SELECT id FROM categories WHERE id IN (:folders) AND sourceId IN (:sourceIds))) " +
             "WHEN 'MOVIE' THEN (SELECT COUNT(*) FROM movies WHERE categoryId IN (SELECT id FROM categories WHERE id IN (:folders) AND sourceId IN (:sourceIds))) " +
             "ELSE (SELECT COUNT(*) FROM series WHERE categoryId IN (SELECT id FROM categories WHERE id IN (:folders) AND sourceId IN (:sourceIds))) END",
     )
     fun countInFolders(type: MediaType, sourceIds: List<Long>, folders: List<Long>): Flow<Int>
 
     @Query(
-        "SELECT id FROM channels WHERE :type = 'LIVE' AND categoryId IN (:folders) " +
+        "SELECT id FROM channel_sources WHERE :type = 'LIVE' AND categoryId IN (:folders) " +
             "UNION ALL SELECT id FROM movies WHERE :type = 'MOVIE' AND categoryId IN (:folders) " +
             "UNION ALL SELECT id FROM series WHERE :type = 'SERIES' AND categoryId IN (:folders)",
     )
@@ -380,7 +380,7 @@ interface CustomCategoryDao {
 
     /** [stableItemKeys] for the items of provider [folders]. */
     @Query(
-        "SELECT CAST(sourceId AS TEXT) || ':' || COALESCE(remoteId, name) FROM channels WHERE :type = 'LIVE' AND categoryId IN (:folders) " +
+        "SELECT CAST(sourceId AS TEXT) || ':' || COALESCE(remoteId, name) FROM channel_sources WHERE :type = 'LIVE' AND categoryId IN (:folders) " +
             "UNION ALL SELECT CAST(sourceId AS TEXT) || ':' || COALESCE(remoteId, name) FROM movies WHERE :type = 'MOVIE' AND categoryId IN (:folders) " +
             "UNION ALL SELECT CAST(sourceId AS TEXT) || ':' || COALESCE(remoteId, name) FROM series WHERE :type = 'SERIES' AND categoryId IN (:folders)",
     )
@@ -400,7 +400,7 @@ private const val CHANNEL_ORDER =
         "AND o.contextKey = :contextKey AND o.itemId = c.id) END AS position, " +
         "0 AS linked, m.position AS a, 0 AS b, 0 AS d, 0 AS e, " +
         "c.sortOrder AS so, c.name AS nm " +
-        "FROM custom_category_members m INNER JOIN channels c ON c.id = m.itemId " +
+        "FROM custom_category_members m INNER JOIN channel_sources c ON c.id = m.itemId " +
         "WHERE m.profileId = :profileId AND m.mediaType = 'LIVE' AND m.contextKey = :contextKey AND c.sourceId IN (:sourceIds) " +
         "UNION ALL " +
         "SELECT c.id AS id, CASE WHEN (SELECT COUNT(*) FROM content_order WHERE profileId = :profileId AND mediaType = 'LIVE' AND contextKey = :contextKey) > 0 " +
@@ -408,7 +408,7 @@ private const val CHANNEL_ORDER =
         "AND o.contextKey = :contextKey AND o.itemId = c.id) END AS position, " +
         "1 AS linked, s.sortOrder AS a, s.createdAt AS b, f.sortOrder AS d, f.id AS e, " +
         "c.sortOrder AS so, c.name AS nm " +
-        "FROM categories f INNER JOIN sources s ON s.id = f.sourceId INNER JOIN channels c ON c.categoryId = f.id " +
+        "FROM categories f INNER JOIN sources s ON s.id = f.sourceId INNER JOIN channel_sources c ON c.categoryId = f.id " +
         "WHERE f.id IN (:folders) AND f.sourceId IN (:sourceIds) " +
         "AND c.id NOT IN (SELECT itemId FROM custom_category_members WHERE profileId = :profileId AND mediaType = 'LIVE' AND contextKey = :contextKey)" +
         ") ORDER BY linked, a, b, d, e, so, nm, id"
@@ -420,7 +420,7 @@ private const val CHANNEL_SORTED =
         "AND o.contextKey = :contextKey AND o.itemId = c.id) END AS position, " +
         "0 AS linked, m.position AS a, 0 AS b, 0 AS d, 0 AS e, " +
         "c.sortOrder AS so, c.name AS nm, CASE WHEN :alpha THEN c.nameKey END AS nk " +
-        "FROM custom_category_members m INNER JOIN channels c ON c.id = m.itemId " +
+        "FROM custom_category_members m INNER JOIN channel_sources c ON c.id = m.itemId " +
         "WHERE m.profileId = :profileId AND m.mediaType = 'LIVE' AND m.contextKey = :contextKey AND c.sourceId IN (:sourceIds) AND (:key = '' OR c.nameKey LIKE '%' || :key || '%') " +
         "UNION ALL " +
         "SELECT c.id AS id, CASE WHEN (SELECT COUNT(*) FROM content_order WHERE profileId = :profileId AND mediaType = 'LIVE' AND contextKey = :contextKey) > 0 " +
@@ -428,7 +428,7 @@ private const val CHANNEL_SORTED =
         "AND o.contextKey = :contextKey AND o.itemId = c.id) END AS position, " +
         "1 AS linked, s.sortOrder AS a, s.createdAt AS b, f.sortOrder AS d, f.id AS e, " +
         "c.sortOrder AS so, c.name AS nm, CASE WHEN :alpha THEN c.nameKey END AS nk " +
-        "FROM categories f INNER JOIN sources s ON s.id = f.sourceId INNER JOIN channels c ON c.categoryId = f.id " +
+        "FROM categories f INNER JOIN sources s ON s.id = f.sourceId INNER JOIN channel_sources c ON c.categoryId = f.id " +
         "WHERE f.id IN (:folders) AND f.sourceId IN (:sourceIds) " +
         "AND c.id NOT IN (SELECT itemId FROM custom_category_members WHERE profileId = :profileId AND mediaType = 'LIVE' AND contextKey = :contextKey) AND (:key = '' OR c.nameKey LIKE '%' || :key || '%')" +
         ") ORDER BY nk, linked, a, b, d, e, so, nm, id"

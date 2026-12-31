@@ -5,6 +5,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import tv.own.owntv.core.database.dao.SourceDao
 import tv.own.owntv.core.database.entity.ChannelEntity
+import tv.own.owntv.core.database.entity.ChannelSourceEntity
+import tv.own.owntv.core.database.entity.LogicalChannelEntity
+import tv.own.owntv.core.model.LiveSource
 import tv.own.owntv.core.database.entity.EpgProgrammeEntity
 import tv.own.owntv.core.model.SourceType
 import tv.own.owntv.core.parser.XtreamClient
@@ -23,6 +26,53 @@ class LiveArchiveUrls(
     private val streamUrlResolver: StreamUrlResolver,
     private val settings: tv.own.owntv.core.settings.SettingsRepository,
 ) {
+    /** Adapter from a logical channel's LiveSource DTO to the legacy row shape used by URL builders. */
+    private fun LiveSource.asChannelRow(channelId: Long) = ChannelSourceEntity(
+        id = sourceRowId,
+        channelId = channelId,
+        sourceId = sourceId,
+        remoteId = remoteId,
+        name = name,
+        streamUrl = streamUrl,
+        logoUrl = logoUrl,
+        epgChannelId = epgChannelId,
+        catchup = catchup,
+        catchupDays = catchupDays,
+        catchupSource = catchupSource,
+        catchupType = catchupType,
+        catchupCorrectionMin = catchupCorrectionMin,
+        httpHeaders = httpHeaders,
+        drmConfig = drmConfig,
+        manifestType = manifestType,
+        directSource = directSource,
+        enabled = enabled,
+    )
+
+    /** Logical overload: builds the archive URL for [programme] from the chosen archive source. */
+    suspend fun forProgramme(channel: LogicalChannelEntity, source: LiveSource, programme: EpgProgrammeEntity): String? {
+        if (!source.enabled || !source.catchup) return null
+        return forProgramme(source.asChannelRow(channel.id), programme)
+    }
+
+    /** Logical overload: Stalker reconnect provider for the chosen archive source. */
+    suspend fun reconnectFor(channel: LogicalChannelEntity, source: LiveSource, programme: EpgProgrammeEntity): ReconnectUrlProvider? {
+        val type = withContext(Dispatchers.IO) { sourceDao.getById(source.sourceId)?.type }
+        return if (type == SourceType.STALKER) ReconnectUrlProvider { forProgramme(channel, source, programme) } else null
+    }
+
+    /** Logical overload of [forTimeshift] using the chosen archive source. */
+    suspend fun forTimeshift(
+        channel: LogicalChannelEntity,
+        source: LiveSource,
+        startMs: Long,
+        offsetSec: Int,
+        tz: java.util.TimeZone,
+    ): Timeshift? {
+        if (!source.enabled || !source.catchup) return null
+        val sourceEntity = withContext(Dispatchers.IO) { sourceDao.getById(source.sourceId) } ?: return null
+        return forTimeshift(source.asChannelRow(channel.id), sourceEntity, startMs, offsetSec, tz)
+    }
+
     /**
      * The archive URL for [programme] on [ch], or null when it can't be built. Which form a Flussonic
      * programme gets is [tv.own.owntv.core.epg.CatchupUrl.forSource]'s rule, shared with the Guide.

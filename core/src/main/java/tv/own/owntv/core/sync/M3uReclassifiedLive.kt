@@ -30,12 +30,13 @@ internal object M3uReclassifiedLive {
         seenAsVod: Set<String>,
         channelDao: ChannelDao,
         categoryDao: CategoryDao,
+        removeSources: suspend (Long, List<String>) -> Unit,
     ): Int {
         if (seenAsVod.isEmpty()) return 0
         val start = SystemClock.elapsedRealtime()
         val stale = staleKeys(channelDao.remoteIdsForSource(sourceId), seenLive, seenAsVod)
         if (stale.isEmpty()) return 0
-        stale.chunked(SyncSupport.QUERY_CHUNK).forEach { channelDao.deleteByRemoteIds(sourceId, it) }
+        stale.chunked(SyncSupport.QUERY_CHUNK).forEach { removeSources(sourceId, it) }
         if (seenLive.isEmpty() && channelDao.remoteIdsForSource(sourceId).isEmpty()) {
             categoryDao.remoteIdsForSource(sourceId, MediaType.LIVE)
                 .chunked(SyncSupport.QUERY_CHUNK)

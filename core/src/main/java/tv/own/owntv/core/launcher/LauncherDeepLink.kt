@@ -55,12 +55,15 @@ sealed interface LauncherDeepLink {
         val remoteId: String? = null,
         val name: String? = null,
         val itemId: Long? = null,
+        /** Full-split logical channel identity key (portable across local ids/sources). */
+        val identityKey: String? = null,
     ) : LauncherDeepLink {
         override fun toUri(): Uri = Uri.parse("owntv://play/live").buildUpon()
             .appendOptionalQueryParameter("sourceId", sourceId?.toString())
             .appendOptionalQueryParameter("remoteId", remoteId)
             .appendOptionalQueryParameter("name", name)
             .appendOptionalQueryParameter("itemId", itemId?.toString())
+            .appendOptionalQueryParameter("identityKey", identityKey)
             .build()
     }
 
@@ -94,6 +97,7 @@ sealed interface LauncherDeepLink {
                         remoteId = uri.queryString("remoteId"),
                         name = uri.queryString("name"),
                         itemId = uri.queryLong("itemId"),
+                        identityKey = uri.queryString("identityKey"),
                     )
                     else -> null
                 }

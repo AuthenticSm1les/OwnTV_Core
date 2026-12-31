@@ -34,7 +34,6 @@ import tv.own.owntv.core.database.entity.SeriesEntity
 import tv.own.owntv.core.database.entity.SourceEntity
 import tv.own.owntv.core.database.jvmTestDatabase
 import tv.own.owntv.core.i18n.LocaleStore
-import tv.own.owntv.core.live.ChannelVersions
 import tv.own.owntv.core.live.LiveKey
 import tv.own.owntv.core.live.isChannelVisible
 import tv.own.owntv.core.live.liveCountFlow
@@ -272,22 +271,6 @@ class LinkedFoldersTest {
     }
 
     @Test
-    fun `the versions of a channel include a hidden folder's while a category follows it, never a locked one's`() = runBlocking {
-        settings.setCustomizePin(1, "1234")
-        settings.setActiveProfile(1)
-        val versions = ChannelVersions(db.channelDao(), db.categoryDao(), db.sourceDao(), db.profileDao(), store, settings)
-        val here = ChannelEntity(id = 950, sourceId = 2, categoryId = 21, name = "Sky One", streamUrl = "u", remoteId = "950")
-        db.channelDao().insertAll(listOf(here, here.copy(id = 951, sourceId = 1, categoryId = 11, remoteId = "951")))
-        suspend fun found() = versions.of(here).map { it.channel.id }.toSet()
-        store.setCategoryHidden(1, MediaType.LIVE, "1:11", true)
-        assertEquals(setOf(950L), found())
-        link("1:11")
-        assertEquals(setOf(950L, 951L), found())
-        store.setCategoryLocked(1, MediaType.LIVE, "1:11", true)
-        assertEquals(setOf(950L), found())
-    }
-
-    @Test
     fun `a locked category shows none of the folders it follows until the PIN opens it`() = runBlocking {
         settings.setCustomizePin(1, "1234")
         link("1:11")
@@ -318,6 +301,6 @@ class LinkedFoldersTest {
             assertTrue("$sql\n$plan", plan.none { step -> catalogue.any { step == it || step.startsWith("$it ") } })
         }
         val order = driver.plans.filterKeys { "UNION ALL SELECT c.id AS id" in it && "nameKey" !in it }.values.single()
-        assertTrue("the provider's order comes from the index alone: $order", order.any { "SEARCH c USING COVERING INDEX index_channels_categoryId_sortOrder_name" in it })
+        assertTrue("the provider's order comes from the index alone: $order", order.any { "SEARCH c USING COVERING INDEX index_channel_sources_categoryId_sortOrder_name" in it })
     }
 }

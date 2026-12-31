@@ -135,6 +135,24 @@ interface RecordingDao {
         timestamp: Long,
     ): Int
 
+    /**
+     * Persist the chosen logical source binding at recording start (full split): a fallback source
+     * selected because the scheduled source row disappeared is fixed for the rest of the recording,
+     * never switched mid-recording. User-facing channel fields are kept as scheduled.
+     */
+    @Query(
+        "UPDATE recordings SET sourceId = :sourceId, channelSourceId = :channelSourceId, " +
+            "streamUrl = :streamUrl, httpHeaders = :httpHeaders, updatedAt = :timestamp WHERE id = :id",
+    )
+    suspend fun updateChannelBinding(
+        id: Long,
+        sourceId: Long,
+        channelSourceId: Long,
+        streamUrl: String,
+        httpHeaders: String?,
+        timestamp: Long,
+    )
+
     /** Let a running recording go on until [stopMs], because its programme now ends later. */
     @Query(
         "UPDATE recordings SET programmeStopMs = :programmeStopMs, " +

@@ -4,6 +4,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import tv.own.owntv.core.database.entity.ChannelEntity
+import tv.own.owntv.core.model.LiveChannelRef
+import tv.own.owntv.core.model.LiveSource
 import tv.own.owntv.core.sports.model.Competitor
 import tv.own.owntv.core.sports.model.Match
 import tv.own.owntv.core.sports.model.MatchState
@@ -31,6 +33,23 @@ class SportsMemoryTest {
         val other = ch(id = 9_002, source = 1, name = "DE| SKY SPORT BUNDESLIGA 2")
         val ranked = WatchMatcher.rank(emptyList(), emptyList(), emptyList(), listOf(other, after), SportsMemory.rememberedFor(config, bundesliga()))
         assertEquals(listOf(9_001L), ranked.filter { it.tier == WatchTier.REMEMBERED }.map { it.channel.id })
+    }
+
+    @Test fun `logical watch option remember stores portable facets and prefers selected source`() {
+        val first = LiveSource(sourceRowId = 1, channelId = 5, sourceId = 1, name = "DE| SKY SPORT BUNDESLIGA 1", streamUrl = "http://x/1")
+        val selected = LiveSource(sourceRowId = 2, channelId = 5, sourceId = 2, name = "DE| SKY SPORT BUNDESLIGA 1 FHD", streamUrl = "http://x/2", isPreferred = true)
+        val option = LogicalWatchOption.of(
+            LiveChannelRef(channelId = 5, identityKey = "n:sky", name = "Sky"),
+            WatchTier.GUIDE,
+            sources = listOf(first, selected),
+        )
+        assertEquals(2L, option.selectedSource?.sourceRowId)
+        assertEquals(2L, option.eligibleSource(setOf(2L))?.sourceRowId)
+        assertEquals(1L, option.eligibleSource(setOf(1L))?.sourceRowId)
+        val disabledSelected = option.copy(selectedSource = selected.copy(enabled = false))
+        assertEquals("disabled selected source is ignored", 1L, disabledSelected.eligibleSource()?.sourceRowId)
+        val config = SportsMemory.remember(SportsConfig(), bundesliga(), option)
+        assertEquals(RememberedChannel("SKY SPORT BUNDESLIGA 1 FHD", "DE"), config.rememberedChannels["soccer/ger.1"])
     }
 
     @Test fun `a remembered pick survives a backup and restore, onto another playlist`() {

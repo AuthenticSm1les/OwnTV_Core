@@ -38,6 +38,17 @@ class ChannelRecallTest {
     }
 
     @Test
+    fun `logical channel id ignores source switches and tracks logical previous id`() {
+        val recall = ChannelRecall()
+        recall.onWatched(10L)
+        recall.onWatched(20L)
+        recall.onWatched(20L) // failover to another source row of the same logical channel
+        assertEquals(10L, recall.previousChannelId.value)
+        recall.onWatched(recall.previousChannelId.value!!)
+        assertEquals(20L, recall.previousChannelId.value)
+    }
+
+    @Test
     fun `a re-tune of the same channel changes nothing`() {
         val recall = ChannelRecall()
         recall.onWatched(channel(1))

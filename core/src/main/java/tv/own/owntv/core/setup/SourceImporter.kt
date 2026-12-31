@@ -73,6 +73,8 @@ class SourceImporter(
         data object InvalidMac : SetupFailure
         data object BackupRead : SetupFailure
         data object Restore : SetupFailure
+        /** Backup schema is newer than this build supports; update the app first. */
+        data object BackupTooNew : SetupFailure
         data class Sync(val failure: FriendlySyncFailure) : SetupFailure
     }
 
@@ -509,6 +511,8 @@ class SourceImporter(
             onFailure = {
                 if (it is BackupManager.WrongPasswordException) {
                     _state.value = ImportState.NeedPassword(file, retry = true, sealed = backup.isSealed(file))
+                } else if (it is BackupManager.BackupTooNewException) {
+                    _state.value = ImportState.Failed(SetupFailure.BackupTooNew)
                 } else {
                     _state.value = ImportState.Failed(SetupFailure.Restore)
                 }

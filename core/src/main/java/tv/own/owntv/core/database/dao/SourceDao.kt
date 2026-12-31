@@ -31,16 +31,26 @@ interface SourceDao {
      */
     @Transaction
     suspend fun deleteWithUserData(source: SourceEntity) {
-        deleteFavoritesOf(source.id)
-        deleteHistoryOf(source.id)
-        deleteProgressOf(source.id)
-        deleteOrderOf(source.id)
-        deleteCustomMembersOf(source.id)
-        deleteSeriesSortingOf(source.id)
-        deleteRemindersOf(source.id)
-        deleteSubtitleChoicesOf(source.id)
-        deleteSubtitleTimingsOf(source.id)
+        deleteUserDataOf(source.id)
         delete(source)
+    }
+
+    /**
+     * Deletes every profile's user data that belongs to [sourceId]'s items, WITHOUT deleting the
+     * source row. Split out so the full-split source deletion path can remove the live source rows
+     * through ChannelAssignmentCoordinator after the user-data cleanup and before the cascade.
+     */
+    @Transaction
+    suspend fun deleteUserDataOf(sourceId: Long) {
+        deleteFavoritesOf(sourceId)
+        deleteHistoryOf(sourceId)
+        deleteProgressOf(sourceId)
+        deleteOrderOf(sourceId)
+        deleteCustomMembersOf(sourceId)
+        deleteSeriesSortingOf(sourceId)
+        deleteRemindersOf(sourceId)
+        deleteSubtitleChoicesOf(sourceId)
+        deleteSubtitleTimingsOf(sourceId)
     }
 
     @Query("DELETE FROM favorites WHERE $ITEM_OF_SOURCE")
@@ -65,7 +75,7 @@ interface SourceDao {
     @Query("DELETE FROM series_sort_order WHERE EXISTS (SELECT 1 FROM series s WHERE s.id = seriesId AND s.sourceId = :sourceId)")
     suspend fun deleteSeriesSortingOf(sourceId: Long)
 
-    @Query("DELETE FROM programme_reminders WHERE EXISTS (SELECT 1 FROM channels c WHERE c.id = channelId AND c.sourceId = :sourceId)")
+    @Query("DELETE FROM programme_reminders WHERE EXISTS (SELECT 1 FROM channel_sources c WHERE c.id = programme_reminders.channelId AND c.sourceId = :sourceId)")
     suspend fun deleteRemindersOf(sourceId: Long)
 
     /** The files themselves stay listed under Delete subtitles, and go once unused for long enough. */
@@ -78,7 +88,7 @@ interface SourceDao {
     companion object {
         /** A user row's item belongs to `:sourceId`. Looked up item by item: these tables are small, the catalogue is not. */
         private const val ITEM_OF_SOURCE =
-            "(mediaType = 'LIVE' AND EXISTS (SELECT 1 FROM channels c WHERE c.id = itemId AND c.sourceId = :sourceId)) OR " +
+            "(mediaType = 'LIVE' AND EXISTS (SELECT 1 FROM channel_sources c WHERE c.id = itemId AND c.sourceId = :sourceId)) OR " +
                 "(mediaType = 'MOVIE' AND EXISTS (SELECT 1 FROM movies m WHERE m.id = itemId AND m.sourceId = :sourceId)) OR " +
                 "(mediaType = 'SERIES' AND EXISTS (SELECT 1 FROM series s WHERE s.id = itemId AND s.sourceId = :sourceId)) OR " +
                 "(mediaType = 'EPISODE' AND EXISTS (SELECT 1 FROM episodes e JOIN series s ON s.id = e.seriesId " +

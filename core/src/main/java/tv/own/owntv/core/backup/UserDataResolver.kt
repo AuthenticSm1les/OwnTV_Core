@@ -12,6 +12,8 @@ import kotlinx.coroutines.sync.withLock
 import org.json.JSONArray
 import org.json.JSONObject
 import tv.own.owntv.core.database.dao.ChannelDao
+import tv.own.owntv.core.database.dao.LogicalChannelDao
+import tv.own.owntv.core.customize.CustomizeKeys
 import tv.own.owntv.core.database.dao.ContentOrderDao
 import tv.own.owntv.core.database.dao.ContentOrderExportRow
 import tv.own.owntv.core.database.dao.CustomCategoryDao
@@ -32,6 +34,7 @@ import tv.own.owntv.core.database.entity.FavoriteEntity
 import tv.own.owntv.core.database.entity.PlaybackProgressEntity
 import tv.own.owntv.core.database.entity.WatchHistoryEntity
 import tv.own.owntv.core.database.transaction
+import tv.own.owntv.core.database.entity.nameKeyOf
 import tv.own.owntv.core.model.MediaType
 
 /**
@@ -69,6 +72,8 @@ class UserDataResolver(
     private val seriesSortOrderDao: SeriesSortOrderDao,
     private val tombstoneDao: TombstoneDao,
     private val db: tv.own.owntv.core.database.OwnTVDatabase,
+    /** Logical channels (full split): LIVE records export/import by `ck=ch:<identityKey>`. */
+    private val logicalChannels: LogicalChannelDao? = null,
 ) {
 
     /** Guards every change of the waiting list. Never held by two of these calls at once: not reentrant. */
@@ -92,6 +97,7 @@ class UserDataResolver(
      */
     fun canonicalIdentity(record: JSONObject): String = JSONObject().apply {
         put("t", record.optString("t"))
+        record.optStringOrNull("ck")?.let { put("ck", it) }
         put("src", record.optLong("src", -1))
         record.optStringOrNull("rid")?.let { put("rid", it) }
         record.optStringOrNull("name")?.let { put("name", it) }
@@ -248,12 +254,57 @@ class UserDataResolver(
      */
     suspend fun exportForSource(sourceId: Long, kinds: Set<String> = setOf("fav", "his", "prog", "order", "sort", "member")): JSONArray {
         val out = JSONArray()
+        val logicalIds = logicalChannels?.channelIdsForSource(sourceId)?.toSet().orEmpty()
         if ("fav" in kinds) favoriteDao.exportRowsForSource(sourceId).forEach { row -> row.toJson("fav")?.let { out.put(it) } }
         if ("his" in kinds) historyDao.exportRowsForSource(sourceId).forEach { row -> row.toJson("his")?.let { out.put(it) } }
         if ("prog" in kinds) progressDao.exportRowsForSource(sourceId).forEach { row -> row.toJson("prog")?.let { out.put(it) } }
         if ("order" in kinds) contentOrderDao.exportRowsForSource(sourceId).forEach { row -> row.toJson()?.let { out.put(it) } }
         if ("sort" in kinds) seriesSortOrderDao.exportRowsForSource(sourceId).forEach { row -> row.toJson()?.let { out.put(it) } }
         if ("member" in kinds) customCategoryDao.exportRowsForSource(sourceId).forEach { row -> row.toJson()?.let { out.put(it) } }
+        // Full-split supplement: LIVE rows attached to logical channels owned by this playlist.
+        val logicalDao = logicalChannels
+        if (logicalDao != null) {
+            val ids = logicalIds
+            if (ids.isNotEmpty()) {
+                val channels = logicalDao.findByIds(ids.toList()).associateBy { it.id }
+                fun record(kind: String, profileId: Long, itemId: Long, at: Long, configure: JSONObject.() -> Unit) {
+                    val ch = channels[itemId] ?: return
+                    val o = JSONObject().put("t", MediaType.LIVE.name).put("ck", CustomizeKeys.logicalChannel(ch))
+                        .put("name", ch.name).put("p", profileId).put("kind", kind).put("at", at).put("oid", itemId)
+                    o.configure()
+                    out.put(o)
+                }
+                if ("fav" in kinds) favoriteDao.getAllOnce().filter { it.mediaType == MediaType.LIVE && it.itemId in ids }.forEach {
+                    record("fav", it.profileId, it.itemId, it.addedAt) { }
+                }
+                if ("his" in kinds) historyDao.getAllOnce().filter { it.mediaType == MediaType.LIVE && it.itemId in ids }.forEach {
+                    record("his", it.profileId, it.itemId, it.watchedAt) { }
+                }
+                if ("prog" in kinds) progressDao.getAllOnce().filter { it.mediaType == MediaType.LIVE && it.itemId in ids }.forEach {
+                    record("prog", it.profileId, it.itemId, it.updatedAt) { put("pos", it.positionMs).put("dur", it.durationMs) }
+                }
+                if ("order" in kinds) contentOrderDao.getAllOnce().filter { it.mediaType == MediaType.LIVE && it.itemId in ids }.forEach {
+                    record("order", it.profileId, it.itemId, 0L) { put("ctx", it.contextKey).put("pos", it.position) }
+                }
+                if ("member" in kinds) customCategoryDao.getAllOnce().filter { it.mediaType == MediaType.LIVE && it.itemId in ids }.forEach {
+                    record("member", it.profileId, it.itemId, 0L) { put("ctx", it.contextKey).put("pos", it.position) }
+                }
+            }
+        }
+        // Dedupe: a legacy LIVE snapshot row whose source row now belongs to a logical channel is
+        // already represented by the logical `ck` supplement above; keep only the portable record.
+        if (logicalIds.isNotEmpty()) {
+            val deduped = JSONArray()
+            for (i in 0 until out.length()) {
+                val o = out.getJSONObject(i)
+                if (o.optString("t") == MediaType.LIVE.name && !o.has("ck") && o.has("oid")) {
+                    val row = channelDao.getById(o.optLong("oid", -1L))
+                    if (row?.channelId != null && row.channelId in logicalIds) continue
+                }
+                deduped.put(o)
+            }
+            return deduped
+        }
         return out
     }
 
@@ -469,7 +520,9 @@ class UserDataResolver(
     // --- export side: content row → stable identity ---
 
     private suspend fun describe(type: MediaType, itemId: Long): JSONObject? = when (type) {
-        MediaType.LIVE -> channelDao.getById(itemId)?.let {
+        MediaType.LIVE -> logicalChannels?.getById(itemId)?.let {
+            JSONObject().put("t", type.name).put("ck", CustomizeKeys.logicalChannel(it)).put("name", it.name)
+        } ?: channelDao.getById(itemId)?.let {
             JSONObject().put("t", type.name).put("src", it.sourceId).putOpt("rid", it.remoteId).put("name", it.name)
         }
         MediaType.MOVIE -> movieDao.getById(itemId)?.let {
@@ -532,10 +585,24 @@ class UserDataResolver(
 
     /** The current local id of the content a record points at, or null while it is not (yet) here. */
     private suspend fun locate(type: MediaType, e: JSONObject): Long? {
-        val src = e.getLong("src")
+        val src = e.optLong("src", -1)
         val rid = e.optStringOrNull("rid")
         return when (type) {
-            MediaType.LIVE -> (rid?.let { channelDao.findByRemote(src, it) } ?: channelDao.findByName(src, e.getString("name")))?.id
+            MediaType.LIVE -> {
+                val ck = e.optStringOrNull("ck")
+                if (ck != null && ck.startsWith("ch:")) {
+                    logicalChannels?.findByIdentityKey(ck.removePrefix("ch:"))?.id
+                } else {
+                    val row = rid?.let { channelDao.findByRemote(src, it) } ?: channelDao.findByName(src, e.getString("name"))
+                    if (row != null) {
+                        logicalChannels?.getById(row.channelId ?: -1L)?.id ?: row.id
+                    } else {
+                        // Logical-only fallback: a legacy record whose source row is gone (or not yet
+                        // synced) can still attach by the logical name key.
+                        logicalChannels?.findByNameKey(nameKeyOf(e.optString("name")))?.id
+                    }
+                }
+            }
             MediaType.MOVIE -> (rid?.let { movieDao.findByRemote(src, it) } ?: movieDao.findByName(src, e.getString("name")))?.id
             MediaType.SERIES -> (rid?.let { seriesDao.findSeriesByRemote(src, it) } ?: seriesDao.findSeriesByName(src, e.getString("name")))?.id
             MediaType.EPISODE -> {

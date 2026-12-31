@@ -8,6 +8,60 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import tv.own.owntv.core.database.entity.ChannelEntity
+import tv.own.owntv.core.database.entity.LogicalChannelEntity
+import tv.own.owntv.core.model.LiveChannelRef
+import tv.own.owntv.core.model.LiveSource
+
+/** Adapter from a logical channel + selected source to the legacy row shape this class stores. */
+internal fun LogicalChannelEntity.toTimeshiftChannel(source: LiveSource? = null): ChannelEntity = ChannelEntity(
+    id = id,
+    channelId = id,
+    sourceId = source?.sourceId ?: primarySourceId ?: 0L,
+    name = name,
+    logoUrl = logoUrl,
+    streamUrl = source?.streamUrl.orEmpty(),
+    epgChannelId = source?.epgChannelId ?: epgChannelId,
+    remoteId = source?.remoteId,
+    catchup = source?.catchup ?: catchup,
+    catchupDays = if (source?.catchup == true) source.catchupDays else catchupDays,
+    catchupSource = source?.catchupSource,
+    catchupType = source?.catchupType,
+    catchupCorrectionMin = source?.catchupCorrectionMin ?: 0,
+    httpHeaders = source?.httpHeaders,
+    drmConfig = source?.drmConfig,
+    manifestType = source?.manifestType,
+    directSource = source?.directSource,
+    providerName = source?.providerName,
+    enabled = true,
+)
+
+internal fun LiveChannelRef.toTimeshiftChannel(source: LiveSource? = null): ChannelEntity = ChannelEntity(
+    id = channelId,
+    channelId = channelId,
+    sourceId = source?.sourceId ?: primarySourceId ?: 0L,
+    name = name,
+    logoUrl = logoUrl,
+    streamUrl = source?.streamUrl.orEmpty(),
+    epgChannelId = source?.epgChannelId ?: epgChannelId,
+    remoteId = source?.remoteId,
+    catchup = source?.catchup ?: catchup,
+    catchupDays = if (source?.catchup == true) source.catchupDays else catchupDays,
+    catchupSource = source?.catchupSource,
+    catchupType = source?.catchupType,
+    catchupCorrectionMin = source?.catchupCorrectionMin ?: 0,
+    httpHeaders = source?.httpHeaders,
+    drmConfig = source?.drmConfig,
+    manifestType = source?.manifestType,
+    directSource = source?.directSource,
+    providerName = source?.providerName,
+    enabled = true,
+)
+
+/** Full-split logical target passed to [LiveTimeshift]'s logical archive loader callback. */
+sealed interface LogicalTimeshiftTarget {
+    data class Entity(val channel: LogicalChannelEntity, val source: LiveSource?) : LogicalTimeshiftTarget
+    data class Ref(val channel: LiveChannelRef, val source: LiveSource?) : LogicalTimeshiftTarget
+}
 
 /**
  * Live rewind / timeshift: watching a catch-up-capable channel some seconds behind the live edge,
@@ -30,7 +84,7 @@ class LiveTimeshift(
      *  it really starts at (an Xtream archive starts on the minute). Returns null when the URL
      *  could not be built, or the user returned to live while it was being resolved. A null ends the
      *  rewind — see [scheduleLoad]. */
-    private val loadArchive: suspend (ChannelEntity, Long, Int) -> Long?,
+    private val loadArchive: suspend (ChannelEntity, Long, Int) -> Long? = { _, _, _ -> null },
     /** Scrubbing forward reached the live edge — or an archive could not be opened at all: the caller
      *  puts the real-time stream back on screen. */
     private val onLiveEdge: () -> Unit,
@@ -39,6 +93,8 @@ class LiveTimeshift(
     private val tickMs: Long = 1_000,
     /** The channel's own saved copy, for a channel with no provider archive; null where there is none. */
     private val local: Local? = null,
+    /** Full-split archive loader: receives the logical target (no synthetic source-row entity). */
+    private val loadArchiveLogical: (suspend (LogicalTimeshiftTarget, Long, Int) -> Long?)? = null,
 ) {
 
     /**
@@ -50,6 +106,8 @@ class LiveTimeshift(
     interface Local {
         /** The length of rewind the copy is kept to — the rewind bar's length — or null without a copy. */
         fun windowSec(ch: ChannelEntity): Int?
+        fun windowSec(ch: LogicalChannelEntity, source: LiveSource? = null): Int? = windowSec(ch.toTimeshiftChannel(source))
+        fun windowSec(ch: LiveChannelRef, source: LiveSource? = null): Int? = windowSec(ch.toTimeshiftChannel(source))
         /** How far back the copy reaches right now, in seconds. */
         fun depthSec(): Int
         /** The wall-clock instant on screen. Null when nothing is playing from the copy. */
@@ -88,6 +146,7 @@ class LiveTimeshift(
 
     /** The channel being rewound in the provider's archive; null outside a rewind. */
     private var rewound: ChannelEntity? = null
+    private var rewoundLogical: LogicalTimeshiftTarget? = null
 
     /** What the picture has to get past before a rewind that ends is carried on again: the start of the
      *  archive the user asked for, then the instant each join was made at (see [onArchiveEnded]). */
@@ -95,6 +154,7 @@ class LiveTimeshift(
 
     /** The rewind that ended in an error, and the instant it had reached, for [retry]. */
     private var lost: Pair<ChannelEntity, Long>? = null
+    private var lostLogical: LogicalTimeshiftTarget? = null
 
     /** Whether [ch] can be rewound at all: a provider archive, or its own saved copy. */
     fun canRewind(ch: ChannelEntity): Boolean = ch.catchup || local?.windowSec(ch) != null
@@ -111,6 +171,38 @@ class LiveTimeshift(
     /** Offsets worth offering for [ch], nearest first. Empty when the channel has no archive. */
     fun jumpOptions(ch: ChannelEntity): List<Int> =
         if (!canRewind(ch)) emptyList() else CatchupJumps.optionsFor(windowSec(ch))
+
+    // --- Full-split logical overloads (channel entity/ref + selected source; legacy overloads above) ---
+
+    fun canRewind(ch: LogicalChannelEntity, source: LiveSource? = null): Boolean = canRewind(ch.toTimeshiftChannel(source))
+    fun canRewind(ch: LiveChannelRef, source: LiveSource? = null): Boolean = canRewind(ch.toTimeshiftChannel(source))
+    fun windowSec(ch: LogicalChannelEntity, source: LiveSource? = null): Int = windowSec(ch.toTimeshiftChannel(source))
+    fun windowSec(ch: LiveChannelRef, source: LiveSource? = null): Int = windowSec(ch.toTimeshiftChannel(source))
+    fun jumpOptions(ch: LogicalChannelEntity, source: LiveSource? = null): List<Int> = jumpOptions(ch.toTimeshiftChannel(source))
+    fun jumpOptions(ch: LiveChannelRef, source: LiveSource? = null): List<Int> = jumpOptions(ch.toTimeshiftChannel(source))
+    fun beginAt(ch: LogicalChannelEntity, source: LiveSource? = null, offsetSec: Int) =
+        beginAtTarget(ch.toTimeshiftChannel(source), LogicalTimeshiftTarget.Entity(ch, source), offsetSec)
+    fun beginAt(ch: LiveChannelRef, source: LiveSource? = null, offsetSec: Int) =
+        beginAtTarget(ch.toTimeshiftChannel(source), LogicalTimeshiftTarget.Ref(ch, source), offsetSec)
+    fun scrub(ch: LogicalChannelEntity, source: LiveSource? = null, deltaSec: Int) =
+        scrubTarget(ch.toTimeshiftChannel(source), LogicalTimeshiftTarget.Entity(ch, source), deltaSec)
+    fun scrub(ch: LiveChannelRef, source: LiveSource? = null, deltaSec: Int) =
+        scrubTarget(ch.toTimeshiftChannel(source), LogicalTimeshiftTarget.Ref(ch, source), deltaSec)
+
+    private fun beginAtTarget(ch: ChannelEntity, target: LogicalTimeshiftTarget, offsetSec: Int) {
+        if (!canRewind(ch)) return
+        val off = archiveFloor(ch, offsetSec.coerceIn(1, reachSec(ch).coerceAtLeast(1)), towardLive = false)
+        _offsetSec.value = off
+        scheduleLoad(ch, off, target = target)
+    }
+
+    private fun scrubTarget(ch: ChannelEntity, target: LogicalTimeshiftTarget, deltaSec: Int) {
+        if (!canRewind(ch)) return
+        val next = archiveFloor(ch, ((_offsetSec.value ?: 0) + deltaSec).coerceIn(0, reachSec(ch)), towardLive = deltaSec < 0)
+        if (next == 0) { onLiveEdge(); return }
+        _offsetSec.value = next
+        scheduleLoad(ch, next, target = target)
+    }
 
     /**
      * Put [ch] at [offsetSec] behind live (absolute, not relative — this is aiming, so a second pick
@@ -144,7 +236,9 @@ class LiveTimeshift(
     fun followArchiveFrom(baseWall: Long) {
         loadJob?.cancel() // a fixed programme supersedes any rewind load still coalescing
         rewound = null
+        rewoundLogical = null
         lost = null
+        lostLogical = null
         _offsetSec.value = null
         archiveBaseWall = baseWall
         startTick(rewinding = false)
@@ -172,7 +266,7 @@ class LiveTimeshift(
         }
         val off = (behindMs / 1000).toInt()
         _offsetSec.value = off
-        scheduleLoad(ch, off, fromWall = watched, join = true)
+        scheduleLoad(ch, off, fromWall = watched, join = true, target = rewoundLogical)
         return true
     }
 
@@ -182,9 +276,10 @@ class LiveTimeshift(
      */
     fun retry(): Boolean {
         val (ch, wall) = lost ?: rewound?.let { ch -> rewoundTo()?.let { ch to it } } ?: return false
+        val target = if (lost != null) lostLogical else rewoundLogical
         val off = ((nowMs() - wall) / 1000).toInt().coerceAtLeast(1)
         _offsetSec.value = off
-        scheduleLoad(ch, off, fromWall = wall)
+        scheduleLoad(ch, off, fromWall = wall, target = target)
         return true
     }
 
@@ -206,7 +301,9 @@ class LiveTimeshift(
         tickJob?.cancel()
         followingLocal = false
         rewound = null
+        rewoundLogical = null
         lost = null
+        lostLogical = null
         _offsetSec.value = null
         archiveBaseWall = null
         _watchingWallMs.value = null
@@ -230,7 +327,13 @@ class LiveTimeshift(
 
     /** [fromWall] is the exact instant to open, null for [offsetSec] behind the moment of loading. [join]
      *  marks a load that carries on a rewind which ended, rather than one the user asked for. */
-    private fun scheduleLoad(ch: ChannelEntity, offsetSec: Int, fromWall: Long? = null, join: Boolean = false) {
+    private fun scheduleLoad(
+        ch: ChannelEntity,
+        offsetSec: Int,
+        fromWall: Long? = null,
+        join: Boolean = false,
+        target: LogicalTimeshiftTarget? = null,
+    ) {
         loadJob?.cancel()
         tickJob?.cancel()
         if (!ch.catchup && local != null) {
@@ -244,10 +347,17 @@ class LiveTimeshift(
             return
         }
         lost = null
+        lostLogical = null
         rewound = ch
+        rewoundLogical = target
         loadJob = scope.launch {
             delay(coalesceMs) // coalesce rapid rewind/forward presses into one archive load
-            val startMs = loadArchive(ch, fromWall ?: (nowMs() - offsetSec * 1000L), offsetSec)
+            val askedAt = fromWall ?: (nowMs() - offsetSec * 1000L)
+            val startMs = if (target != null && loadArchiveLogical != null) {
+                loadArchiveLogical(target, askedAt, offsetSec)
+            } else {
+                loadArchive(ch, askedAt, offsetSec)
+            }
             if (startMs == null) {
                 // No archive opened — the provider has no recording, or the URL could not be built.
                 // The offset used to survive that, so the HUD went on claiming the viewer was ten
@@ -300,8 +410,10 @@ class LiveTimeshift(
                         _watchingWallMs.value = null
                     } else if (!onArchiveEnded()) {
                         val at = rewound?.let { ch -> rewoundTo()?.let { ch to it } }
+                        val logicalAt = rewoundLogical
                         clear()
                         lost = at
+                        lostLogical = if (at != null) logicalAt else null
                     }
                     break
                 }

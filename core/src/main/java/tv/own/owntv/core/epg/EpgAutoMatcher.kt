@@ -7,6 +7,9 @@ import tv.own.owntv.core.CorePerf
 import tv.own.owntv.core.customize.CustomizeKeys
 import tv.own.owntv.core.customize.SectionCustomizations
 import tv.own.owntv.core.database.dao.ChannelDao
+import tv.own.owntv.core.database.dao.ChannelAssignmentDao
+import tv.own.owntv.core.database.dao.LogicalChannelDao
+import tv.own.owntv.core.database.entity.LogicalChannelEntity
 import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.core.database.entity.matchName
 
@@ -51,9 +54,87 @@ data class AutoMatchOutcome(
  * choice is the user's.
  */
 class EpgAutoMatcher(
-    private val channelDao: ChannelDao,
+    /** Legacy source-row DAO; optional for logical-only construction (`runLogical`). */
+    private val channelDao: ChannelDao? = null,
     private val guideCandidates: GuideCandidates,
+    /** Logical-channel matcher (full split): new code uses ch:<identityKey> keys; null keeps legacy. */
+    private val logicalChannels: LogicalChannelDao? = null,
+    private val channelAssignmentDao: ChannelAssignmentDao? = null,
 ) {
+    data class LogicalAutoMatchSuggestion(
+        val channel: LogicalChannelEntity,
+        val epgChannelId: String,
+        val displayName: String?,
+        val score: Double,
+        val hasProgrammes: Boolean,
+    )
+
+    data class LogicalAutoMatchOutcome(
+        val applied: List<Pair<String, String>>,
+        val review: List<LogicalAutoMatchSuggestion>,
+        val hadCandidates: Boolean,
+        val withheldForNoProgrammes: Int,
+    )
+
+    /** Logical-channel variant of [run]: one logical channel per row, manual/logical keys respected. */
+    suspend fun runLogical(
+        cust: SectionCustomizations,
+        playlistIds: List<Long>,
+        maxChannels: Int = MAX_CHANNELS,
+    ): LogicalAutoMatchOutcome {
+        val logicalDao = logicalChannels
+        val assignment = channelAssignmentDao
+        if (logicalDao == null || assignment == null) return LogicalAutoMatchOutcome(emptyList(), emptyList(), false, 0)
+        val startedAt = SystemClock.elapsedRealtime()
+        val candidates = guideCandidates.all()
+        if (candidates.isEmpty()) return LogicalAutoMatchOutcome(emptyList(), emptyList(), false, 0)
+        val idsWithProgrammes = candidates.filter { it.hasProgrammes }.mapTo(HashSet()) { it.epgChannelId.trim().lowercase() }
+        val hasProgrammesById = candidates.associate { it.epgChannelId to it.hasProgrammes }
+        val channels = playlistIds.flatMap { assignment.allSourcesForSource(it) }
+            .mapNotNull { it.channelId }.distinct().take(maxChannels)
+            .let { logicalDao.findByIds(it) }
+        return withContext(Dispatchers.Default) {
+            val prepared = prepareWithProgrammesFirst(candidates)
+            val unmatched = channels.filter { ch ->
+                // Per-channel guide is already resolved from any source's manual match.
+                val explicit = ch.epgChannelId?.trim()?.lowercase()
+                val matched = logicalMatched(cust, ch)
+                !matched && (explicit.isNullOrEmpty() || explicit !in idsWithProgrammes)
+            }
+            val best = EpgMatcher.bestEpgMatchBulk(unmatched.map { it.providerName ?: it.name }, prepared)
+            val applied = mutableListOf<Pair<String, String>>()
+            val review = mutableListOf<LogicalAutoMatchSuggestion>()
+            var withheld = 0
+            for ((ch, match) in unmatched.zip(best)) {
+                if (match == null) continue
+                val hasProgrammes = hasProgrammesById[match.epgChannelId] == true
+                val confident = match.score >= EpgMatcher.AUTO_THRESHOLD
+                when {
+                    confident && hasProgrammes -> applied.add(CustomizeKeys.logicalChannel(ch) to match.epgChannelId)
+                    confident -> { withheld++; review.add(LogicalAutoMatchSuggestion(ch, match.epgChannelId, match.displayName, match.score, false)) }
+                    else -> review.add(LogicalAutoMatchSuggestion(ch, match.epgChannelId, match.displayName, match.score, hasProgrammes))
+                }
+            }
+            CorePerf.log {
+                "epg_automatch logical candidates=${candidates.size} channels=${channels.size} unmatched=${unmatched.size} " +
+                    "applied=${applied.size} review=${review.size} withheld=$withheld totalMs=${SystemClock.elapsedRealtime() - startedAt}"
+            }
+            LogicalAutoMatchOutcome(applied, review.sortedByDescending { it.score }, true, withheld)
+        }
+    }
+
+    private fun logicalMatched(cust: SectionCustomizations, ch: LogicalChannelEntity): Boolean =
+        CustomizeKeys.logicalChannel(ch) in cust.epgMatches || ch.epgOverride
+
+    suspend fun oneLogical(channel: LogicalChannelEntity): LogicalAutoMatchSuggestion? {
+        val candidates = guideCandidates.all()
+        if (candidates.isEmpty()) return null
+        val hasProgrammesById = candidates.associate { it.epgChannelId to it.hasProgrammes }
+        return withContext(Dispatchers.Default) {
+            val best = EpgMatcher.bestEpgMatchPrepared(channel.providerName ?: channel.name, prepareWithProgrammesFirst(candidates)) ?: return@withContext null
+            LogicalAutoMatchSuggestion(channel, best.epgChannelId, best.displayName, best.score, hasProgrammesById[best.epgChannelId] == true)
+        }
+    }
 
     /**
      * Match every channel of [playlistIds] that has no working guide.
@@ -76,7 +157,10 @@ class EpgAutoMatcher(
         val idsWithProgrammes = candidates.filter { it.hasProgrammes }
             .mapTo(HashSet()) { it.epgChannelId.trim().lowercase() }
         val hasProgrammesById = candidates.associate { it.epgChannelId to it.hasProgrammes }
-        val channels = channelDao.allForSources(playlistIds, maxChannels)
+        val legacyDao = channelDao ?: return AutoMatchOutcome(
+            emptyList(), emptyList(), hadCandidates = true, withheldForNoProgrammes = 0,
+        )
+        val channels = legacyDao.allForSources(playlistIds, maxChannels)
 
         return withContext(Dispatchers.Default) {
             val prepared = prepareWithProgrammesFirst(candidates)

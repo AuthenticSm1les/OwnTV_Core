@@ -97,7 +97,7 @@
 1	json	core/src/main/java/tv/own/owntv/core/backup/BackupCrypto.kt	kdf
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupCrypto.kt	salt
 1	json	core/src/main/java/tv/own/owntv/core/backup/BackupCrypto.kt	scheme
-2	empty	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	\0
+3	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	\0
 1	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	$LOCAL_SUB_PREFIX$mapped
 1	technical	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	$mapped:${k.substringAfter(':')}
 1	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	$mapped:${key.substringAfter(':')}
@@ -116,6 +116,7 @@
 1	technical	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	.bak
 1	technical	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	.tmp
 1	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	Backup unreadable: ${primary.exceptionOrNull()?.javaClass?.simpleName}
+1	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	Backup version $fileVersion is newer than supported $supportedVersion
 1	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	BackupManager
 2	technical	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	LIVE
 1	protocol	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	LOCAL
@@ -128,6 +129,8 @@
 4	technical	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	a
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	activeProfileId
 2	technical	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	al
+2	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	alias
+2	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	aliases
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	avatarColor
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	avatarFile
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	avatarId
@@ -136,13 +139,18 @@
 1	technical	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	backup_invalid
 5	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	c
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	cache
+2	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	catchup
+2	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	catchupDays
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	catchupOffsetMin
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	catchupPreferHls
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	catchupTimezone
+2	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	channelGroups
+6	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	channelId
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	channelNameStrip
+2	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	channels
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	cleanChannelNames
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	compatMode
-4	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	createdAt
+10	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	createdAt
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	crypto
 4	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	ctx
 3	technical	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	cust_
@@ -157,6 +165,8 @@
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	downloadsAllowed
 1	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	encrypted=${crypto != null} key=${key != null} profiles=${fileProfiles.length()} sources=${fileSources.length()}
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	epgAutoRefresh
+2	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	epgChannelId
+2	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	epgOverride
 1	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	epgShift
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	epgSources
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	epgUrl
@@ -174,9 +184,13 @@
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	hlsSupported
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	homeConfigs
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	httpReferer
-9	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	id
+11	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	id
+2	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	identityBase
+2	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	identityCountry
+4	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	identityKey
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	ignoreConnectionLimit
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	importPortalEpg
+2	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	isCustom
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	isKids
 2	technical	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	jellyfinActivity
 1	technical	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	json
@@ -185,6 +199,10 @@
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	language
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	languageName
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	lastCategories
+2	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	lastGoodAt
+4	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	lastGoodSourceId
+1	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	lastGoodSourceRowId
+2	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	lastSeenAt
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	lastSyncAt
 1	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	lastUsedAt
 4	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	links
@@ -196,17 +214,22 @@
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	livePrerollSecs
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	liveTuneTimeoutSecs
 1	protocol	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	local:
+2	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	logoUrl
 4	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	mac
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	maxConnections
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	maxConnectionsProbedAt
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	member
+2	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	mode
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	n
-8	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	name
+1	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	n:unknown
+10	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	name
+4	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	number
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	o
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	off
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	openSubFileId
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	openSubtitles
 4	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	order
+2	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	originalName
 1	technical	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	own
 1	technical	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	owntv-backup.json
 1	technical	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	owntv-backup.own
@@ -214,17 +237,22 @@
 6	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	password
 4	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	pinHash
 1	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	pinLocked
+2	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	pins
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	playbackPrefs
 2	technical	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	playbackQuirks
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	playlistAutoRefresh
 1	technical	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	png
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	preferHls
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	preferredLanguages
+1	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	preferredSourceId
+1	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	primarySourceId
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	profileDisplay
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	profileId
 8	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	profiles
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	prog
+2	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	providerName
 4	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	proxy_pass_enc
+2	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	rank
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	releaseName
 1	technical	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	restored_${System.currentTimeMillis()}_${fileId}_${File(fileName).name}
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	s
@@ -237,9 +265,10 @@
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	settingsPins
 3	technical	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	sl
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	sort
-2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	sortOrder
+4	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	sortOrder
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	source
-2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	sourceId
+10	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	sourceId
+1	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	sourceRowId
 7	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	sources
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	sportsConfigs
 6	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	src
@@ -249,6 +278,7 @@
 4	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	stalkerSignature
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	startupChannels
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	startupModes
+2	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	states
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	subtitles
 4	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	syncLive
 4	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	syncMovies
@@ -261,12 +291,13 @@
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	tombstones
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	type
 4	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	u
+4	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	updatedAt
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	url
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	userAgent
 4	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	userData
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	username
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	v
-3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	version
+4	log	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	version
 3	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	vodEnginePreference
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	vodExoUrls
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	vodMpvUrls
@@ -278,23 +309,25 @@
 1	technical	core/src/main/java/tv/own/owntv/core/backup/DeviceIdentity.kt	SHA-256
 2	json	core/src/main/java/tv/own/owntv/core/backup/DeviceIdentity.kt	id
 2	json	core/src/main/java/tv/own/owntv/core/backup/DeviceIdentity.kt	name
-9	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	at
-12	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	ctx
-3	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	dur
+10	log	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	at
+2	log	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	ch:
+6	log	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	ck
+14	log	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	ctx
+4	log	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	dur
 3	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	edesc
 1	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	entries
 6	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	ep
-12	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	fav
-12	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	his
-16	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	kind
-13	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	member
-12	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	name
-5	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	oid
-10	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	order
+14	log	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	fav
+14	log	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	his
+17	log	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	kind
+15	log	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	member
+15	log	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	name
+8	log	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	oid
+12	log	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	order
 1	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	owntv_pending_userdata
-14	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	p
-6	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	pos
-13	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	prog
+15	log	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	p
+9	log	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	pos
+15	log	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	prog
 12	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	rid
 3	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	sdesc
 6	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	season
@@ -302,7 +335,7 @@
 9	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	sort
 14	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	src
 6	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	srid
-17	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	t
+20	log	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	t
 1	json	core/src/main/java/tv/own/owntv/core/backup/UserDataWriter.kt	fav
 4	json	core/src/main/java/tv/own/owntv/core/backup/UserDataWriter.kt	his
 1	json	core/src/main/java/tv/own/owntv/core/backup/UserDataWriter.kt	member
@@ -644,6 +677,8 @@
 1	sql	core/src/main/java/tv/own/owntv/core/content/SearchReader.kt	$it*
 1	technical	core/src/main/java/tv/own/owntv/core/content/SearchReader.kt	[^\\p{L}\\p{Nd}]+
 1	empty	core/src/main/java/tv/own/owntv/core/customize/BulkRenameSession.kt	\0
+1	technical	core/src/main/java/tv/own/owntv/core/customize/ChannelKeyResolver.kt	ch:
+1	technical	core/src/main/java/tv/own/owntv/core/customize/ChannelKeyResolver.kt	v:
 1	regex	core/src/main/java/tv/own/owntv/core/customize/ChannelNameCleanup.kt	$SEPARATORS(?<![\\p{L}\\p{N}])(?:$words)$SEPARATORS$
 1	regex	core/src/main/java/tv/own/owntv/core/customize/ChannelNameCleanup.kt	${RenameRules.COUNTRY_TAG_PATTERN}$SEPARATORS
 1	regex	core/src/main/java/tv/own/owntv/core/customize/ChannelNameCleanup.kt	(?:$SEPARATORS(?<![\\p{L}\\p{N}])[\\[(]?(?:$QUALITY_TOKENS)[\\])]?)+$SEPARATORS$
@@ -671,10 +706,14 @@
 1	technical	core/src/main/java/tv/own/owntv/core/customize/CustomizationStore.kt	${ch.sourceId}:${ch.remoteId ?: ch.name}
 1	technical	core/src/main/java/tv/own/owntv/core/customize/CustomizationStore.kt	${m.sourceId}:${m.remoteId ?: m.name}
 1	technical	core/src/main/java/tv/own/owntv/core/customize/CustomizationStore.kt	${s.sourceId}:${s.remoteId ?: s.name}
+2	technical	core/src/main/java/tv/own/owntv/core/customize/CustomizationStore.kt	ch:$identityKey
+1	technical	core/src/main/java/tv/own/owntv/core/customize/CustomizationStore.kt	ch:${ch.identityKey}
+1	technical	core/src/main/java/tv/own/owntv/core/customize/CustomizationStore.kt	ch:${ref.identityKey}
 2	technical	core/src/main/java/tv/own/owntv/core/customize/CustomizationStore.kt	cust_
 1	preference-key	core/src/main/java/tv/own/owntv/core/customize/CustomizationStore.kt	cust_${profileId}_
 1	preference-key	core/src/main/java/tv/own/owntv/core/customize/CustomizationStore.kt	cust_${profileId}_${type.name}
 1	technical	core/src/main/java/tv/own/owntv/core/customize/CustomizationStore.kt	owntv_customizations
+1	technical	core/src/main/java/tv/own/owntv/core/customize/CustomizationStore.kt	v:${ch.sourceId}:${ch.remoteId ?: ch.name}
 1	log	core/src/main/java/tv/own/owntv/core/customize/LockedNotificationTitles.kt	$what: unable to check its category lock, so its title stays hidden
 1	log	core/src/main/java/tv/own/owntv/core/customize/LockedNotificationTitles.kt	LockedNotificationTitles
 1	log	core/src/main/java/tv/own/owntv/core/customize/LockedNotificationTitles.kt	download $id
@@ -696,7 +735,7 @@
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/BulkInsertHelper.kt	SELECT name, sql FROM sqlite_master WHERE type='index' AND tbl_name='$table' AND sql IS NOT NULL
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/BulkInsertHelper.kt	SELECT sql FROM sqlite_master WHERE type='trigger' AND name='$triggerName'
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/BulkInsertHelper.kt	UNIQUE
-1	sql	core/src/main/java/tv/own/owntv/core/database/BulkInsertHelper.kt	UPDATE `channels` SET `streamUrl` = ? WHERE `sourceId` = ? AND `remoteId` = ? AND `streamUrl` != ?
+1	sql	core/src/main/java/tv/own/owntv/core/database/BulkInsertHelper.kt	UPDATE `channel_sources` SET `streamUrl` = ? WHERE `sourceId` = ? AND `remoteId` = ? AND `streamUrl` != ?
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/BulkInsertHelper.kt	Unknown FTS table: $ftsTable
 2	room-schema	core/src/main/java/tv/own/owntv/core/database/BulkInsertHelper.kt	Unknown table: $table
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/BulkInsertHelper.kt	categories
@@ -902,14 +941,19 @@
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_${table}_sourceId_titleSignature_parsedYear`
 1	sql	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_catalog_backfill_sourceId_mediaType_done`
 1	sql	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_catalog_backfill_sourceId` ON `catalog_backfill` (`sourceId`)
-1	sql	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_channels_categoryId_nameKey` ON `channels` (`categoryId`, `nameKey`)
+1	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_channel_sources_categoryId_nameKey` ON `channel_sources` (`categoryId`, `nameKey`)
+1	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_channel_sources_categoryId_sortOrder_name` ON `channel_sources` (`categoryId`, `sortOrder`, `name`)
+1	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_channel_sources_channelId` ON `channel_sources` (`channelId`)
+1	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_channel_sources_epgChannelId` ON `channel_sources` (`epgChannelId`)
+1	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_channel_sources_identityKey` ON `channel_sources` (`identityKey`)
+1	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_channel_sources_sourceId_nameKey` ON `channel_sources` (`sourceId`, `nameKey`)
+1	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_channel_sources_sourceId_number` ON `channel_sources` (`sourceId`, `number`)
+1	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_channel_sources_sourceId_sortOrder_name` ON `channel_sources` (`sourceId`, `sortOrder`, `name`)
 1	sql	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_channels_categoryId_name` ON `channels` (`categoryId`, `name`)
-2	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_channels_categoryId_sortOrder_name` ON `channels` (`categoryId`, `sortOrder`, `name`)
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_channels_epgChannelId` ON `channels` (`epgChannelId`)
-1	sql	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_channels_sourceId_nameKey` ON `channels` (`sourceId`, `nameKey`)
+1	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_channels_categoryId_sortOrder_name` ON `channels` (`categoryId`, `sortOrder`, `name`)
 1	sql	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_channels_sourceId_name` ON `channels` (`sourceId`, `name`)
-2	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_channels_sourceId_number` ON `channels` (`sourceId`, `number`)
-2	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_channels_sourceId_sortOrder_name` ON `channels` (`sourceId`, `sortOrder`, `name`)
+1	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_channels_sourceId_number` ON `channels` (`sourceId`, `number`)
+1	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_channels_sourceId_sortOrder_name` ON `channels` (`sourceId`, `sortOrder`, `name`)
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_content_order_profileId_mediaType_contextKey` ON `content_order` (`profileId`, `mediaType`, `contextKey`)
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_content_order_profileId` ON `content_order` (`profileId`)
 2	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE INDEX IF NOT EXISTS `index_epg_channels_normName` ON `epg_channels` (`normName`)
@@ -1002,7 +1046,7 @@
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE UNIQUE INDEX IF NOT EXISTS `index_subtitle_cache_openSubFileId` ON `subtitle_cache` (`openSubFileId`)
 2	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE UNIQUE INDEX IF NOT EXISTS `index_tv_provider_programs_profileId_surface_mediaType_groupId` ON `tv_provider_programs` (`profileId`, `surface`, `mediaType`, `groupId`)
 1	sql	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE UNIQUE INDEX IF NOT EXISTS `index_user_data_tombstones_profileId_kind_identity`
-1	sql	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE VIRTUAL TABLE IF NOT EXISTS `channels_fts` USING FTS4(`name` TEXT NOT NULL, tokenize=unicode61, content=`channels`)
+1	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE VIRTUAL TABLE IF NOT EXISTS `channels_fts` USING FTS4(`name` TEXT NOT NULL, `originalName` TEXT, tokenize=unicode61, content=`channels`)
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE VIRTUAL TABLE IF NOT EXISTS `episodes_fts` USING FTS4(`name` TEXT NOT NULL, content=`episodes`)
 1	sql	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE VIRTUAL TABLE IF NOT EXISTS `movies_fts` USING FTS4(`name` TEXT NOT NULL, tokenize=unicode61, content=`movies`)
 1	sql	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	CREATE VIRTUAL TABLE IF NOT EXISTS `series_fts` USING FTS4(`name` TEXT NOT NULL, tokenize=unicode61, content=`series`)
@@ -1169,7 +1213,8 @@
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	catchupSource
 1	sql	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	catchupTimezone
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	catchupType
-11	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	channels
+1	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	channel_sources
+10	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	channels
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	channels_fts
 4	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	contentHash
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt	directSource
@@ -1236,108 +1281,197 @@
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/CategoryDao.kt	SELECT categories.* FROM categories
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/CategoryDao.kt	SELECT remoteId FROM categories WHERE sourceId = :sourceId AND mediaType = :type AND remoteId IS NOT NULL
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/CategoryDao.kt	WHERE categories.sourceId IN (:sourceIds) AND categories.mediaType = :type
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	) ORDER BY number ASC, name ASC LIMIT :limit
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	AND (:key = '' OR nameKey LIKE '%' || :key || '%')
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	AND (:key = '' OR nameKey LIKE '%' || :key || '%') ORDER BY number ASC, name ASC LIMIT :limit
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	AND (categoryId IS NULL OR categoryId NOT IN (:excluded))
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	AND (categoryId IS NULL OR categoryId NOT IN (:excludedCategoryIds))
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	AND LOWER(TRIM(epgChannelId)) IN (
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	AND LOWER(TRIM(epgChannelId)) NOT IN (SELECT DISTINCT epgChannelId FROM epg_programmes)
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	AND c.id IN (SELECT rowid FROM channels_fts WHERE channels_fts MATCH :ftsQuery)
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	AND f.mediaType = 'LIVE' AND c.sourceId IN (:sourceIds) AND (c.categoryId IS NULL OR c.categoryId NOT IN (:excluded))
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	AND h.mediaType = 'LIVE' AND c.sourceId IN (:sourceIds) AND (c.categoryId IS NULL OR c.categoryId NOT IN (:excluded))
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	AND id IN (SELECT rowid FROM channels_fts WHERE channels_fts MATCH :query) ORDER BY nameKey ASC, name ASC
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	DELETE FROM channels WHERE sourceId = :sourceId
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	DELETE FROM channels WHERE sourceId = :sourceId AND remoteId IN (:remoteIds)
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	DELETE FROM channels WHERE sourceId = :sourceId AND remoteId IS NULL
-2	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	FROM channels c
-4	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	INNER JOIN favorites f ON f.itemId = c.id AND f.mediaType = 'LIVE'
-4	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	INNER JOIN watch_history h ON h.itemId = c.id AND h.mediaType = 'LIVE'
-2	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	LEFT JOIN categories cat ON c.categoryId = cat.id
-4	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	LEFT JOIN content_order o ON o.itemId = c.id AND o.profileId = :profileId AND o.mediaType = 'LIVE' AND o.contextKey = :contextKey
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	ORDER BY (CASE WHEN o.position IS NULL THEN 1 ELSE 0 END), o.position, f.addedAt DESC
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	ORDER BY (CASE WHEN o.position IS NULL THEN 1 ELSE 0 END), o.position, f.addedAt DESC LIMIT :limit
-2	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	ORDER BY c.nameKey ASC, c.name ASC LIMIT :limit
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	ORDER BY h.watchedAt DESC LIMIT :limit
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	ORDER BY number ASC, name ASC LIMIT :limit
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT * FROM channels WHERE catchup = 1
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT * FROM channels WHERE categoryId = :categoryId AND (sortOrder < :beforeSortOrder OR (sortOrder = :beforeSortOrder AND id < :beforeId)) ORDER BY sortOrder DESC, id DESC LIMIT :limit
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT * FROM channels WHERE categoryId = :categoryId AND (sortOrder > :afterSortOrder OR (sortOrder = :afterSortOrder AND id > :afterId)) ORDER BY sortOrder ASC, id ASC LIMIT :limit
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT * FROM channels WHERE categoryId = :categoryId AND nameKey LIKE '%' || :key || '%' ORDER BY sortOrder ASC, name ASC
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT * FROM channels WHERE categoryId = :categoryId ORDER BY nameKey ASC, name ASC
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT * FROM channels WHERE categoryId = :categoryId ORDER BY sortOrder ASC, name ASC
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT * FROM channels WHERE id = :id
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT * FROM channels WHERE sourceId = :sourceId AND (sortOrder < :beforeSortOrder OR (sortOrder = :beforeSortOrder AND id < :beforeId)) ORDER BY sortOrder DESC, id DESC LIMIT :limit
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT * FROM channels WHERE sourceId = :sourceId AND (sortOrder > :afterSortOrder OR (sortOrder = :afterSortOrder AND id > :afterId)) ORDER BY sortOrder ASC, id ASC LIMIT :limit
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT * FROM channels WHERE sourceId = :sourceId AND nameKey = :key AND name = :name LIMIT 1
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT * FROM channels WHERE sourceId = :sourceId AND remoteId = :remoteId LIMIT 1
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT * FROM channels WHERE sourceId = :sourceId AND remoteId IN (:remoteIds)
-2	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT * FROM channels WHERE sourceId IN (:sourceIds)
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT * FROM channels WHERE sourceId IN (:sourceIds) AND (remoteId IN (:tails) OR name IN (:tails))
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT * FROM channels WHERE sourceId IN (:sourceIds) AND LOWER(TRIM(epgChannelId)) IN (:epgKeys)
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT * FROM channels WHERE sourceId IN (:sourceIds) AND catchup = 1 AND nameKey LIKE '%' || :key || '%' ORDER BY nameKey ASC, name ASC
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT * FROM channels WHERE sourceId IN (:sourceIds) AND catchup = 1 ORDER BY nameKey ASC, name ASC
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT * FROM channels WHERE sourceId IN (:sourceIds) AND catchup = 1 ORDER BY sourceId ASC, sortOrder ASC, name ASC
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT * FROM channels WHERE sourceId IN (:sourceIds) AND catchup = 1 ORDER BY sourceId ASC, sortOrder ASC, name ASC LIMIT :limit
-2	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT * FROM channels WHERE sourceId IN (:sourceIds) AND epgChannelId IS NOT NULL AND epgChannelId != ''
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT * FROM channels WHERE sourceId IN (:sourceIds) AND nameKey LIKE '%' || :key || '%' ORDER BY nameKey ASC, name ASC
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT * FROM channels WHERE sourceId IN (:sourceIds) AND nameKey LIKE '%' || :key || '%' ORDER BY nameKey ASC, name ASC LIMIT :limit
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT * FROM channels WHERE sourceId IN (:sourceIds) AND number = :number ORDER BY sourceId ASC, sortOrder ASC, name ASC, id ASC
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT * FROM channels WHERE sourceId IN (:sourceIds) AND remoteId IN (:remoteIds)
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT * FROM channels WHERE sourceId IN (:sourceIds) ORDER BY nameKey ASC, name ASC
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT * FROM channels WHERE sourceId IN (:sourceIds) ORDER BY sourceId ASC, sortOrder ASC, name ASC
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT * FROM channels WHERE sourceId IN (:sourceIds) ORDER BY sourceId ASC, sortOrder ASC, name ASC LIMIT :limit
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT COALESCE(MAX(catchupDays), 0) FROM channels WHERE sourceId IN (:sourceIds) AND catchup = 1
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT COUNT(*) FROM channels WHERE categoryId = :categoryId
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT COUNT(*) FROM channels WHERE sourceId = :sourceId
-2	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT COUNT(*) FROM channels WHERE sourceId IN (:sourceIds)
-3	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT COUNT(*) FROM channels WHERE sourceId IN (:sourceIds) AND catchup = 1
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT COUNT(*) FROM favorites f INNER JOIN channels c ON c.id = f.itemId
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT COUNT(*) FROM favorites f INNER JOIN channels c ON c.id = f.itemId WHERE f.profileId = :profileId
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT COUNT(*) FROM watch_history h INNER JOIN channels c ON c.id = h.itemId
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT COUNT(*) FROM watch_history h INNER JOIN channels c ON c.id = h.itemId WHERE h.profileId = :profileId
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT DISTINCT LOWER(TRIM(epgChannelId)) FROM channels
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT DISTINCT LOWER(TRIM(epgChannelId)) FROM channels WHERE epgChannelId IS NOT NULL AND epgChannelId != ''
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT DISTINCT epgChannelId FROM epg_programmes WHERE sourceId IN (:sourceIds)
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT EXISTS(SELECT 1 FROM channels WHERE categoryId IS NULL AND sourceId IN (:sourceIds))
-6	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT c.* FROM channels c
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT c.* FROM channels c INNER JOIN favorites f ON f.itemId = c.id AND f.mediaType = 'LIVE'
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT c.* FROM channels c INNER JOIN slots sl ON sl.id = c.id ORDER BY sl.slot, sl.grp, sl.tie
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT c.* FROM channels c INNER JOIN slots sl ON sl.id = c.id ORDER BY sl.slot, sl.grp, sl.tie LIMIT :limit
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT c.* FROM channels c INNER JOIN watch_history h ON h.itemId = c.id AND h.mediaType = 'LIVE'
-2	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT c.*, cat.name AS categoryName FROM channels c
-2	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT c.*, h.watchedAt FROM channels c
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT categoryId, COUNT(*) AS itemCount FROM channels
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT id, remoteId, sortOrder, number FROM channels WHERE sourceId = :sourceId ORDER BY sortOrder ASC, id ASC
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT remoteId FROM channels WHERE sourceId = :sourceId AND categoryId IN (:categoryIds) AND remoteId IS NOT NULL
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT remoteId FROM channels WHERE sourceId = :sourceId AND remoteId IS NOT NULL
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT remoteId FROM channels WHERE sourceId = :sourceId AND remoteId IS NOT NULL LIMIT 1
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT remoteId, epgChannelId FROM channels WHERE sourceId = :sourceId AND remoteId IS NOT NULL AND epgChannelId IS NOT NULL
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT remoteId, id, contentHash, sortOrder FROM channels WHERE sourceId = :sourceId AND remoteId IS NOT NULL
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT streamUrl FROM channels WHERE sourceId = :sourceId AND streamUrl LIKE :pattern LIMIT :limit
-2	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	UNION ALL SELECT id, ROW_NUMBER() OVER (ORDER BY CASE WHEN :alpha THEN nk END, mp, so, nm) - 1 AS slot, 1 AS grp, 0 AS tie FROM base WHERE pos IS NULL)
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	UPDATE channels SET number = :number WHERE id = :id
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	UPDATE channels SET sortOrder = :sortOrder WHERE id = :id
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	UPDATE channels SET sortOrder = sortOrder + :delta WHERE sourceId = :sourceId AND sortOrder BETWEEN :fromSortOrder AND :toSortOrder
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	UPDATE channels SET sortOrder = sortOrder - :parked WHERE sourceId = :sourceId AND sortOrder >= :parked / 2
-2	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	WHERE c.categoryId = :categoryId),
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	WHERE c.sourceId IN (:sourceIds)
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	WHERE c.sourceId IN (:sourceIds) AND c.nameKey LIKE '%' || :key || '%'
-2	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	WHERE f.profileId = :profileId AND c.sourceId IN (:sourceIds)
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	WHERE f.profileId = :profileId AND c.sourceId IN (:sourceIds) AND c.nameKey LIKE '%' || :key || '%' ORDER BY f.addedAt DESC
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	WHERE f.profileId = :profileId AND f.mediaType = 'LIVE' AND c.sourceId IN (:sourceIds)
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	WHERE f.profileId = :profileId ORDER BY c.nameKey ASC, c.id ASC
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	WHERE f.profileId = :profileId ORDER BY f.addedAt DESC
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	WHERE h.profileId = :profileId AND c.sourceId IN (:sourceIds)
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	WHERE h.profileId = :profileId AND c.sourceId IN (:sourceIds) AND c.nameKey LIKE '%' || :key || '%' ORDER BY h.watchedAt DESC
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	WHERE h.profileId = :profileId AND c.sourceId IN (:sourceIds) ORDER BY h.watchedAt DESC
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	WHERE h.profileId = :profileId AND h.mediaType = 'LIVE' AND c.sourceId IN (:sourceIds)
-2	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	WHERE h.profileId = :profileId ORDER BY h.watchedAt DESC LIMIT :limit
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	WHERE sourceId = :sourceId AND epgChannelId IS NOT NULL AND TRIM(epgChannelId) != ''
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	WHERE sourceId IN (:sourceIds) AND categoryId IS NOT NULL GROUP BY categoryId
-2	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	WITH base AS (SELECT c.id AS id, c.sortOrder AS so, c.name AS nm, c.nameKey AS nk, 0 AS mp, o.position AS pos
-2	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	slots AS (SELECT id, pos - (ROW_NUMBER() OVER (ORDER BY pos, id) - 1) AS slot, 0 AS grp, pos AS tie FROM base WHERE pos IS NOT NULL
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ContentOrderDao.kt	(:type = 'LIVE' AND itemId NOT IN (SELECT id FROM channels)) OR
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	(SELECT id FROM channel_sources WHERE sourceId = :sourceId)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	AND NOT EXISTS (SELECT 1 FROM channel_sources s WHERE s.id = channel_source_pins.sourceRowId)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	AND f.channelId = :fromChannelId AND f.titleKey = recording_rules.titleKey)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	AND f.channelId = :fromChannelId AND f.titleKey = recording_rules.titleKey))
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	AND f.programmeStartMs = recordings.programmeStartMs AND f.filePath IS NOT NULL)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	AND t.channelId = :toChannelId AND t.startMs = programme_reminders.startMs)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	AND t.channelId = :toChannelId AND t.titleKey = recording_rules.titleKey)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	AND t.programmeStartMs = recordings.programmeStartMs)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	DELETE FROM channel_aliases WHERE id = :id
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	DELETE FROM channel_categories WHERE channelId = :channelId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	DELETE FROM channel_source_pins WHERE id = :id
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	DELETE FROM channel_source_pins WHERE sourceId = :sourceId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	DELETE FROM channel_source_pins WHERE sourceRowId = :sourceRowId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	DELETE FROM channel_source_pins WHERE sourceRowId IN
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	DELETE FROM channel_source_pins WHERE sourceRowId IN (:sourceRowIds)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	DELETE FROM channel_source_pins WHERE sourceRowId IS NOT NULL
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	DELETE FROM channel_sources WHERE id = :id
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	DELETE FROM channel_sources WHERE id IN (:ids)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	DELETE FROM channel_sources WHERE sourceId = :sourceId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	DELETE FROM content_order WHERE mediaType = 'LIVE' AND itemId = :fromChannelId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	DELETE FROM custom_category_members WHERE mediaType = 'LIVE' AND itemId = :fromChannelId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	DELETE FROM favorites WHERE mediaType = 'LIVE' AND itemId = :fromChannelId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	DELETE FROM playback_progress WHERE mediaType = 'LIVE' AND itemId = :fromChannelId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	DELETE FROM programme_reminders WHERE channelId = :fromChannelId AND EXISTS (
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	DELETE FROM recording_rules WHERE channelId = :fromChannelId AND EXISTS (
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	DELETE FROM recordings WHERE channelId = :fromChannelId AND EXISTS (
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	DELETE FROM recordings WHERE channelId = :toChannelId AND filePath IS NULL AND EXISTS (
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	DELETE FROM watch_history WHERE mediaType = 'LIVE' AND itemId = :fromChannelId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	INSERT INTO content_order (profileId, mediaType, contextKey, itemId, position)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	INSERT INTO custom_category_members (profileId, mediaType, contextKey, itemId, position)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	INSERT INTO playback_progress (profileId, mediaType, itemId, positionMs, durationMs, updatedAt)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	INSERT INTO watch_history (profileId, mediaType, itemId, watchedAt)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	INSERT OR IGNORE INTO favorites (profileId, mediaType, itemId, addedAt)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	ON CONFLICT(profileId, mediaType, contextKey, itemId) DO UPDATE SET position = MIN(content_order.position, excluded.position)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	ON CONFLICT(profileId, mediaType, contextKey, itemId) DO UPDATE SET position = MIN(custom_category_members.position, excluded.position)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	ON CONFLICT(profileId, mediaType, itemId) DO UPDATE SET
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	ON CONFLICT(profileId, mediaType, itemId) DO UPDATE SET watchedAt = MAX(watch_history.watchedAt, excluded.watchedAt)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	ORDER BY rank ASC, id ASC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT * FROM channel_aliases ORDER BY id ASC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT * FROM channel_aliases WHERE channelId = :channelId ORDER BY id ASC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT * FROM channel_source_pins ORDER BY id ASC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT * FROM channel_source_pins WHERE channelId = :channelId ORDER BY rank ASC, id ASC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT * FROM channel_source_pins WHERE channelId IN (:channelIds) ORDER BY channelId ASC, rank ASC, id ASC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT * FROM channel_source_pins WHERE mode = :mode AND (
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT * FROM channel_source_state ORDER BY channelId ASC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT * FROM channel_source_state WHERE channelId = :channelId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT * FROM channel_source_state WHERE channelId IN (:channelIds)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT * FROM channel_sources WHERE channelId = :channelId ORDER BY sortOrder ASC, id ASC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT * FROM channel_sources WHERE channelId IN (:channelIds) ORDER BY channelId ASC, sortOrder ASC, id ASC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT * FROM channel_sources WHERE channelId IS NULL AND sourceId = :sourceId ORDER BY id ASC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT * FROM channel_sources WHERE channelId IS NULL ORDER BY id ASC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT * FROM channel_sources WHERE id = :id
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT * FROM channel_sources WHERE sourceId = :sourceId AND remoteId = :remoteId LIMIT 1
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT * FROM channel_sources WHERE sourceId = :sourceId AND remoteId IN (:remoteIds)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT * FROM channel_sources WHERE sourceId = :sourceId AND remoteId IS NULL
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT * FROM channel_sources WHERE sourceId = :sourceId ORDER BY id ASC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT * FROM channels WHERE id = :id
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT * FROM channels WHERE identityBase = :base ORDER BY id ASC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT * FROM channels WHERE identityKey = :key LIMIT 1
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT 1 FROM programme_reminders t WHERE t.profileId = programme_reminders.profileId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT 1 FROM recording_rules f WHERE f.profileId = recording_rules.profileId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT 1 FROM recording_rules t WHERE t.profileId = recording_rules.profileId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT 1 FROM recordings f WHERE f.channelId = :fromChannelId AND f.profileId = recordings.profileId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT 1 FROM recordings t WHERE t.channelId = :toChannelId AND t.profileId = recordings.profileId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT DISTINCT categoryId FROM channel_sources WHERE channelId = :channelId AND categoryId IS NOT NULL
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT DISTINCT channelId FROM channel_sources WHERE sourceId = :sourceId AND channelId IS NOT NULL
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT MAX(f.enabled) FROM recording_rules f WHERE f.profileId = recording_rules.profileId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT c.* FROM channels c INNER JOIN channel_aliases a ON a.channelId = c.id WHERE a.alias = :alias ORDER BY c.id ASC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT profileId, mediaType, :toChannelId, addedAt FROM favorites WHERE mediaType = 'LIVE' AND itemId = :fromChannelId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT profileId, mediaType, :toChannelId, positionMs, durationMs, updatedAt FROM playback_progress WHERE mediaType = 'LIVE' AND itemId = :fromChannelId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT profileId, mediaType, :toChannelId, watchedAt FROM watch_history WHERE mediaType = 'LIVE' AND itemId = :fromChannelId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT profileId, mediaType, contextKey, :toChannelId, position FROM content_order WHERE mediaType = 'LIVE' AND itemId = :fromChannelId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT profileId, mediaType, contextKey, :toChannelId, position FROM custom_category_members WHERE mediaType = 'LIVE' AND itemId = :fromChannelId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	SELECT sortOrder FROM sources WHERE id = :sourceId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	UPDATE channel_sources SET channelId = :channelId WHERE id = :id
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	UPDATE programme_reminders SET channelId = :toChannelId WHERE channelId = :fromChannelId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	UPDATE recording_rules SET channelId = :toChannelId WHERE channelId = :fromChannelId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	UPDATE recording_rules SET enabled = MAX(enabled, (
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	UPDATE recordings SET channelId = :toChannelId WHERE channelId = :fromChannelId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	WHERE channelId = :toChannelId AND EXISTS (
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	durationMs = CASE WHEN excluded.updatedAt >= playback_progress.updatedAt THEN excluded.durationMs ELSE playback_progress.durationMs END,
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	positionMs = CASE WHEN excluded.updatedAt >= playback_progress.updatedAt THEN excluded.positionMs ELSE playback_progress.positionMs END,
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	sourceRowId = :sourceRowId OR (sourceId = :sourceId AND identityKey IN (:identityKeys)))
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelAssignmentDao.kt	updatedAt = MAX(playback_progress.updatedAt, excluded.updatedAt)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	) ORDER BY number ASC, name ASC LIMIT :limit
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	*
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	AND (:key = '' OR nameKey LIKE '%' || :key || '%')
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	AND (:key = '' OR nameKey LIKE '%' || :key || '%') ORDER BY number ASC, name ASC LIMIT :limit
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	AND (categoryId IS NULL OR categoryId NOT IN (:excluded))
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	AND (categoryId IS NULL OR categoryId NOT IN (:excludedCategoryIds))
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	AND LOWER(TRIM(epgChannelId)) IN (
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	AND LOWER(TRIM(epgChannelId)) NOT IN (SELECT DISTINCT epgChannelId FROM epg_programmes)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	AND f.mediaType = 'LIVE' AND c.sourceId IN (:sourceIds) AND (c.categoryId IS NULL OR c.categoryId NOT IN (:excluded))
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	AND h.mediaType = 'LIVE' AND c.sourceId IN (:sourceIds) AND (c.categoryId IS NULL OR c.categoryId NOT IN (:excluded))
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	AND nameKey LIKE '%' || :query || '%' ORDER BY nameKey ASC, name ASC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	DELETE FROM channel_sources WHERE id = :id
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	DELETE FROM channel_sources WHERE sourceId = :sourceId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	DELETE FROM channel_sources WHERE sourceId = :sourceId AND remoteId IN (:remoteIds)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	DELETE FROM channel_sources WHERE sourceId = :sourceId AND remoteId IS NULL
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	FROM channel_sources c
+4	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	INNER JOIN favorites f ON f.itemId = c.id AND f.mediaType = 'LIVE'
+4	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	INNER JOIN watch_history h ON h.itemId = c.id AND h.mediaType = 'LIVE'
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	LEFT JOIN categories cat ON c.categoryId = cat.id
+4	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	LEFT JOIN content_order o ON o.itemId = c.id AND o.profileId = :profileId AND o.mediaType = 'LIVE' AND o.contextKey = :contextKey
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	ORDER BY (CASE WHEN o.position IS NULL THEN 1 ELSE 0 END), o.position, f.addedAt DESC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	ORDER BY (CASE WHEN o.position IS NULL THEN 1 ELSE 0 END), o.position, f.addedAt DESC LIMIT :limit
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	ORDER BY c.nameKey ASC, c.name ASC LIMIT :limit
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	ORDER BY h.watchedAt DESC LIMIT :limit
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	ORDER BY number ASC, name ASC LIMIT :limit
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT * FROM channel_sources WHERE catchup = 1
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT * FROM channel_sources WHERE categoryId = :categoryId AND (sortOrder < :beforeSortOrder OR (sortOrder = :beforeSortOrder AND id < :beforeId)) ORDER BY sortOrder DESC, id DESC LIMIT :limit
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT * FROM channel_sources WHERE categoryId = :categoryId AND (sortOrder > :afterSortOrder OR (sortOrder = :afterSortOrder AND id > :afterId)) ORDER BY sortOrder ASC, id ASC LIMIT :limit
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT * FROM channel_sources WHERE categoryId = :categoryId AND nameKey LIKE '%' || :key || '%' ORDER BY sortOrder ASC, name ASC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT * FROM channel_sources WHERE categoryId = :categoryId ORDER BY nameKey ASC, name ASC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT * FROM channel_sources WHERE categoryId = :categoryId ORDER BY sortOrder ASC, name ASC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT * FROM channel_sources WHERE channelId = :channelId ORDER BY sortOrder ASC, id ASC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT * FROM channel_sources WHERE channelId IS NULL ORDER BY id ASC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT * FROM channel_sources WHERE id = :id
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT * FROM channel_sources WHERE sourceId = :sourceId AND (sortOrder < :beforeSortOrder OR (sortOrder = :beforeSortOrder AND id < :beforeId)) ORDER BY sortOrder DESC, id DESC LIMIT :limit
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT * FROM channel_sources WHERE sourceId = :sourceId AND (sortOrder > :afterSortOrder OR (sortOrder = :afterSortOrder AND id > :afterId)) ORDER BY sortOrder ASC, id ASC LIMIT :limit
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT * FROM channel_sources WHERE sourceId = :sourceId AND nameKey = :key AND name = :name LIMIT 1
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT * FROM channel_sources WHERE sourceId = :sourceId AND remoteId = :remoteId LIMIT 1
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT * FROM channel_sources WHERE sourceId = :sourceId AND remoteId IN (:remoteIds)
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT * FROM channel_sources WHERE sourceId IN (:sourceIds)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT * FROM channel_sources WHERE sourceId IN (:sourceIds) AND (remoteId IN (:tails) OR name IN (:tails))
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT * FROM channel_sources WHERE sourceId IN (:sourceIds) AND LOWER(TRIM(epgChannelId)) IN (:epgKeys)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT * FROM channel_sources WHERE sourceId IN (:sourceIds) AND catchup = 1 AND nameKey LIKE '%' || :key || '%' ORDER BY nameKey ASC, name ASC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT * FROM channel_sources WHERE sourceId IN (:sourceIds) AND catchup = 1 ORDER BY nameKey ASC, name ASC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT * FROM channel_sources WHERE sourceId IN (:sourceIds) AND catchup = 1 ORDER BY sourceId ASC, sortOrder ASC, name ASC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT * FROM channel_sources WHERE sourceId IN (:sourceIds) AND catchup = 1 ORDER BY sourceId ASC, sortOrder ASC, name ASC LIMIT :limit
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT * FROM channel_sources WHERE sourceId IN (:sourceIds) AND epgChannelId IS NOT NULL AND epgChannelId != ''
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT * FROM channel_sources WHERE sourceId IN (:sourceIds) AND nameKey LIKE '%' || :key || '%' ORDER BY nameKey ASC, name ASC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT * FROM channel_sources WHERE sourceId IN (:sourceIds) AND nameKey LIKE '%' || :key || '%' ORDER BY nameKey ASC, name ASC LIMIT :limit
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT * FROM channel_sources WHERE sourceId IN (:sourceIds) AND number = :number ORDER BY sourceId ASC, sortOrder ASC, name ASC, id ASC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT * FROM channel_sources WHERE sourceId IN (:sourceIds) AND remoteId IN (:remoteIds)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT * FROM channel_sources WHERE sourceId IN (:sourceIds) ORDER BY nameKey ASC, name ASC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT * FROM channel_sources WHERE sourceId IN (:sourceIds) ORDER BY sourceId ASC, sortOrder ASC, name ASC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT * FROM channel_sources WHERE sourceId IN (:sourceIds) ORDER BY sourceId ASC, sortOrder ASC, name ASC LIMIT :limit
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT COALESCE(MAX(catchupDays), 0) FROM channel_sources WHERE sourceId IN (:sourceIds) AND catchup = 1
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT COUNT(*) FROM channel_sources WHERE categoryId = :categoryId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT COUNT(*) FROM channel_sources WHERE sourceId = :sourceId
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT COUNT(*) FROM channel_sources WHERE sourceId IN (:sourceIds)
+3	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT COUNT(*) FROM channel_sources WHERE sourceId IN (:sourceIds) AND catchup = 1
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT COUNT(*) FROM favorites f INNER JOIN channel_sources c ON c.id = f.itemId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT COUNT(*) FROM favorites f INNER JOIN channel_sources c ON c.id = f.itemId WHERE f.profileId = :profileId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT COUNT(*) FROM watch_history h INNER JOIN channel_sources c ON c.id = h.itemId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT COUNT(*) FROM watch_history h INNER JOIN channel_sources c ON c.id = h.itemId WHERE h.profileId = :profileId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT DISTINCT LOWER(TRIM(epgChannelId)) FROM channel_sources
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT DISTINCT LOWER(TRIM(epgChannelId)) FROM channel_sources WHERE epgChannelId IS NOT NULL AND epgChannelId != ''
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT DISTINCT epgChannelId FROM epg_programmes WHERE sourceId IN (:sourceIds)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT EXISTS(SELECT 1 FROM channel_sources WHERE categoryId IS NULL AND sourceId IN (:sourceIds))
+6	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT c.* FROM channel_sources c
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT c.* FROM channel_sources c INNER JOIN favorites f ON f.itemId = c.id AND f.mediaType = 'LIVE'
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT c.* FROM channel_sources c INNER JOIN slots sl ON sl.id = c.id ORDER BY sl.slot, sl.grp, sl.tie
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT c.* FROM channel_sources c INNER JOIN slots sl ON sl.id = c.id ORDER BY sl.slot, sl.grp, sl.tie LIMIT :limit
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT c.* FROM channel_sources c INNER JOIN watch_history h ON h.itemId = c.id AND h.mediaType = 'LIVE'
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT c.*, cat.name AS categoryName FROM channel_sources c
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT c.*, h.watchedAt FROM channel_sources c
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT categoryId, COUNT(*) AS itemCount FROM channel_sources
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT id, channelId, identityKey, createdAt FROM channel_sources WHERE id IN (:ids)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT id, remoteId, sortOrder, number FROM channel_sources WHERE sourceId = :sourceId ORDER BY sortOrder ASC, id ASC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT remoteId FROM channel_sources WHERE sourceId = :sourceId AND categoryId IN (:categoryIds) AND remoteId IS NOT NULL
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT remoteId FROM channel_sources WHERE sourceId = :sourceId AND remoteId IS NOT NULL
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT remoteId FROM channel_sources WHERE sourceId = :sourceId AND remoteId IS NOT NULL LIMIT 1
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT remoteId, epgChannelId FROM channel_sources WHERE sourceId = :sourceId AND remoteId IS NOT NULL AND epgChannelId IS NOT NULL
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT remoteId, id, contentHash, sortOrder FROM channel_sources WHERE sourceId = :sourceId AND remoteId IS NOT NULL
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	SELECT streamUrl FROM channel_sources WHERE sourceId = :sourceId AND streamUrl LIKE :pattern LIMIT :limit
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	UNION ALL SELECT id, ROW_NUMBER() OVER (ORDER BY CASE WHEN :alpha THEN nk END, mp, so, nm) - 1 AS slot, 1 AS grp, 0 AS tie FROM base WHERE pos IS NULL)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	UPDATE channel_sources SET channelId = :channelId WHERE id = :id
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	UPDATE channel_sources SET number = :number WHERE id = :id
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	UPDATE channel_sources SET sortOrder = :sortOrder WHERE id = :id
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	UPDATE channel_sources SET sortOrder = sortOrder + :delta WHERE sourceId = :sourceId AND sortOrder BETWEEN :fromSortOrder AND :toSortOrder
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	UPDATE channel_sources SET sortOrder = sortOrder - :parked WHERE sourceId = :sourceId AND sortOrder >= :parked / 2
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	WHERE c.categoryId = :categoryId),
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	WHERE c.sourceId IN (:sourceIds) AND c.nameKey LIKE '%' || :key || '%'
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	WHERE f.profileId = :profileId AND c.sourceId IN (:sourceIds)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	WHERE f.profileId = :profileId AND c.sourceId IN (:sourceIds) AND c.nameKey LIKE '%' || :key || '%' ORDER BY f.addedAt DESC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	WHERE f.profileId = :profileId AND f.mediaType = 'LIVE' AND c.sourceId IN (:sourceIds)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	WHERE f.profileId = :profileId ORDER BY c.nameKey ASC, c.id ASC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	WHERE f.profileId = :profileId ORDER BY f.addedAt DESC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	WHERE h.profileId = :profileId AND c.sourceId IN (:sourceIds)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	WHERE h.profileId = :profileId AND c.sourceId IN (:sourceIds) AND c.nameKey LIKE '%' || :key || '%' ORDER BY h.watchedAt DESC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	WHERE h.profileId = :profileId AND c.sourceId IN (:sourceIds) ORDER BY h.watchedAt DESC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	WHERE h.profileId = :profileId AND h.mediaType = 'LIVE' AND c.sourceId IN (:sourceIds)
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	WHERE h.profileId = :profileId ORDER BY h.watchedAt DESC LIMIT :limit
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	WHERE sourceId = :sourceId AND epgChannelId IS NOT NULL AND TRIM(epgChannelId) != ''
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	WHERE sourceId IN (:sourceIds) AND categoryId IS NOT NULL GROUP BY categoryId
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	WITH base AS (SELECT c.id AS id, c.sortOrder AS so, c.name AS nm, c.nameKey AS nk, 0 AS mp, o.position AS pos
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	\\s+
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelSourceDao.kt	slots AS (SELECT id, pos - (ROW_NUMBER() OVER (ORDER BY pos, id) - 1) AS slot, 0 AS grp, pos AS tie FROM base WHERE pos IS NOT NULL
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ContentOrderDao.kt	(:type = 'LIVE' AND itemId NOT IN (SELECT id FROM channel_sources)) OR
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ContentOrderDao.kt	(:type = 'MOVIE' AND itemId NOT IN (SELECT id FROM movies)) OR
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ContentOrderDao.kt	(:type = 'SERIES' AND itemId NOT IN (SELECT id FROM series))
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ContentOrderDao.kt	)
@@ -1349,7 +1483,7 @@
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ContentOrderDao.kt	DELETE FROM content_order WHERE profileId = :profileId AND mediaType = :type AND contextKey = :contextKey
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ContentOrderDao.kt	DELETE FROM content_order WHERE profileId = :profileId AND mediaType = :type AND itemId IN (:itemIds) AND (
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ContentOrderDao.kt	FROM content_order o
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ContentOrderDao.kt	LEFT JOIN channels c ON o.mediaType = 'LIVE' AND o.itemId = c.id
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ContentOrderDao.kt	LEFT JOIN channel_sources c ON o.mediaType = 'LIVE' AND o.itemId = c.id
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ContentOrderDao.kt	LEFT JOIN movies m ON o.mediaType = 'MOVIE' AND o.itemId = m.id
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ContentOrderDao.kt	LEFT JOIN series s ON o.mediaType = 'SERIES' AND o.itemId = s.id
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ContentOrderDao.kt	SELECT * FROM content_order
@@ -1359,7 +1493,9 @@
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ContentOrderDao.kt	SELECT o.profileId AS profileId, o.mediaType AS mediaType, o.itemId AS itemId,
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ContentOrderDao.kt	WHERE c.sourceId = :sourceId OR m.sourceId = :sourceId OR s.sourceId = :sourceId
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ContentOrderDao.kt	o.contextKey AS contextKey, o.position AS position,
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	(:type = 'LIVE' AND itemId IN (SELECT id FROM channels WHERE sourceId IN (:sourceIds)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	(:type = 'LIVE' AND itemId IN (SELECT id FROM channel_sources WHERE sourceId IN (:sourceIds)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	(:type = 'LIVE' AND itemId IN (SELECT id FROM channel_sources WHERE sourceId IN (:sourceIds))) OR
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	(:type = 'LIVE' AND itemId NOT IN (SELECT id FROM channel_sources)) OR
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	(:type = 'MOVIE' AND itemId IN (SELECT id FROM movies WHERE sourceId IN (:sourceIds)
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	(:type = 'SERIES' AND itemId IN (SELECT id FROM series WHERE sourceId IN (:sourceIds)
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	) GROUP BY contextKey
@@ -1383,11 +1519,12 @@
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	DELETE FROM custom_category_members WHERE profileId = :profileId
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	DELETE FROM custom_category_members WHERE profileId = :profileId AND mediaType = :type AND itemId IN (:itemIds) AND (
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	ELSE (SELECT COUNT(*) FROM series WHERE categoryId IN (SELECT id FROM categories WHERE id IN (:folders) AND sourceId IN (:sourceIds))) END
-2	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	FROM categories f INNER JOIN sources s ON s.id = f.sourceId INNER JOIN channels c ON c.categoryId = f.id
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	FROM categories f INNER JOIN sources s ON s.id = f.sourceId INNER JOIN channel_sources c ON c.categoryId = f.id
 2	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	FROM categories f INNER JOIN sources s ON s.id = f.sourceId INNER JOIN movies c ON c.categoryId = f.id
 2	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	FROM categories f INNER JOIN sources s ON s.id = f.sourceId INNER JOIN series c ON c.categoryId = f.id
-2	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	FROM channels c INNER JOIN custom_category_members m ON m.itemId = c.id AND m.profileId = :profileId AND m.mediaType = 'LIVE' AND m.contextKey = :contextKey
-2	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	FROM custom_category_members m INNER JOIN channels c ON c.id = m.itemId
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	FROM channel_sources c INNER JOIN custom_category_members m ON m.itemId = c.id AND m.profileId = :profileId AND m.mediaType = 'LIVE' AND m.contextKey = :contextKey
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	FROM custom_category_members m INNER JOIN channel_sources c ON c.id = m.itemId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	FROM custom_category_members m INNER JOIN channel_sources c ON m.mediaType = 'LIVE' AND m.itemId = c.id
 2	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	FROM custom_category_members m INNER JOIN movies c ON c.id = m.itemId
 2	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	FROM custom_category_members m INNER JOIN series c ON c.id = m.itemId
 2	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	FROM movies mv INNER JOIN custom_category_members m ON m.itemId = mv.id AND m.profileId = :profileId AND m.mediaType = 'MOVIE' AND m.contextKey = :contextKey
@@ -1395,32 +1532,32 @@
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	INNER JOIN custom_category_members m ON m.itemId = c.id AND m.profileId = :profileId AND m.mediaType = 'LIVE' AND m.contextKey = :contextKey
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	INNER JOIN custom_category_members m ON m.itemId = mv.id AND m.profileId = :profileId AND m.mediaType = 'MOVIE' AND m.contextKey = :contextKey
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	INNER JOIN custom_category_members m ON m.itemId = s.id AND m.profileId = :profileId AND m.mediaType = 'SERIES' AND m.contextKey = :contextKey
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	LEFT JOIN channels c ON m.mediaType = 'LIVE' AND m.itemId = c.id
+3	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	LEFT JOIN channel_sources c ON m.mediaType = 'LIVE' AND m.itemId = c.id
 2	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	LEFT JOIN content_order o ON o.itemId = c.id AND o.profileId = :profileId AND o.mediaType = 'LIVE' AND o.contextKey = :contextKey
 2	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	LEFT JOIN content_order o ON o.itemId = mv.id AND o.profileId = :profileId AND o.mediaType = 'MOVIE' AND o.contextKey = :contextKey
 2	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	LEFT JOIN content_order o ON o.itemId = s.id AND o.profileId = :profileId AND o.mediaType = 'SERIES' AND o.contextKey = :contextKey
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	LEFT JOIN movies mv ON m.mediaType = 'MOVIE' AND m.itemId = mv.id
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	LEFT JOIN series s ON m.mediaType = 'SERIES' AND m.itemId = s.id
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	OR COALESCE(c.categoryId, mv.categoryId, s.categoryId) NOT IN (:excluded))
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	SELECT * FROM channels WHERE id IN (:ids)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	SELECT * FROM channel_sources WHERE id IN (:ids)
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	SELECT * FROM movies WHERE id IN (:ids)
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	SELECT * FROM series WHERE id IN (:ids)
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	SELECT CASE :type
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	SELECT CAST(sourceId AS TEXT) || ':' || COALESCE(remoteId, name) FROM channels WHERE :type = 'LIVE' AND categoryId IN (:folders)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	SELECT CAST(sourceId AS TEXT) || ':' || COALESCE(remoteId, name) FROM channel_sources WHERE :type = 'LIVE' AND categoryId IN (:folders)
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	SELECT COUNT(*) FROM custom_category_members m
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	SELECT DISTINCT contextKey FROM custom_category_members WHERE profileId = :profileId AND mediaType = :type AND itemId = :itemId
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	SELECT EXISTS(SELECT 1 FROM custom_category_members WHERE profileId = :profileId AND mediaType = :type AND contextKey = :contextKey AND itemId = :itemId)
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	SELECT c.* FROM channels c
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	SELECT c.* FROM channels c INNER JOIN slots sl ON sl.id = c.id ORDER BY sl.slot, sl.grp, sl.tie
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	SELECT c.* FROM channels c INNER JOIN slots sl ON sl.id = c.id ORDER BY sl.slot, sl.grp, sl.tie LIMIT :limit
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	SELECT c.* FROM channel_sources c
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	SELECT c.* FROM channel_sources c INNER JOIN slots sl ON sl.id = c.id ORDER BY sl.slot, sl.grp, sl.tie
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	SELECT c.* FROM channel_sources c INNER JOIN slots sl ON sl.id = c.id ORDER BY sl.slot, sl.grp, sl.tie LIMIT :limit
 4	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	SELECT c.id AS id, CASE WHEN (SELECT COUNT(*) FROM content_order WHERE profileId = :profileId AND mediaType = 'LIVE' AND contextKey = :contextKey) > 0
 4	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	SELECT c.id AS id, CASE WHEN (SELECT COUNT(*) FROM content_order WHERE profileId = :profileId AND mediaType = 'MOVIE' AND contextKey = :contextKey) > 0
 4	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	SELECT c.id AS id, CASE WHEN (SELECT COUNT(*) FROM content_order WHERE profileId = :profileId AND mediaType = 'SERIES' AND contextKey = :contextKey) > 0
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	SELECT c.id AS id, m.position AS position FROM channels c, custom_category_members m, content_order o, categories f, sources s WHERE 0
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	SELECT c.id AS id, m.position AS position FROM channel_sources c, custom_category_members m, content_order o, categories f, sources s WHERE 0
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	SELECT c.id AS id, m.position AS position FROM movies c, custom_category_members m, content_order o, categories f, sources s WHERE 0
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	SELECT c.id AS id, m.position AS position FROM series c, custom_category_members m, content_order o, categories f, sources s WHERE 0
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	SELECT contextKey, COUNT(*) AS count FROM custom_category_members
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	SELECT id FROM channels WHERE :type = 'LIVE' AND categoryId IN (:folders)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	SELECT id FROM channel_sources WHERE :type = 'LIVE' AND categoryId IN (:folders)
 6	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	SELECT id, position FROM (
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	SELECT mv.* FROM movies mv
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	SELECT mv.* FROM movies mv INNER JOIN slots sl ON sl.id = mv.id ORDER BY sl.slot, sl.grp, sl.tie
@@ -1437,7 +1574,7 @@
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	UNION ALL SELECT id FROM movies WHERE :type = 'MOVIE' AND categoryId IN (:folders)
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	UNION ALL SELECT id FROM series WHERE :type = 'SERIES' AND categoryId IN (:folders)
 6	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	UNION ALL SELECT id, ROW_NUMBER() OVER (ORDER BY CASE WHEN :alpha THEN nk END, mp, so, nm) - 1 AS slot, 1 AS grp, 0 AS tie FROM base WHERE pos IS NULL)
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	WHEN 'LIVE' THEN (SELECT COUNT(*) FROM channels WHERE categoryId IN (SELECT id FROM categories WHERE id IN (:folders) AND sourceId IN (:sourceIds)))
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	WHEN 'LIVE' THEN (SELECT COUNT(*) FROM channel_sources WHERE categoryId IN (SELECT id FROM categories WHERE id IN (:folders) AND sourceId IN (:sourceIds)))
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	WHEN 'MOVIE' THEN (SELECT COUNT(*) FROM movies WHERE categoryId IN (SELECT id FROM categories WHERE id IN (:folders) AND sourceId IN (:sourceIds)))
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	WHERE c.sourceId IN (:sourceIds) AND c.nameKey LIKE '%' || :key || '%'
 2	sql	core/src/main/java/tv/own/owntv/core/database/dao/CustomCategoryDao.kt	WHERE c.sourceId IN (:sourceIds)),
@@ -1513,7 +1650,7 @@
 4	sql	core/src/main/java/tv/own/owntv/core/database/dao/EpgDao.kt	SELECT id, sourceId, epgChannelId, startMs, stopMs, title, NULL AS description, 0 AS contentHash,
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/EpgDao.kt	SELECT id, title FROM epg_programmes WHERE startMs > :from - 86400000 AND startMs < :to
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/EpgDao.kt	WHERE startMs >= :from AND startMs < :to AND +stopMs > :minStop LIMIT :limit
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/FavoriteDao.kt	(:type = 'LIVE' AND itemId NOT IN (SELECT id FROM channels)) OR
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/FavoriteDao.kt	(:type = 'LIVE' AND itemId NOT IN (SELECT id FROM channel_sources)) OR
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/FavoriteDao.kt	(:type = 'MOVIE' AND itemId NOT IN (SELECT id FROM movies)) OR
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/FavoriteDao.kt	(:type = 'SERIES' AND itemId NOT IN (SELECT id FROM series))
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/FavoriteDao.kt	)
@@ -1525,7 +1662,7 @@
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/FavoriteDao.kt	DELETE FROM favorites WHERE profileId = :profileId AND mediaType = :type AND itemId = :itemId AND (
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/FavoriteDao.kt	DELETE FROM favorites WHERE profileId = :profileId AND mediaType = :type AND itemId = :itemId AND addedAt <= :at
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/FavoriteDao.kt	FROM favorites f
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/FavoriteDao.kt	LEFT JOIN channels c ON f.mediaType = 'LIVE' AND f.itemId = c.id
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/FavoriteDao.kt	LEFT JOIN channel_sources c ON f.mediaType = 'LIVE' AND f.itemId = c.id
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/FavoriteDao.kt	LEFT JOIN episodes e ON f.mediaType = 'EPISODE' AND f.itemId = e.id
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/FavoriteDao.kt	LEFT JOIN movies m ON f.mediaType = 'MOVIE' AND f.itemId = m.id
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/FavoriteDao.kt	LEFT JOIN series episodeSeries ON e.seriesId = episodeSeries.id
@@ -1541,7 +1678,7 @@
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/FavoriteDao.kt	episodeSeries.remoteId AS seriesRemoteId, episodeSeries.name AS seriesName,
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/FavoriteDao.kt	f.addedAt AS at, 0 AS positionMs, 0 AS durationMs
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/HistoryDao.kt	(:type = 'EPISODE' AND itemId NOT IN (SELECT id FROM episodes))
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/HistoryDao.kt	(:type = 'LIVE' AND itemId NOT IN (SELECT id FROM channels)) OR
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/HistoryDao.kt	(:type = 'LIVE' AND itemId NOT IN (SELECT id FROM channel_sources)) OR
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/HistoryDao.kt	(:type = 'MOVIE' AND itemId NOT IN (SELECT id FROM movies)) OR
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/HistoryDao.kt	(:type = 'SERIES' AND itemId NOT IN (SELECT id FROM series)) OR
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/HistoryDao.kt	)
@@ -1558,7 +1695,7 @@
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/HistoryDao.kt	DELETE FROM watch_history WHERE profileId = :profileId AND mediaType = :type AND itemId = :itemId AND watchedAt <= :at
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/HistoryDao.kt	ELSE 0 END
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/HistoryDao.kt	FROM watch_history h
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/HistoryDao.kt	LEFT JOIN channels c ON h.mediaType = 'LIVE' AND h.itemId = c.id
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/HistoryDao.kt	LEFT JOIN channel_sources c ON h.mediaType = 'LIVE' AND h.itemId = c.id
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/HistoryDao.kt	LEFT JOIN episodes e ON h.mediaType = 'EPISODE' AND h.itemId = e.id
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/HistoryDao.kt	LEFT JOIN movies m ON h.mediaType = 'MOVIE' AND h.itemId = m.id
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/HistoryDao.kt	LEFT JOIN series episodeSeries ON e.seriesId = episodeSeries.id
@@ -1577,7 +1714,7 @@
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/HistoryDao.kt	SELECT watchedAt FROM watch_history WHERE profileId = :profileId AND mediaType = :type AND itemId = :itemId
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/HistoryDao.kt	UPDATE watch_history SET watchedAt = :at
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/HistoryDao.kt	WHEN 'EPISODE' THEN EXISTS(SELECT 1 FROM episodes WHERE id = h.itemId)
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/HistoryDao.kt	WHEN 'LIVE' THEN EXISTS(SELECT 1 FROM channels WHERE id = h.itemId)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/HistoryDao.kt	WHEN 'LIVE' THEN EXISTS(SELECT 1 FROM channel_sources WHERE id = h.itemId)
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/HistoryDao.kt	WHEN 'MOVIE' THEN EXISTS(SELECT 1 FROM movies WHERE id = h.itemId)
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/HistoryDao.kt	WHEN 'SERIES' THEN EXISTS(SELECT 1 FROM series WHERE id = h.itemId)
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/HistoryDao.kt	WHERE c.sourceId = :sourceId OR m.sourceId = :sourceId OR s.sourceId = :sourceId OR episodeSeries.sourceId = :sourceId
@@ -1585,6 +1722,95 @@
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/HistoryDao.kt	e.seasonNumber AS seasonNumber, e.episodeNumber AS episodeNumber,
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/HistoryDao.kt	episodeSeries.remoteId AS seriesRemoteId, episodeSeries.name AS seriesName,
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/HistoryDao.kt	h.watchedAt AS at, 0 AS positionMs, 0 AS durationMs
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	(LOWER(TRIM(s.epgChannelId)) IN (:epgKeys) OR LOWER(TRIM(c.epgChannelId)) IN (:epgKeys)))
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	AND (:key = '' OR c.nameKey LIKE '%' || :key || '%')
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	AND (:key = '' OR c.nameKey LIKE '%' || :key || '%') ORDER BY c.number ASC, c.name ASC LIMIT :limit
+3	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	AND (EXISTS (SELECT 1 FROM custom_category_members m WHERE m.profileId = :profileId AND m.mediaType = 'LIVE' AND m.contextKey = :contextKey AND m.itemId = c.id)
+4	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	AND (c.id IN (SELECT rowid FROM channels_fts WHERE channels_fts MATCH :query)
+8	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	AND EXISTS (SELECT 1 FROM channel_sources s WHERE s.channelId = c.id AND s.sourceId IN (:sourceIds) AND s.enabled = 1)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	AND EXISTS (SELECT 1 FROM channel_sources s WHERE s.channelId = c.id AND s.sourceId IN (:sourceIds))
+4	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	AND NOT EXISTS (SELECT 1 FROM channel_categories cc WHERE cc.channelId = c.id AND cc.categoryId IN (:excluded))
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	EXISTS (SELECT 1 FROM channel_sources s WHERE s.channelId = c.id AND s.sourceId = :sourceId AND s.enabled = 1)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	EXISTS (SELECT 1 FROM channel_sources s WHERE s.channelId = c.id AND s.sourceId IN (:sourceIds) AND
+6	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	EXISTS (SELECT 1 FROM channel_sources s WHERE s.channelId = c.id AND s.sourceId IN (:sourceIds) AND s.enabled = 1)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	EXISTS (SELECT 1 FROM channel_sources s WHERE s.channelId = c.id AND s.sourceId IN (:sourceIds))
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	FROM channels c WHERE
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	FROM channels c WHERE c.id IN (:ids)
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	FROM custom_category_members m INNER JOIN movies mv ON m.mediaType = 'MOVIE' AND m.itemId = mv.id
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	FROM custom_category_members m INNER JOIN series s ON m.mediaType = 'SERIES' AND m.itemId = s.id
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	GROUP BY cc.categoryId
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	INNER JOIN channel_sources cs ON cs.channelId = m.itemId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	JOIN channel_categories cc ON cc.channelId = c.id
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	JOIN channel_sources s ON s.channelId = c.id AND s.categoryId = cc.categoryId
+4	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	OR EXISTS (SELECT 1 FROM channel_aliases a WHERE a.channelId = c.id AND a.alias LIKE '%' || :key || '%'))
+3	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	OR EXISTS (SELECT 1 FROM channel_categories cc WHERE cc.channelId = c.id AND cc.categoryId IN (:linkedCategoryIds)))
+4	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	OR c.nameKey LIKE '%' || :key || '%'
+5	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	ORDER BY c.nameKey ASC, c.name ASC
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	ORDER BY c.nameKey ASC, c.name ASC LIMIT :limit
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	ORDER BY c.number ASC, c.name ASC LIMIT :limit
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	ORDER BY c.sortOrder ASC, c.name ASC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	ORDER BY c.sortOrder ASC, c.name ASC, c.id ASC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	ORDER BY f.addedAt DESC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	ORDER BY h.watchedAt DESC
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT 'ch:' || c.identityKey FROM custom_category_members m INNER JOIN channels c ON c.id = m.itemId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT 'v:' || cs.sourceId || ':' || COALESCE(cs.remoteId, cs.name) FROM custom_category_members m
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT * FROM channels ORDER BY id ASC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT * FROM channels WHERE catchup = 1 AND epgChannelId IS NOT NULL AND epgChannelId != ''
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT * FROM channels WHERE epgChannelId IS NOT NULL AND epgChannelId != '' AND TRIM(epgChannelId) != ''
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT * FROM channels WHERE id = :id
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT * FROM channels WHERE id IN (:ids)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT * FROM channels WHERE identityBase = :base ORDER BY id ASC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT * FROM channels WHERE identityKey = :key LIMIT 1
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT * FROM channels WHERE identityKey IN (:keys)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT * FROM channels WHERE nameKey = :nameKey LIMIT 1
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT * FROM channels c WHERE
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT * FROM channels c WHERE c.epgChannelId IS NOT NULL AND c.epgChannelId != ''
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT * FROM channels c WHERE c.number = :number
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT CAST(cs.sourceId AS TEXT) || ':' || COALESCE(cs.remoteId, cs.name) FROM custom_category_members m
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT CAST(mv.sourceId AS TEXT) || ':' || COALESCE(mv.remoteId, mv.name)
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT CAST(s.sourceId AS TEXT) || ':' || COALESCE(s.remoteId, s.name)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT COUNT(*) FROM channels
+4	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT COUNT(*) FROM channels c
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT COUNT(*) FROM channels c WHERE EXISTS (SELECT 1 FROM channel_categories cc WHERE cc.channelId = c.id AND cc.categoryId = :categoryId)
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT COUNT(*) FROM favorites f INNER JOIN channels c ON c.id = f.itemId
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT COUNT(*) FROM watch_history h INNER JOIN channels c ON c.id = h.itemId
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT COUNT(DISTINCT c.id) FROM channels c WHERE
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT DISTINCT LOWER(TRIM(epgChannelId)) FROM channels WHERE epgChannelId IS NOT NULL AND epgChannelId != ''
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT DISTINCT c.* FROM channels c
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT DISTINCT c.* FROM channels c WHERE
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT DISTINCT c.id FROM channels c
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT DISTINCT categoryId FROM channel_categories WHERE channelId = :channelId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT DISTINCT m.itemId FROM custom_category_members m INNER JOIN channels c ON c.id = m.itemId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT DISTINCT s.sourceId FROM channel_sources s WHERE s.channelId = :channelId AND s.enabled = 1
+5	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT c.* FROM channels c
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT c.* FROM channels c INNER JOIN favorites f ON f.itemId = c.id AND f.mediaType = 'LIVE'
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT c.* FROM channels c INNER JOIN watch_history h ON h.itemId = c.id AND h.mediaType = 'LIVE'
+3	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT c.* FROM channels c WHERE
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT c.*, (SELECT COUNT(*) FROM channel_sources s WHERE s.channelId = c.id AND s.enabled = 1) AS sourceCount
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT c.*, (SELECT cat.name FROM channel_categories cc JOIN categories cat ON cat.id = cc.categoryId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT c.*, h.watchedAt FROM channels c INNER JOIN watch_history h ON h.itemId = c.id AND h.mediaType = 'LIVE'
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT ca.alias FROM custom_category_members m INNER JOIN channel_aliases ca ON ca.channelId = m.itemId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT cc.categoryId AS categoryId, COUNT(DISTINCT cc.channelId) AS itemCount FROM channel_categories cc
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT channelId, categoryId FROM channel_categories WHERE channelId IN (:channelIds)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT itemId, position FROM content_order WHERE profileId = :profileId AND mediaType = 'LIVE' AND contextKey = :contextKey
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT itemId, position FROM custom_category_members WHERE profileId = :profileId AND mediaType = 'LIVE' AND contextKey = :contextKey
+7	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	UNION ALL
+3	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	WHERE (c.catchup = 1 OR EXISTS (SELECT 1 FROM channel_sources a WHERE a.channelId = c.id AND a.enabled = 1 AND a.catchup = 1))
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	WHERE EXISTS (SELECT 1 FROM channel_categories cc WHERE cc.channelId = c.id AND cc.categoryId = :categoryId)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	WHERE EXISTS (SELECT 1 FROM channel_sources s WHERE s.channelId = c.id AND s.sourceId = :sourceId)
+4	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	WHERE EXISTS (SELECT 1 FROM channel_sources s WHERE s.channelId = c.id AND s.sourceId IN (:sourceIds) AND s.enabled = 1)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	WHERE EXISTS (SELECT 1 FROM channel_sources s WHERE s.channelId = cc.channelId AND s.sourceId IN (:sourceIds) AND s.enabled = 1)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	WHERE c.epgChannelId IS NOT NULL AND c.epgChannelId != '' AND s.sourceId IN (:sourceIds)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	WHERE cc.channelId = c.id ORDER BY cat.sortOrder ASC, cat.id ASC LIMIT 1) AS categoryName
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	WHERE f.profileId = :profileId AND EXISTS (SELECT 1 FROM channel_sources s WHERE s.channelId = c.id AND s.sourceId IN (:sourceIds) AND s.enabled = 1)
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	WHERE f.profileId = :profileId AND f.mediaType = 'LIVE'
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	WHERE f.profileId = :profileId ORDER BY c.nameKey ASC, c.id ASC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	WHERE h.profileId = :profileId AND EXISTS (SELECT 1 FROM channel_sources s WHERE s.channelId = c.id AND s.sourceId IN (:sourceIds) AND s.enabled = 1)
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	WHERE h.profileId = :profileId AND h.mediaType = 'LIVE'
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	WHERE h.profileId = :profileId ORDER BY h.watchedAt DESC LIMIT :limit
+6	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	WHERE m.profileId = :profileId AND m.mediaType = 'LIVE' AND m.contextKey = :contextKey
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	WHERE m.profileId = :profileId AND m.mediaType = 'MOVIE' AND m.contextKey = :contextKey
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	WHERE m.profileId = :profileId AND m.mediaType = 'SERIES' AND m.contextKey = :contextKey
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MetadataDao.kt	DELETE FROM metadata_cache
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MetadataDao.kt	DELETE FROM metadata_cache WHERE key = :key
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MetadataDao.kt	DELETE FROM metadata_cache WHERE updatedAt < :cutoff
@@ -1715,7 +1941,7 @@
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ProfileDao.kt	UPDATE profiles SET avatarPath = :path WHERE id = :id
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ProfileDao.kt	UPDATE profiles SET pinHash = :pinHash WHERE id = :id
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ProgressDao.kt	(:type = 'EPISODE' AND itemId NOT IN (SELECT id FROM episodes))
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ProgressDao.kt	(:type = 'LIVE' AND itemId NOT IN (SELECT id FROM channels)) OR
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ProgressDao.kt	(:type = 'LIVE' AND itemId NOT IN (SELECT id FROM channel_sources)) OR
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ProgressDao.kt	(:type = 'MOVIE' AND itemId NOT IN (SELECT id FROM movies)) OR
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ProgressDao.kt	(:type = 'SERIES' AND itemId NOT IN (SELECT id FROM series)) OR
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ProgressDao.kt	)
@@ -1731,7 +1957,7 @@
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ProgressDao.kt	DELETE FROM playback_progress WHERE profileId = :profileId AND mediaType = :type AND itemId = :itemId AND updatedAt <= :at
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ProgressDao.kt	FROM playback_progress p
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ProgressDao.kt	FROM playback_progress p JOIN episodes e ON e.id = p.itemId
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ProgressDao.kt	LEFT JOIN channels c ON p.mediaType = 'LIVE' AND p.itemId = c.id
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ProgressDao.kt	LEFT JOIN channel_sources c ON p.mediaType = 'LIVE' AND p.itemId = c.id
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ProgressDao.kt	LEFT JOIN episodes e ON p.mediaType = 'EPISODE' AND p.itemId = e.id
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ProgressDao.kt	LEFT JOIN movies m ON p.mediaType = 'MOVIE' AND p.itemId = m.id
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ProgressDao.kt	LEFT JOIN series episodeSeries ON e.seriesId = episodeSeries.id
@@ -1773,6 +1999,7 @@
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/RecordingDao.kt	SELECT * FROM recordings WHERE status IN ('SCHEDULED', 'RECORDING')
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/RecordingDao.kt	SELECT DISTINCT filePath FROM recordings WHERE filePath IS NOT NULL
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/RecordingDao.kt	UPDATE recordings SET programmeStopMs = :programmeStopMs,
+1	log	core/src/main/java/tv/own/owntv/core/database/dao/RecordingDao.kt	UPDATE recordings SET sourceId = :sourceId, channelSourceId = :channelSourceId,
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/RecordingDao.kt	UPDATE recordings SET status = :status, failure = :failure, bytes = :bytes,
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/RecordingDao.kt	UPDATE recordings SET title = :title, description = :description, programmeStartMs = :programmeStartMs,
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/RecordingDao.kt	WHERE id = :id AND status = 'RECORDING'
@@ -1783,6 +2010,7 @@
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/RecordingDao.kt	programmeStopMs = :programmeStopMs, startMs = :startMs, stopMs = :stopMs, streamUrl = :streamUrl,
 2	sql	core/src/main/java/tv/own/owntv/core/database/dao/RecordingDao.kt	rating = COALESCE(:rating, rating), lengthMin = COALESCE(:lengthMin, lengthMin), episode = COALESCE(:episode, episode),
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/RecordingDao.kt	stopMs = MAX(stopMs, :stopMs), updatedAt = :timestamp
+1	log	core/src/main/java/tv/own/owntv/core/database/dao/RecordingDao.kt	streamUrl = :streamUrl, httpHeaders = :httpHeaders, updatedAt = :timestamp WHERE id = :id
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ReminderDao.kt	DELETE FROM programme_reminders WHERE id = :id
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ReminderDao.kt	DELETE FROM programme_reminders WHERE stopMs <= :now
 2	sql	core/src/main/java/tv/own/owntv/core/database/dao/ReminderDao.kt	SELECT * FROM programme_reminders ORDER BY startMs ASC
@@ -1896,7 +2124,7 @@
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/SeriesSortOrderDao.kt	s.sourceId AS sourceId, s.remoteId AS remoteId, s.name AS name
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesSortOrderDao.kt	seasonsDescending = :seasonsDescending, episodesDescending = :episodesDescending
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SourceDao.kt	(mediaType = 'EPISODE' AND EXISTS (SELECT 1 FROM episodes e JOIN series s ON s.id = e.seriesId
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SourceDao.kt	(mediaType = 'LIVE' AND EXISTS (SELECT 1 FROM channels c WHERE c.id = itemId AND c.sourceId = :sourceId)) OR
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SourceDao.kt	(mediaType = 'LIVE' AND EXISTS (SELECT 1 FROM channel_sources c WHERE c.id = itemId AND c.sourceId = :sourceId)) OR
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SourceDao.kt	(mediaType = 'MOVIE' AND EXISTS (SELECT 1 FROM movies m WHERE m.id = itemId AND m.sourceId = :sourceId)) OR
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SourceDao.kt	(mediaType = 'SERIES' AND EXISTS (SELECT 1 FROM series s WHERE s.id = itemId AND s.sourceId = :sourceId)) OR
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/SourceDao.kt	AND (:hlsSupported = 1 OR hlsSupported != 1)
@@ -1904,7 +2132,7 @@
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SourceDao.kt	DELETE FROM custom_category_members WHERE $ITEM_OF_SOURCE
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SourceDao.kt	DELETE FROM favorites WHERE $ITEM_OF_SOURCE
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SourceDao.kt	DELETE FROM playback_progress WHERE ($ITEM_OF_SOURCE) AND NOT EXISTS (SELECT 1 FROM downloads d
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SourceDao.kt	DELETE FROM programme_reminders WHERE EXISTS (SELECT 1 FROM channels c WHERE c.id = channelId AND c.sourceId = :sourceId)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SourceDao.kt	DELETE FROM programme_reminders WHERE EXISTS (SELECT 1 FROM channel_sources c WHERE c.id = programme_reminders.channelId AND c.sourceId = :sourceId)
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SourceDao.kt	DELETE FROM series_sort_order WHERE EXISTS (SELECT 1 FROM series s WHERE s.id = seriesId AND s.sourceId = :sourceId)
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SourceDao.kt	DELETE FROM subtitle_selection WHERE $SUBTITLE_OF_SOURCE
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SourceDao.kt	DELETE FROM subtitle_timing WHERE $SUBTITLE_OF_SOURCE
@@ -1997,16 +2225,35 @@
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/CatalogBackfillEntities.kt	id
 2	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/CatalogBackfillEntities.kt	mediaType
 4	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/CatalogBackfillEntities.kt	sourceId
+4	sql	core/src/main/java/tv/own/owntv/core/database/entity/ChannelGraphEntities.kt	0
+1	sql	core/src/main/java/tv/own/owntv/core/database/entity/ChannelGraphEntities.kt	PIN
+1	sql	core/src/main/java/tv/own/owntv/core/database/entity/ChannelGraphEntities.kt	SPLIT
+1	sql	core/src/main/java/tv/own/owntv/core/database/entity/ChannelGraphEntities.kt	alias
+3	sql	core/src/main/java/tv/own/owntv/core/database/entity/ChannelGraphEntities.kt	categoryId
+8	sql	core/src/main/java/tv/own/owntv/core/database/entity/ChannelGraphEntities.kt	channelId
+1	sql	core/src/main/java/tv/own/owntv/core/database/entity/ChannelGraphEntities.kt	channel_aliases
+1	sql	core/src/main/java/tv/own/owntv/core/database/entity/ChannelGraphEntities.kt	channel_categories
+1	sql	core/src/main/java/tv/own/owntv/core/database/entity/ChannelGraphEntities.kt	channel_source_pins
+1	sql	core/src/main/java/tv/own/owntv/core/database/entity/ChannelGraphEntities.kt	channel_source_state
+5	sql	core/src/main/java/tv/own/owntv/core/database/entity/ChannelGraphEntities.kt	id
+1	sql	core/src/main/java/tv/own/owntv/core/database/entity/ChannelGraphEntities.kt	identityKey
+1	sql	core/src/main/java/tv/own/owntv/core/database/entity/ChannelGraphEntities.kt	mode
+1	sql	core/src/main/java/tv/own/owntv/core/database/entity/ChannelGraphEntities.kt	sourceId
+1	sql	core/src/main/java/tv/own/owntv/core/database/entity/ChannelGraphEntities.kt	sourceRowId
 4	empty	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	\0
-7	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	''
-7	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	0
+8	sql	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	''
+15	sql	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	0
+1	sql	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	1
 4	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	addedAt
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	categories
 13	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	categoryId
+2	sql	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	channelId
+1	sql	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	channel_sources
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	channels
-1	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	epgChannelId
+2	sql	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	epgChannelId
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	episodes
-10	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	id
+12	sql	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	id
+2	sql	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	identityKey
 2	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	mediaType
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	movies
 11	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	name
@@ -2019,7 +2266,7 @@
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	seasons
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	series
 5	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	seriesId
-10	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	sortOrder
+11	sql	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	sortOrder
 23	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	sourceId
 2	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ContentEntities.kt	titleSignature
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/EpgEntities.kt	0
@@ -2048,6 +2295,7 @@
 3	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ProfileEntities.kt	sourceId
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ProfileEntities.kt	sources
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/ProfileEntities.kt	type
+1	sql	core/src/main/java/tv/own/owntv/core/database/entity/RecordingEntities.kt	0
 2	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/RecordingEntities.kt	channelId
 2	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/RecordingEntities.kt	id
 6	room-schema	core/src/main/java/tv/own/owntv/core/database/entity/RecordingEntities.kt	profileId
@@ -2380,8 +2628,10 @@
 1	protocol	core/src/main/java/tv/own/owntv/core/epg/CatchupUrl.kt	xtream
 2	protocol	core/src/main/java/tv/own/owntv/core/epg/CatchupUrl.kt	yyyy-MM-dd:HH-mm
 1	log	core/src/main/java/tv/own/owntv/core/epg/EpgAutoMatcher.kt	applied=${applied.size} review=${review.size} withheld=$withheld
+1	technical	core/src/main/java/tv/own/owntv/core/epg/EpgAutoMatcher.kt	applied=${applied.size} review=${review.size} withheld=$withheld totalMs=${SystemClock.elapsedRealtime() - startedAt}
 1	log	core/src/main/java/tv/own/owntv/core/epg/EpgAutoMatcher.kt	channels=${channels.size} unmatched=${unmatched.size}
 1	log	core/src/main/java/tv/own/owntv/core/epg/EpgAutoMatcher.kt	epg_automatch candidates=${candidates.size} withProgrammes=${idsWithProgrammes.size}
+1	technical	core/src/main/java/tv/own/owntv/core/epg/EpgAutoMatcher.kt	epg_automatch logical candidates=${candidates.size} channels=${channels.size} unmatched=${unmatched.size}
 1	log	core/src/main/java/tv/own/owntv/core/epg/EpgAutoMatcher.kt	totalMs=${SystemClock.elapsedRealtime() - startedAt}
 1	empty	core/src/main/java/tv/own/owntv/core/epg/EpgDedupe.kt	\0
 1	regex	core/src/main/java/tv/own/owntv/core/epg/EpgDedupe.kt	\\s+
@@ -2823,7 +3073,7 @@
 1	protocol	core/src/main/java/tv/own/owntv/core/home/HomeFeed.kt	SD
 1	locale	core/src/main/java/tv/own/owntv/core/home/HomeFeed.kt	en
 1	technical	core/src/main/java/tv/own/owntv/core/home/HomeFeed.kt	episode:${episode.id}
-1	technical	core/src/main/java/tv/own/owntv/core/home/HomeFeed.kt	live:${channel.id}
+1	technical	core/src/main/java/tv/own/owntv/core/home/HomeFeed.kt	live:${logicalChannel?.channelId ?: channel.id}
 1	technical	core/src/main/java/tv/own/owntv/core/home/HomeFeed.kt	movie:${movie.id}
 1	empty	core/src/main/java/tv/own/owntv/core/i18n/AppLocale.kt	\0
 1	empty	core/src/main/java/tv/own/owntv/core/i18n/LocaleStore.kt	\0
@@ -3124,6 +3374,7 @@
 2	technical	core/src/main/java/tv/own/owntv/core/jellyfin/JellyfinProgress.kt	watched
 3	uri	core/src/main/java/tv/own/owntv/core/launcher/LauncherDeepLink.kt	episode
 2	uri	core/src/main/java/tv/own/owntv/core/launcher/LauncherDeepLink.kt	episodeRemoteId
+2	technical	core/src/main/java/tv/own/owntv/core/launcher/LauncherDeepLink.kt	identityKey
 6	uri	core/src/main/java/tv/own/owntv/core/launcher/LauncherDeepLink.kt	itemId
 2	protocol	core/src/main/java/tv/own/owntv/core/launcher/LauncherDeepLink.kt	live
 1	protocol	core/src/main/java/tv/own/owntv/core/launcher/LauncherDeepLink.kt	movie
@@ -3147,14 +3398,6 @@
 1	technical	core/src/main/java/tv/own/owntv/core/launcher/LauncherRecommendationPlanner.kt	episode:${show.sourceId}:${show.remoteId ?: show.name}:${episode.remoteId ?: "${episode.seasonNumber}-${episode.episodeNumber}"}
 1	technical	core/src/main/java/tv/own/owntv/core/launcher/LauncherRecommendationPlanner.kt	live:${channel.sourceId}:${channel.remoteId ?: channel.name}
 1	technical	core/src/main/java/tv/own/owntv/core/launcher/LauncherRecommendationPlanner.kt	movie:${movie.sourceId}:${movie.remoteId ?: movie.name}
-1	technical	core/src/main/java/tv/own/owntv/core/live/ChannelVersions.kt	\0
-1	technical	core/src/main/java/tv/own/owntv/core/live/ChannelVersions.kt	$it*
-1	technical	core/src/main/java/tv/own/owntv/core/live/ChannelVersions.kt	${it.id}@${it.lastSyncAt}
-1	technical	core/src/main/java/tv/own/owntv/core/live/ChannelVersions.kt	,
-1	log	core/src/main/java/tv/own/owntv/core/live/ChannelVersions.kt	ChannelVersions
-1	regex	core/src/main/java/tv/own/owntv/core/live/ChannelVersions.kt	[^\\p{L}\\p{N}]+
-1	log	core/src/main/java/tv/own/owntv/core/live/ChannelVersions.kt	channel search failed: ${it.message}
-1	technical	core/src/main/java/tv/own/owntv/core/live/ChannelVersions.kt	|
 1	log	core/src/main/java/tv/own/owntv/core/live/ConnectionLimits.kt	ConnectionLimits
 1	log	core/src/main/java/tv/own/owntv/core/live/ConnectionLimits.kt	measured source ${source.id}: $result
 1	log	core/src/main/java/tv/own/owntv/core/live/ConnectionLimits.kt	no playable channels for source ${source.id}
@@ -3169,13 +3412,17 @@
 1	log	core/src/main/java/tv/own/owntv/core/live/ConnectionProbe.kt	stream ${open.slot} attempt ${open.attempt} -> $outcome
 1	log	core/src/main/java/tv/own/owntv/core/live/ConnectionProbe.kt	stream ended: ${it.message}
 1	log	core/src/main/java/tv/own/owntv/core/live/GuideReader.kt	answered=${ordered.size} spanH=${(to - from) / 3_600_000}
+1	sql	core/src/main/java/tv/own/owntv/core/live/GuideReader.kt	guide_row logical source=provider channelId=${channel.id} key=$epgKey shift=$shift
+1	sql	core/src/main/java/tv/own/owntv/core/live/GuideReader.kt	guide_row logical source=stored channelId=${channel.id} key=$epgKey shift=$shift
 1	log	core/src/main/java/tv/own/owntv/core/live/GuideReader.kt	guide_row source=provider channelId=${channel.id} key=$epgKey shift=$shift
 1	log	core/src/main/java/tv/own/owntv/core/live/GuideReader.kt	guide_row source=stored channelId=${channel.id} key=$epgKey shift=$shift
 1	log	core/src/main/java/tv/own/owntv/core/live/GuideReader.kt	guide_slice channels=${channels.size} keys=${keyed.map { it.second }.distinct().size}
-1	log	core/src/main/java/tv/own/owntv/core/live/GuideReader.kt	rows=${rows.size} totalMs=${SystemClock.elapsedRealtime() - startedAt}
-1	log	core/src/main/java/tv/own/owntv/core/live/GuideReader.kt	rows=${stored.size} collapsed=${collapsed.size} providerTail=${tail.size}
+1	log	core/src/main/java/tv/own/owntv/core/live/GuideReader.kt	onNowLogicalIds
+2	sql	core/src/main/java/tv/own/owntv/core/live/GuideReader.kt	rows=${rows.size} totalMs=${SystemClock.elapsedRealtime() - startedAt}
+2	sql	core/src/main/java/tv/own/owntv/core/live/GuideReader.kt	rows=${stored.size} collapsed=${collapsed.size} providerTail=${tail.size}
 1	log	core/src/main/java/tv/own/owntv/core/live/GuideReader.kt	shiftGroups=${keyed.groupBy { it.third }.size} chunks=$chunks rows=$rowsRead
-2	log	core/src/main/java/tv/own/owntv/core/live/GuideReader.kt	totalMs=${SystemClock.elapsedRealtime() - startedAt}
+1	log	core/src/main/java/tv/own/owntv/core/live/GuideReader.kt	sliceLogicalIds
+3	sql	core/src/main/java/tv/own/owntv/core/live/GuideReader.kt	totalMs=${SystemClock.elapsedRealtime() - startedAt}
 1	log	core/src/main/java/tv/own/owntv/core/live/LiveArchiveUrls.kt	OwnTVHome
 1	log	core/src/main/java/tv/own/owntv/core/live/LiveArchiveUrls.kt	Stalker catch-up resolve failed channelId=${ch.id}
 1	log	core/src/main/java/tv/own/owntv/core/live/LiveArchiveUrls.kt	Stalker rewind resolve failed channelId=${ch.id}
@@ -3185,6 +3432,8 @@
 1	log	core/src/main/java/tv/own/owntv/core/live/LiveEpgReader.kt	fromStored=$fromStored fromCache=${result.size - fromStored}
 1	log	core/src/main/java/tv/own/owntv/core/live/LiveEpgReader.kt	keys=${channelKeys.map { it.second }.distinct().size} chunks=$chunks
 1	log	core/src/main/java/tv/own/owntv/core/live/LiveEpgReader.kt	live_nowplaying channels=${channels.size} keyed=${channelKeys.size}
+1	log	core/src/main/java/tv/own/owntv/core/live/LiveEpgReader.kt	nowPlayingForLogicalIds
+1	log	core/src/main/java/tv/own/owntv/core/live/LiveEpgReader.kt	nowProgrammesForLogicalIds
 1	log	core/src/main/java/tv/own/owntv/core/live/LiveEpgReader.kt	totalMs=${android.os.SystemClock.elapsedRealtime() - startedAt}
 2	preference-key	core/src/main/java/tv/own/owntv/core/live/LiveKey.kt	ALL
 2	preference-key	core/src/main/java/tv/own/owntv/core/live/LiveKey.kt	CATCHUP
@@ -3195,6 +3444,7 @@
 1	preference-key	core/src/main/java/tv/own/owntv/core/live/LiveKey.kt	FOLDER:$id
 2	preference-key	core/src/main/java/tv/own/owntv/core/live/LiveKey.kt	HIST
 1	empty	core/src/main/java/tv/own/owntv/core/live/LiveQueries.kt	\0
+2	technical	core/src/main/java/tv/own/owntv/core/live/LogicalChannelRepository.kt	\0
 1	log	core/src/main/java/tv/own/owntv/core/live/ProbeChannelSource.kt	ProbeChannelSource
 1	url	core/src/main/java/tv/own/owntv/core/live/ProbeChannelSource.kt	http
 1	log	core/src/main/java/tv/own/owntv/core/live/ProbeChannelSource.kt	no probe channels for source ${source.id}: ${it.message}
@@ -3211,6 +3461,12 @@
 1	log	core/src/main/java/tv/own/owntv/core/live/WatchSession.kt	WatchSession
 1	log	core/src/main/java/tv/own/owntv/core/live/WatchSession.kt	watch close sourceId=$sourceId watching=${_watching.value}
 1	log	core/src/main/java/tv/own/owntv/core/live/WatchSession.kt	watch open sourceId=$sourceId watching=${_watching.value}
+7	protocol	core/src/main/java/tv/own/owntv/core/live/identity/ChannelIdentity.kt	\0
+1	protocol	core/src/main/java/tv/own/owntv/core/live/identity/ChannelIdentity.kt	${identity.identityKey}#split:$sourceRowId
+1	protocol	core/src/main/java/tv/own/owntv/core/live/identity/ChannelIdentity.kt	\\s+
+1	protocol	core/src/main/java/tv/own/owntv/core/live/identity/ChannelIdentity.kt	g:
+1	protocol	core/src/main/java/tv/own/owntv/core/live/identity/ChannelIdentity.kt	n:
+1	protocol	core/src/main/java/tv/own/owntv/core/live/identity/ChannelIdentity.kt	unknown
 1	preference-key	core/src/main/java/tv/own/owntv/core/menu/ContentMenus.kt	add_to_multiview
 1	preference-key	core/src/main/java/tv/own/owntv/core/menu/ContentMenus.kt	catchup
 1	preference-key	core/src/main/java/tv/own/owntv/core/menu/ContentMenus.kt	check_theintrodb
@@ -4205,9 +4461,10 @@
 1	sql	core/src/main/java/tv/own/owntv/core/repository/EpgRepository.kt	`contentHash`,`categories`,`year`,`rating`,`lengthMin`,`episode`) VALUES (nullif(?, 0),?,?,?,?,?,?,?,?,?,?,?,?)
 1	log	core/src/main/java/tv/own/owntv/core/repository/EpgRepository.kt	accepted=$processedCount written=$writtenCount ms=${SystemClock.elapsedRealtime() - startedAt}
 1	log	core/src/main/java/tv/own/owntv/core/repository/EpgRepository.kt	analyzeMs=${totalMs - (parsedAt - startedAt) - pruneMs} totalMs=$totalMs
-1	log	core/src/main/java/tv/own/owntv/core/repository/EpgRepository.kt	archive guide channelId=${channel.id} listed=${listings.size} kept=${keep.size} changed=$changed
-1	log	core/src/main/java/tv/own/owntv/core/repository/EpgRepository.kt	archive guide failed channelId=${channel.id}: ${e.javaClass.simpleName}
+1	technical	core/src/main/java/tv/own/owntv/core/repository/EpgRepository.kt	archive guide channelId=$trackerId listed=${listings.size} kept=${keep.size} changed=$changed
+1	technical	core/src/main/java/tv/own/owntv/core/repository/EpgRepository.kt	archive guide failed channelId=$trackerId: ${e.javaClass.simpleName}
 1	log	core/src/main/java/tv/own/owntv/core/repository/EpgRepository.kt	cacheFill parse failed storeId=$storeId (other sources unaffected)
+1	sql	core/src/main/java/tv/own/owntv/core/repository/EpgRepository.kt	ch:
 1	log	core/src/main/java/tv/own/owntv/core/repository/EpgRepository.kt	channelsIn=${channels.size} accepted=$processedCount written=$writtenCount
 1	log	core/src/main/java/tv/own/owntv/core/repository/EpgRepository.kt	ensureEpgIndexes ms=${SystemClock.elapsedRealtime() - startedAt}
 1	file-path	core/src/main/java/tv/own/owntv/core/repository/EpgRepository.kt	epg_$storeId$EPG_CACHE_SUFFIX
@@ -4232,6 +4489,7 @@
 1	protocol	core/src/main/java/tv/own/owntv/core/repository/EpgRepository.kt	stalker://
 1	room-schema	core/src/main/java/tv/own/owntv/core/repository/EpgRepository.kt	startMs
 2	room-schema	core/src/main/java/tv/own/owntv/core/repository/EpgRepository.kt	stopMs
+1	sql	core/src/main/java/tv/own/owntv/core/repository/EpgRepository.kt	v:
 1	log	core/src/main/java/tv/own/owntv/core/repository/EpgRepository.kt	windowBackH=${WINDOW_BACK_MS / 3_600_000} windowAheadH=${aheadMs / 3_600_000}
 1	technical	core/src/main/java/tv/own/owntv/core/repository/EpisodeMerge.kt	s${seasonNumber}e$episodeNumber
 1	technical	core/src/main/java/tv/own/owntv/core/repository/SeriesRepository.kt	\0
@@ -4377,6 +4635,7 @@
 1	preference-key	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	ch_nav_down_skip
 1	preference-key	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	ch_nav_enabled
 1	preference-key	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	ch_nav_up_skip
+2	technical	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	channelId
 1	preference-key	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	cinematic_details_movies
 1	preference-key	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	cinematic_details_series
 1	preference-key	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	cinematic_sheet_movies
@@ -4434,6 +4693,7 @@
 1	technical	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	home_config_
 1	preference-key	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	home_config_$profileId
 1	preference-key	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	hw_decoding
+2	technical	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	identityKey
 2	json	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	itemId
 1	preference-key	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	last_backup_at
 1	preference-key	core/src/main/java/tv/own/owntv/core/settings/SettingsRepository.kt	last_backup_bytes
@@ -5023,6 +5283,7 @@
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	wrestling
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	wta
 1	technical	core/src/main/java/tv/own/owntv/core/sports/SportOnChannels.kt	wwe
+1	technical	core/src/main/java/tv/own/owntv/core/sports/SportsAlertsSetup.kt	remindLogical
 4	json	core/src/main/java/tv/own/owntv/core/sports/SportsCacheJson.kt	a
 2	json	core/src/main/java/tv/own/owntv/core/sports/SportsCacheJson.kt	ab
 5	json	core/src/main/java/tv/own/owntv/core/sports/SportsCacheJson.kt	at
@@ -5851,15 +6112,16 @@
 1	technical	core/src/main/java/tv/own/owntv/core/sports/WatchMatcher.kt	USA
 1	technical	core/src/main/java/tv/own/owntv/core/sports/WatchMatcher.kt	[A-Za-z]{4,}
 1	regex	core/src/main/java/tv/own/owntv/core/sports/WatchMatcher.kt	\\s(vs?\\.?|v)\\s
-2	empty	core/src/main/java/tv/own/owntv/core/sports/WatchReader.kt	\0
+4	technical	core/src/main/java/tv/own/owntv/core/sports/WatchReader.kt	\0
 2	technical	core/src/main/java/tv/own/owntv/core/sports/WatchReader.kt	$it*
 1	technical	core/src/main/java/tv/own/owntv/core/sports/WatchReader.kt	${it.id}@${it.lastSyncAt}
 1	technical	core/src/main/java/tv/own/owntv/core/sports/WatchReader.kt	,
 1	technical	core/src/main/java/tv/own/owntv/core/sports/WatchReader.kt	OR
 1	log	core/src/main/java/tv/own/owntv/core/sports/WatchReader.kt	OwnTV-Sports
 1	regex	core/src/main/java/tv/own/owntv/core/sports/WatchReader.kt	[^\\p{L}\\p{N}]+
-1	technical	core/src/main/java/tv/own/owntv/core/sports/WatchReader.kt	b:${b.name}
+2	technical	core/src/main/java/tv/own/owntv/core/sports/WatchReader.kt	b:${b.name}
 1	log	core/src/main/java/tv/own/owntv/core/sports/WatchReader.kt	channel search failed: ${it.message}
+1	technical	core/src/main/java/tv/own/owntv/core/sports/WatchReader.kt	slot logical start=$start matches=${slot.size} programmes=${programmes.size} near=${partial.size}
 1	log	core/src/main/java/tv/own/owntv/core/sports/WatchReader.kt	slot start=$start matches=${slot.size} programmes=${programmes.size} near=${partial.size}
 1	technical	core/src/main/java/tv/own/owntv/core/sports/WatchReader.kt	|
 1	empty	core/src/main/java/tv/own/owntv/core/sports/model/Match.kt	\0
@@ -6349,13 +6611,16 @@
 1	log	core/src/main/java/tv/own/owntv/core/sync/CatalogPriority.kt	CatalogPriority
 1	log	core/src/main/java/tv/own/owntv/core/sync/CatalogPriority.kt	pagesLeft=${row.lastPage - row.nextPage + 1}
 1	log	core/src/main/java/tv/own/owntv/core/sync/CatalogPriority.kt	priority category sourceId=${row.sourceId} type=${row.mediaType} cat=${row.categoryRemoteId}
+1	assertion	core/src/main/java/tv/own/owntv/core/sync/ChannelAssigner.kt	\0
+1	assertion	core/src/main/java/tv/own/owntv/core/sync/ChannelAssigner.kt	#split:
+1	assertion	core/src/main/java/tv/own/owntv/core/sync/ChannelAssigner.kt	Channel $channelId missing for source ${source.id}
 1	log	core/src/main/java/tv/own/owntv/core/sync/ImportFinalizer.kt	ImportFinalizer
 1	log	core/src/main/java/tv/own/owntv/core/sync/ImportFinalizer.kt	Metadata eviction: cache=$cache matches=$matches
 1	log	core/src/main/java/tv/own/owntv/core/sync/ImportFinalizer.kt	Unable to register the portal guide for sourceId=${source.id}
 1	log	core/src/main/java/tv/own/owntv/core/sync/ImportFinalizer.kt	Unused subtitles deleted: $it
 1	technical	core/src/main/java/tv/own/owntv/core/sync/ImportFinalizer.kt	Unused subtitles not cleaned up
 1	technical	core/src/main/java/tv/own/owntv/core/sync/ImportFinalizer.kt	categories
-2	technical	core/src/main/java/tv/own/owntv/core/sync/ImportFinalizer.kt	channels
+2	room-schema	core/src/main/java/tv/own/owntv/core/sync/ImportFinalizer.kt	channel_sources
 1	log	core/src/main/java/tv/own/owntv/core/sync/ImportFinalizer.kt	ensureContentIndexes analyze ms=${SystemClock.elapsedRealtime() - analyzeStartedAt}
 1	log	core/src/main/java/tv/own/owntv/core/sync/ImportFinalizer.kt	ensureContentIndexes create indexes ms=${SystemClock.elapsedRealtime() - indexesStartedAt}
 1	log	core/src/main/java/tv/own/owntv/core/sync/ImportFinalizer.kt	ensureContentIndexes end ms=${SystemClock.elapsedRealtime() - startedAt}
@@ -6408,8 +6673,8 @@
 3	technical	core/src/main/java/tv/own/owntv/core/sync/M3uSyncer.kt	M3U series
 1	log	core/src/main/java/tv/own/owntv/core/sync/M3uSyncer.kt	M3U series flush sourceId=${s.id} final=$final shows=${shows.size} dbInserted=${inserts.size}
 1	log	core/src/main/java/tv/own/owntv/core/sync/M3uSyncer.kt	M3U truncated-name rescue: ${rescued.size} row(s) relinked to their full name
-3	technical	core/src/main/java/tv/own/owntv/core/sync/M3uSyncer.kt	channels
-1	technical	core/src/main/java/tv/own/owntv/core/sync/M3uSyncer.kt	channels_fts
+1	room-schema	core/src/main/java/tv/own/owntv/core/sync/M3uSyncer.kt	channel_sources
+2	technical	core/src/main/java/tv/own/owntv/core/sync/M3uSyncer.kt	channels
 1	url	core/src/main/java/tv/own/owntv/core/sync/M3uSyncer.kt	content://
 1	log	core/src/main/java/tv/own/owntv/core/sync/M3uSyncer.kt	dbUpdated=${changed.size} dbAppended=${appended.size} dbSkipped=$skipped episodes=$episodesWritten
 1	log	core/src/main/java/tv/own/owntv/core/sync/M3uSyncer.kt	dbUpdated=${upsert.updated} dbSkipped=${upsert.skippedUnchanged} processed=$moviesProcessed
@@ -6484,8 +6749,8 @@
 1	log	core/src/main/java/tv/own/owntv/core/sync/StalkerSyncer.kt	advertised=$advertised pendingCategories=$stillPending
 1	log	core/src/main/java/tv/own/owntv/core/sync/StalkerSyncer.kt	catchupSource=${c.catchupSource.hashCode()} sortOrder=${c.sortOrder}
 1	log	core/src/main/java/tv/own/owntv/core/sync/StalkerSyncer.kt	categoryId=${c.categoryId} name=${c.name.hashCode()} logoUrl=${c.logoUrl.hashCode()}
-3	technical	core/src/main/java/tv/own/owntv/core/sync/StalkerSyncer.kt	channels
-1	technical	core/src/main/java/tv/own/owntv/core/sync/StalkerSyncer.kt	channels_fts
+1	room-schema	core/src/main/java/tv/own/owntv/core/sync/StalkerSyncer.kt	channel_sources
+2	technical	core/src/main/java/tv/own/owntv/core/sync/StalkerSyncer.kt	channels
 1	technical	core/src/main/java/tv/own/owntv/core/sync/StalkerSyncer.kt	epg_url
 1	log	core/src/main/java/tv/own/owntv/core/sync/StalkerSyncer.kt	failedCategories=$failures rewalked=$rewalked paused=$paused stored=$stored
 1	technical	core/src/main/java/tv/own/owntv/core/sync/StalkerSyncer.kt	guide_url
@@ -6518,7 +6783,10 @@
 1	technical	core/src/main/java/tv/own/owntv/core/sync/SyncManager.kt	Success
 1	technical	core/src/main/java/tv/own/owntv/core/sync/SyncManager.kt	Success with ${stats.result.warnings.size} warning(s)
 1	log	core/src/main/java/tv/own/owntv/core/sync/SyncManager.kt	SyncManager
+1	room-schema	core/src/main/java/tv/own/owntv/core/sync/SyncManager.kt	created=${assigned.count { it.createdChannel }} revived=${assigned.count { it.revivedDormant }}
+1	room-schema	core/src/main/java/tv/own/owntv/core/sync/SyncManager.kt	live reconcile sourceId=${source.id} rows=${assigned.size}
 1	log	core/src/main/java/tv/own/owntv/core/sync/SyncManager.kt	markSynced sourceId=${source.id} ms=${SystemClock.elapsedRealtime() - markStartedAt}
+1	room-schema	core/src/main/java/tv/own/owntv/core/sync/SyncManager.kt	ms=${SystemClock.elapsedRealtime() - reconcileStarted}
 1	log	core/src/main/java/tv/own/owntv/core/sync/SyncManager.kt	pre-phase done sourceId=${source.id} ms=${SystemClock.elapsedRealtime() - prePhaseStartedAt}
 1	log	core/src/main/java/tv/own/owntv/core/sync/SyncManager.kt	requestedContentTypes=$contentTypes effective=$effective target=$target forcePrune=$forcePrune
 1	log	core/src/main/java/tv/own/owntv/core/sync/SyncManager.kt	sync end sourceId=${source.id} totalElapsedMs=${SystemClock.elapsedRealtime() - syncStartedAt}
@@ -6588,8 +6856,8 @@
 1	log	core/src/main/java/tv/own/owntv/core/sync/XtreamSyncer.kt	HTTP 401: panel rejected the username or password
 4	log	core/src/main/java/tv/own/owntv/core/sync/XtreamSyncer.kt	SyncManager
 1	log	core/src/main/java/tv/own/owntv/core/sync/XtreamSyncer.kt	Xtream sync scheduling sourceId=${s.id} contentTypes=$contentTypes concurrency=$PHASE_CONCURRENCY hlsSupported=${details?.hlsSupported} maxConnections=${details?.maxConnections} serverTimeZone=${details?.serverTimeZone}
-2	technical	core/src/main/java/tv/own/owntv/core/sync/XtreamSyncer.kt	channels
-1	technical	core/src/main/java/tv/own/owntv/core/sync/XtreamSyncer.kt	channels_fts
+1	room-schema	core/src/main/java/tv/own/owntv/core/sync/XtreamSyncer.kt	channel_sources
+1	technical	core/src/main/java/tv/own/owntv/core/sync/XtreamSyncer.kt	channels
 1	log	core/src/main/java/tv/own/owntv/core/sync/XtreamSyncer.kt	complete=$complete newUnique=$delta totalUnique=${total[0]} ms=${SystemClock.elapsedRealtime() - categoryStart}
 1	technical	core/src/main/java/tv/own/owntv/core/sync/XtreamSyncer.kt	live
 3	technical	core/src/main/java/tv/own/owntv/core/sync/XtreamSyncer.kt	movies
@@ -7903,6 +8171,7 @@
 1	log	player-core/src/main/java/tv/own/owntv/player/LiveTuneController.kt	'${channel.name}' — no fallback left ($detail); leaving ExoPlayer's own reconnects running
 3	log	player-core/src/main/java/tv/own/owntv/player/LiveTuneController.kt	'${channel.name}': $detail
 1	log	player-core/src/main/java/tv/own/owntv/player/LiveTuneController.kt	'${channel.name}': $label — $reason
+1	technical	player-core/src/main/java/tv/own/owntv/player/LiveTuneController.kt	'${channel.name}': no eligible source
 1	log	player-core/src/main/java/tv/own/owntv/player/LiveTuneController.kt	'${channel.name}': the portal gave no link for it
 1	log	player-core/src/main/java/tv/own/owntv/player/LiveTuneController.kt	'${pane.first.name}' — the pane's saved copy lost the connection ($why); previewing it directly
 1	technical	player-core/src/main/java/tv/own/owntv/player/LiveTuneController.kt	ExoPlayer
@@ -7912,15 +8181,20 @@
 1	log	player-core/src/main/java/tv/own/owntv/player/LiveTuneController.kt	engine: $message
 1	technical	player-core/src/main/java/tv/own/owntv/player/LiveTuneController.kt	exoplayer
 1	log	player-core/src/main/java/tv/own/owntv/player/LiveTuneController.kt	go to live '${channel.name}'
+1	technical	player-core/src/main/java/tv/own/owntv/player/LiveTuneController.kt	logical
+1	technical	player-core/src/main/java/tv/own/owntv/player/LiveTuneController.kt	logical failover '${session.channel.name}' source $currentRow -> ${next.sourceRowId} ($reason)
 2	technical	player-core/src/main/java/tv/own/owntv/player/LiveTuneController.kt	mpv
 1	log	player-core/src/main/java/tv/own/owntv/player/LiveTuneController.kt	mpv couldn't play it
 1	log	player-core/src/main/java/tv/own/owntv/player/LiveTuneController.kt	mpv handoff for '${channel.name}' abandoned — the channel changed while ExoPlayer released
 1	log	player-core/src/main/java/tv/own/owntv/player/LiveTuneController.kt	mpv lost it after playing: $failure
 1	log	player-core/src/main/java/tv/own/owntv/player/LiveTuneController.kt	mpv never opened it (${MPV_OPEN_TIMEOUT_MS / 1000}s, no picture and no error)
 1	log	player-core/src/main/java/tv/own/owntv/player/LiveTuneController.kt	no data from the saved copy
+4	technical	player-core/src/main/java/tv/own/owntv/player/LiveTuneController.kt	no eligible source
 1	log	player-core/src/main/java/tv/own/owntv/player/LiveTuneController.kt	no picture within ${armedBudgetMs / 1000}s of tuning
+1	technical	player-core/src/main/java/tv/own/owntv/player/LiveTuneController.kt	preview blocked by single session
+1	technical	player-core/src/main/java/tv/own/owntv/player/LiveTuneController.kt	recording holds preview
 1	log	player-core/src/main/java/tv/own/owntv/player/LiveTuneController.kt	retry '${channel.name}'
-1	log	player-core/src/main/java/tv/own/owntv/player/LiveTuneController.kt	stalker reconnect re-resolve failed '${channel.name}'
+1	technical	player-core/src/main/java/tv/own/owntv/player/LiveTuneController.kt	stalker reconnect re-resolve failed '$name'
 1	log	player-core/src/main/java/tv/own/owntv/player/LiveTuneController.kt	stalker resolve failed
 1	log	player-core/src/main/java/tv/own/owntv/player/LiveTuneController.kt	starting mpv for '${channel.name}' — reason=$reason
 1	log	player-core/src/main/java/tv/own/owntv/player/LiveTuneController.kt	the ExoPlayer preview had already failed

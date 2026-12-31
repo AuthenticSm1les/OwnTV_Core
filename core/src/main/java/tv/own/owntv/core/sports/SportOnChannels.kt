@@ -27,6 +27,15 @@ data class GuideSportItem(
     val channels: List<ChannelEntity>,
 )
 
+/** Full-split logical variant: channels are logical options with eligible source binding. */
+data class LogicalGuideSportItem(
+    val sport: GuideSport,
+    val title: String,
+    val startMs: Long,
+    val stopMs: Long,
+    val channels: List<LogicalWatchOption>,
+)
+
 /**
  * What is on now, or starting within [SOON_MS], on the user's channels
  * that is sport — by the guide's category, by a sport word in the title, or as a fixture ("Kiel –
@@ -45,6 +54,56 @@ class SportOnChannels(private val data: WatchData, private val now: () -> Long =
     }
 
     suspend fun read(matches: List<Match> = emptyList()): Map<GuideSport, List<GuideSportItem>> = withContext(Dispatchers.Default) { readNow(matches) }
+
+    /** Logical variant of [observe]: GuideSport rows carrying logical refs + source binding. */
+    fun observeLogical(matches: () -> List<Match> = { emptyList() }): Flow<Map<GuideSport, List<LogicalGuideSportItem>>> = flow {
+        while (true) {
+            emit(readLogical(matches()))
+            delay(REFRESH_MS)
+        }
+    }
+
+    /** Logical variant of [read]: one card per programme with [LogicalWatchOption] channels. */
+    suspend fun readLogical(matches: List<Match> = emptyList()): Map<GuideSport, List<LogicalGuideSportItem>> =
+        withContext(Dispatchers.Default) { readNowLogical(matches) }
+
+    private suspend fun readNowLogical(matches: List<Match>): Map<GuideSport, List<LogicalGuideSportItem>> {
+        val t = now()
+        val keys = matches.map { WatchMatcher.Keys(it) }
+        val candidates = data.programmes(t - LOOKBACK_MS, t + SOON_MS, minStop = t).mapNotNull { p ->
+            val tokens = TeamNames.tokens(p.title).toSet()
+            val words = CompetitionNames.words(p.title)
+            if (keys.any { WatchMatcher.hit(it, tokens, words) == WatchMatcher.Hit.CONFIRMED }) return@mapNotNull null
+            val sport = sportOf(p.title, p.categories)
+            when {
+                sport != null -> Triple(p, sport, false)
+                isFixture(p.title) -> Triple(p, GuideSport.OTHER, true)
+                else -> null
+            }
+        }
+        if (candidates.isEmpty()) return emptyMap()
+        val channels = data.logicalChannelsForGuideKeys(candidates.map { it.first.epgChannelId }.toSet())
+        return candidates
+            .mapNotNull { (p, sport, needsSportsChannel) ->
+                val on = (channels[p.epgChannelId] ?: channels[p.epgChannelId.trim().lowercase()]).orEmpty()
+                    .map { it.copy(tier = WatchTier.GUIDE, guideTitle = p.title) }
+                    .filter { option ->
+                        val name = option.selectedSource?.name ?: option.channel.originalName ?: option.channel.name
+                        !needsSportsChannel || isSportsChannel(name) || isSportsChannel(p.epgChannelId)
+                    }
+                if (on.isEmpty()) null else Triple(p, sport, on)
+            }
+            .groupBy { (p, _, _) -> p.title.trim().lowercase() to p.startMs }
+            .map { (_, same) ->
+                val (p, sport, _) = same.first()
+                LogicalGuideSportItem(
+                    sport, p.title.trim(), p.startMs, p.stopMs,
+                    same.flatMap { it.third }.distinctBy { it.channel.channelId },
+                )
+            }
+            .sortedWith(compareBy({ it.sport.ordinal }, { it.startMs }))
+            .groupBy { it.sport }
+    }
 
     private suspend fun readNow(matches: List<Match>): Map<GuideSport, List<GuideSportItem>> {
         val t = now()

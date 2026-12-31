@@ -9,6 +9,9 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.launch
 import tv.own.owntv.core.customize.SectionCustomizations
 import tv.own.owntv.core.database.entity.ChannelEntity
+import tv.own.owntv.core.database.entity.ChannelSourceEntity
+import tv.own.owntv.core.database.entity.LogicalChannelEntity
+import tv.own.owntv.core.live.LogicalChannelRepository
 import tv.own.owntv.core.repository.EpgRepository
 
 /**
@@ -20,9 +23,13 @@ import tv.own.owntv.core.repository.EpgRepository
  * calls to the provider; the row seen last goes first ([ArchiveGuideQueue]). A guide that closes calls
  * [forgetPending], so rows nobody is looking at any more are not asked for.
  */
-class ArchiveGuideFiller(private val epg: EpgRepository) {
+class ArchiveGuideFiller(
+    private val epg: EpgRepository,
+    /** Full-split repository: logical request lookups without App source-row adapters. */
+    private val logicalRepo: LogicalChannelRepository? = null,
+) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val queue = ArchiveGuideQueue<Pair<ChannelEntity, SectionCustomizations>>(QUEUE_MAX)
+    private val queue = ArchiveGuideQueue<suspend () -> Int?>(QUEUE_MAX)
 
     // Guarded by [queue]; null once the queue ran dry.
     private var worker: Job? = null
@@ -32,8 +39,47 @@ class ArchiveGuideFiller(private val epg: EpgRepository) {
 
     fun request(channel: ChannelEntity, cust: SectionCustomizations) {
         if (!channel.catchup) return
+        enqueue(channel.id) { epg.fillArchiveGuide(channel, cust) }
+    }
+
+    /** Full-split overload: fills the archive for a logical channel's chosen catch-up source. */
+    fun request(channel: LogicalChannelEntity, source: ChannelSourceEntity, cust: SectionCustomizations) {
+        if (!source.catchup && !channel.catchup) return
+        enqueue(channel.id) { epg.fillArchiveGuideLogical(channel, source, cust) }
+    }
+
+    /** Full-split request by logical channel entity: repository picks the preferred catch-up source. */
+    fun request(channel: LogicalChannelEntity, cust: SectionCustomizations) {
+        enqueue(channel.id) { fillLogical(channel, cust) }
+    }
+
+    /** Full-split request by logical channel id: no App source-row adapter needed. */
+    fun request(channelId: Long, cust: SectionCustomizations) {
+        enqueue(channelId) {
+            val channel = logicalRepo?.logicalEntity(channelId) ?: return@enqueue null
+            fillLogical(channel, cust)
+        }
+    }
+
+    private suspend fun fillLogical(channel: LogicalChannelEntity, cust: SectionCustomizations): Int? {
+        val repo = logicalRepo ?: return null
+        val sources = repo.sourceEntities(channel.id).filter { it.enabled && (it.catchup || channel.catchup) }
+        if (sources.isEmpty()) return null
+        val pref = repo.sourcePreferences(channel.id)
+        val chosen = sources.sortedWith(
+            compareBy<ChannelSourceEntity> { it.id != pref?.pinnedSourceRowId }
+                .thenBy { it.id != pref?.preferredSourceRowId }
+                .thenBy { it.id != pref?.rememberedSourceRowId }
+                .thenBy { it.id != channel.primarySourceId }
+                .thenBy { it.sortOrder }
+                .thenBy { it.id },
+        ).first()
+        return epg.fillArchiveGuideLogical(channel, chosen, cust)
+    }
+
+    private fun enqueue(id: Long, fill: suspend () -> Int?) {
         synchronized(queue) {
-            queue.add(channel.id, channel to cust)
+            queue.add(id, fill)
             if (worker == null) worker = scope.launch { drain() }
         }
     }
@@ -44,11 +90,11 @@ class ArchiveGuideFiller(private val epg: EpgRepository) {
 
     private suspend fun drain() {
         while (true) {
-            val (channel, cust) = synchronized(queue) {
+            val fill = synchronized(queue) {
                 queue.next() ?: run { worker = null; return }
             }
             // Null = the provider was not asked (asked recently, or not an Xtream channel): no pause.
-            if (epg.fillArchiveGuide(channel, cust) != null) delay(SPACING_MS)
+            if (fill() != null) delay(SPACING_MS)
         }
     }
 

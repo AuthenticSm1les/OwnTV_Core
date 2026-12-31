@@ -13,7 +13,16 @@ data class PlayingCategories(
     val vod: Long?,
     val liveArchive: Boolean = false,
     val tiles: List<Long?> = emptyList(),
-)
+    /** Full-split multi-category children (a channel/film can be filed in several categories). */
+    val liveCategories: Set<Long> = emptySet(),
+    val vodCategories: Set<Long> = emptySet(),
+    /** Per-tile multi-category sets (tile index -> categories); merges with [tiles]. */
+    val tileCategories: Map<Int, Set<Long>> = emptyMap(),
+) {
+    val liveCategoryIds: Set<Long> get() = liveCategories + listOfNotNull(live)
+    val vodCategoryIds: Set<Long> get() = vodCategories + listOfNotNull(vod)
+    val tileCategoryIds: Set<Long> get() = tiles.filterNotNull().toSet() + tileCategories.values.flatten()
+}
 
 /**
  * Stops what a relock (leaving the app, a profile change) has just sealed, so nothing from a locked
@@ -32,9 +41,9 @@ class SealedPlaybackGuard(
 
     /** Stops each part of [now] whose category [seals] says is sealed. */
     suspend fun stopIfSealed(now: PlayingCategories, seals: suspend (categoryId: Long) -> Boolean) {
-        if (now.live != null && seals(now.live)) stopLive(now.liveInPlayer, now.liveArchive)
-        if (now.vod != null && seals(now.vod)) stopVod()
-        val sealedTileCategories = now.tiles.filterNotNull().toSet().filterTo(mutableSetOf()) { seals(it) }
+        if (now.liveCategoryIds.any { seals(it) }) stopLive(now.liveInPlayer, now.liveArchive)
+        if (now.vodCategoryIds.any { seals(it) }) stopVod()
+        val sealedTileCategories = now.tileCategoryIds.filterTo(mutableSetOf()) { seals(it) }
         if (sealedTileCategories.isNotEmpty()) stopTiles(sealedTileCategories)
     }
 }
@@ -46,3 +55,8 @@ class SealedPlaybackGuard(
  */
 fun sealedTileIndices(tiles: List<Long?>, sealed: Set<Long>): List<Int> =
     tiles.indices.filter { tiles[it] in sealed }.sortedDescending()
+
+
+/** Multi-category variant of [sealedTileIndices]: a tile is empty when any of its categories is sealed. */
+fun sealedTileIndicesMulti(tiles: List<Set<Long>>, sealed: Set<Long>): List<Int> =
+    tiles.indices.filter { tiles[it].any { it in sealed } }.sortedDescending()

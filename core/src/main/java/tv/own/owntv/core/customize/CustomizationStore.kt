@@ -35,6 +35,13 @@ object CustomizeKeys {
     fun isCustom(key: String): Boolean = key.startsWith(CUSTOM_PREFIX)
     fun category(c: CategoryEntity): String = "${c.sourceId}:${c.remoteId ?: c.name}"
     fun channel(ch: ChannelEntity): String = "${ch.sourceId}:${ch.remoteId ?: ch.name}"
+    /** Full-split logical channel key (Phase 5 migration target; Phase 1.2 reads it alongside legacy keys). */
+    fun logicalChannel(ch: tv.own.owntv.core.database.entity.LogicalChannelEntity): String = "ch:${ch.identityKey}"
+    fun logicalChannel(identityKey: String): String = "ch:$identityKey"
+    fun logicalChannelKey(identityKey: String): String = "ch:$identityKey"
+    fun logicalChannel(ref: tv.own.owntv.core.model.LiveChannelRef): String = "ch:${ref.identityKey}"
+    /** Per-source/variant key (`v:<sourceId>:<remoteId|name>`), also the Phase 5 target. */
+    fun source(ch: tv.own.owntv.core.database.entity.ChannelSourceEntity): String = "v:${ch.sourceId}:${ch.remoteId ?: ch.name}"
     fun movie(m: MovieEntity): String = "${m.sourceId}:${m.remoteId ?: m.name}"
     fun series(s: SeriesEntity): String = "${s.sourceId}:${s.remoteId ?: s.name}"
 

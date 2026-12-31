@@ -165,7 +165,7 @@ class BulkInsertHelper(
 
     /**
      * Write only `streamUrl` for [urls] (remoteId → url) of one playlist, through one prepared
-     * statement in one transaction — the batch shape that avoids a per-row SAVEPOINT. For channels
+     * statement in one transaction — the batch shape that avoids a per-row SAVEPOINT. For channel_sources
      * whose content is unchanged but whose stored URL carries a value the provider renews on every
      * call, so the newest one is kept without rewriting the whole row.
      */
@@ -173,7 +173,7 @@ class BulkInsertHelper(
         if (urls.isEmpty()) return
         db.useWriterConnection { connection ->
             connection.immediateTransaction {
-                usePrepared("UPDATE `channels` SET `streamUrl` = ? WHERE `sourceId` = ? AND `remoteId` = ? AND `streamUrl` != ?") { statement ->
+                usePrepared("UPDATE `channel_sources` SET `streamUrl` = ? WHERE `sourceId` = ? AND `remoteId` = ? AND `streamUrl` != ?") { statement ->
                     urls.forEach { (remoteId, url) ->
                         statement.bindText(1, url)
                         statement.bindLong(2, sourceId)

@@ -12,6 +12,10 @@ import tv.own.owntv.core.customize.CustomizationStore
 import tv.own.owntv.core.customize.EpgMatchResolver
 import tv.own.owntv.core.database.dao.EpgDao
 import tv.own.owntv.core.database.entity.ChannelEntity
+import tv.own.owntv.core.database.entity.ChannelSourceEntity
+import tv.own.owntv.core.database.entity.LogicalChannelEntity
+import tv.own.owntv.core.live.logicalEpgChannelId
+import tv.own.owntv.core.model.LiveChannelRow
 import tv.own.owntv.core.model.MediaType
 import tv.own.owntv.core.settings.SettingsRepository
 
@@ -40,6 +44,9 @@ object EpgLogoStore {
     /** The active profile's Live TV matches; empty until [start] has read them. */
     internal var matches by mutableStateOf(EpgMatchResolver(emptyMap()))
 
+    /** Full customization snapshot for logical guide bindings (logical override/match keys + shift not needed). */
+    internal var liveCustomizations by mutableStateOf<tv.own.owntv.core.customize.SectionCustomizations?>(null)
+
     /** Follow the enabled EPG sources; while any is enabled, follow their stored feed icons and the matches. */
     @OptIn(ExperimentalCoroutinesApi::class)
     fun start(scope: CoroutineScope, settings: SettingsRepository, epgDao: EpgDao, customize: CustomizationStore) {
@@ -59,7 +66,10 @@ object EpgLogoStore {
         scope.launch {
             settings.activeProfileId
                 .flatMapLatest { profileId -> customize.observe(profileId, MediaType.LIVE) }
-                .collectLatest { matches = it.epgMatchResolver }
+                .collectLatest {
+                    matches = it.epgMatchResolver
+                    liveCustomizations = it
+                }
         }
     }
 
@@ -84,7 +94,34 @@ object EpgLogoStore {
         if (own.isNullOrBlank()) return null
         return icons[own.trim().lowercase()]
     }
+
+    /** Logical read-model row overlay: repository already resolved the row's logical EPG binding. */
+    fun iconFor(row: LiveChannelRow): String? {
+        if (icons.isEmpty()) return null
+        sequenceOf(row.epgChannelId, row.channel.epgChannelId)
+            .plus(row.sources.asSequence().map { it.epgChannelId })
+            .filterNotNull()
+            .map { it.trim().lowercase() }
+            .filter { it.isNotEmpty() }
+            .forEach { key -> icons[key]?.let { return it } }
+        return null
+    }
+
+    /** Logical-channel guide logo: logical manual override/match wins, then auto/logical/source EPG ids. */
+    fun iconFor(channel: LogicalChannelEntity, sources: List<ChannelSourceEntity> = emptyList()): String? {
+        if (icons.isEmpty()) return null
+        val cust = liveCustomizations
+        val key = if (cust != null) cust.logicalEpgChannelId(channel, sources)
+        else channel.epgChannelId ?: sources.firstNotNullOfOrNull { it.epgChannelId?.takeIf(String::isNotBlank) }
+        key?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }?.let { id -> icons[id]?.let { return it } }
+        return sources.asSequence().mapNotNull { it.epgChannelId?.trim()?.lowercase()?.takeIf(String::isNotEmpty) }
+            .firstNotNullOfOrNull { icons[it] }
+    }
 }
+
+/** Logical-channel counterpart of [displayLogoUrl]. */
+fun LogicalChannelEntity.displayLogoUrl(sources: List<ChannelSourceEntity> = emptyList()): String? =
+    EpgLogoStore.iconFor(this, sources) ?: logoUrl
 
 /**
  * The logo to show for this channel: the EPG feed's icon when "Use this guide's channel logos" is on and the feed has

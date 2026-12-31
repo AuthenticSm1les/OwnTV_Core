@@ -21,6 +21,9 @@ import tv.own.owntv.core.database.entity.nameKeyOf
 import tv.own.owntv.core.epg.EpgDedupe
 import tv.own.owntv.core.epg.EpgShift
 import tv.own.owntv.core.live.epgKeyOf
+import tv.own.owntv.core.live.LogicalChannelRepository
+import tv.own.owntv.core.live.LiveKey
+import tv.own.owntv.core.model.LiveChannelRow
 import tv.own.owntv.core.model.MediaType
 import tv.own.owntv.core.repository.ActiveProfileSources
 import tv.own.owntv.core.settings.SettingsRepository
@@ -87,6 +90,8 @@ class SearchReader(
     private val customize: CustomizationStore,
     private val epgDao: EpgDao,
     private val settings: SettingsRepository,
+    /** Logical read model (full split): logical search/curated results; null keeps legacy callers working. */
+    private val logicalRepo: LogicalChannelRepository? = null,
 ) {
 
     /**
@@ -150,6 +155,97 @@ class SearchReader(
             programmes = if (sources.liveSourceIds.isEmpty()) emptyList() else
                 programmes(query.trim(), sources.liveSourceIds, custLive, hiddenLiveCats),
         )
+    }
+
+    /** Logical-channel search results (one row per logical channel) + guide programmes mapped to logical rows. */
+    data class LogicalSearchResults(
+        val channels: List<LiveChannelRow> = emptyList(),
+        val programmes: List<LogicalProgrammeSearchResult> = emptyList(),
+        val movies: List<MovieEntity> = emptyList(),
+        val series: List<SeriesEntity> = emptyList(),
+    ) {
+        val isEmpty: Boolean get() = channels.isEmpty() && programmes.isEmpty() && movies.isEmpty() && series.isEmpty()
+    }
+
+    data class LogicalProgrammeSearchResult(val programme: EpgProgrammeEntity, val channel: LiveChannelRow)
+
+    /** Logical variant of [search]: one [LiveChannelRow] per logical channel, aliases/FTS included; On TV maps to logical rows. */
+    suspend fun searchLogical(
+        profileId: Long,
+        sources: ActiveProfileSources,
+        query: String,
+        limit: Int = MATCH_LIMIT,
+    ): LogicalSearchResults {
+        val repo = logicalRepo ?: return LogicalSearchResults()
+        if (profileId < 0 || !sources.hasAny) return LogicalSearchResults()
+        val q = query.trim()
+        val channels = if (sources.liveSourceIds.isEmpty()) emptyList() else
+            repo.visibleRows(profileId, sources, key = null, query = q, alpha = true, limit = limit)
+        val programmes = if (sources.liveSourceIds.isEmpty() || q.isEmpty()) emptyList()
+        else logicalProgrammes(profileId, sources, q, repo, limit.coerceAtMost(PROGRAMME_LIMIT))
+        val fts = ftsQuery(q)
+        val custMovie = customize.observeVisible(profileId, MediaType.MOVIE).first()
+        val custSeries = customize.observeVisible(profileId, MediaType.SERIES).first()
+        val isKids = profileDao.getById(profileId)?.isKids == true
+        val hiddenMovieCats = hiddenCategoryIds(sources.movieSourceIds, MediaType.MOVIE, custMovie, isKids)
+        val hiddenSeriesCats = hiddenCategoryIds(sources.seriesSourceIds, MediaType.SERIES, custSeries, isKids)
+        return LogicalSearchResults(
+            channels = channels,
+            programmes = programmes,
+            movies = if (sources.movieSourceIds.isEmpty()) emptyList() else
+                (if (fts != null) movieDao.searchListFts(fts, sources.movieSourceIds, limit)
+                 else movieDao.searchList(nameKeyOf(q), sources.movieSourceIds, limit))
+                    .sameNamesInPlaylistOrder(sources.movieSourceIds, { it.nameKey }) { it.sourceId }
+                    .filter { CustomizeKeys.movie(it) !in custMovie.hiddenItems && (it.categoryId == null || it.categoryId !in hiddenMovieCats) }
+                    .map { m -> custMovie.itemNames[CustomizeKeys.movie(m)]?.let { m.copy(name = it) } ?: m },
+            series = if (sources.seriesSourceIds.isEmpty()) emptyList() else
+                (if (fts != null) seriesDao.searchListFts(fts, sources.seriesSourceIds, limit)
+                 else seriesDao.searchList(nameKeyOf(q), sources.seriesSourceIds, limit))
+                    .sameNamesInPlaylistOrder(sources.seriesSourceIds, { it.nameKey }) { it.sourceId }
+                    .filter { CustomizeKeys.series(it) !in custSeries.hiddenItems && (it.categoryId == null || it.categoryId !in hiddenSeriesCats) }
+                    .map { s -> custSeries.itemNames[CustomizeKeys.series(s)]?.let { s.copy(name = it) } ?: s },
+        )
+    }
+
+    private suspend fun logicalProgrammes(
+        profileId: Long,
+        sources: ActiveProfileSources,
+        query: String,
+        repo: LogicalChannelRepository,
+        limit: Int,
+    ): List<LogicalProgrammeSearchResult> {
+        val now = System.currentTimeMillis()
+        val rows = epgDao.searchTitles(query, now - PROGRAMME_SHIFT_SLACK_MS, now + PROGRAMME_HORIZON_MS + PROGRAMME_SHIFT_SLACK_MS, PROGRAMME_ROWS)
+        if (rows.isEmpty()) return emptyList()
+        val byKey = rows.groupBy { it.epgChannelId.trim().lowercase() }
+        val cust = customize.observeVisible(profileId, MediaType.LIVE).first()
+        val globalShift = settings.epgOffsetMinutes.first()
+        val channels = repo.visibleRows(profileId, sources, key = LiveKey.All, query = null, limit = 2000)
+        return channels.flatMap { row ->
+            val keys = buildList {
+                row.epgChannelId?.takeIf { it.isNotBlank() }?.let { add(it.trim().lowercase()) }
+                row.sources.forEach { s -> s.epgChannelId?.takeIf { it.isNotBlank() }?.let { add(it.trim().lowercase()) } }
+            }.distinct()
+            val shift = EpgShift.forKey(cust, CustomizeKeys.logicalChannelKey(row.channel.identityKey), globalShift)
+            keys.flatMap { key ->
+                EpgShift.apply(EpgDedupe.collapse(byKey[key].orEmpty()), shift)
+                    .filter { it.stopMs > now && it.startMs < now + PROGRAMME_HORIZON_MS }
+                    .map { LogicalProgrammeSearchResult(it, row) }
+            }
+        }.distinctBy { it.channel.channel.channelId to it.programme.startMs to it.programme.title }
+            .sortedWith(compareBy({ it.programme.startMs > now }, { it.programme.startMs }))
+            .take(limit)
+    }
+
+    /** Logical curated lists (Continue = History, Channels = logical favorites). */
+    suspend fun curatedLogical(profileId: Long, sources: ActiveProfileSources, intent: SearchIntent, limit: Int = LIMIT): List<LiveChannelRow> {
+        val repo = logicalRepo ?: return emptyList()
+        if (profileId < 0 || sources.liveSourceIds.isEmpty()) return emptyList()
+        return when (intent) {
+            SearchIntent.CONTINUE -> repo.visibleRows(profileId, sources, key = LiveKey.History, limit = limit)
+            SearchIntent.CHANNELS -> repo.visibleRows(profileId, sources, key = LiveKey.Favorites, limit = limit)
+            SearchIntent.UNWATCHED -> emptyList()
+        }
     }
 
     /**

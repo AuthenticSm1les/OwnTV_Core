@@ -10,6 +10,12 @@ import java.io.File
 import tv.own.owntv.core.settings.SettingsImportRules
 import tv.own.owntv.core.customize.CustomizationStore
 import tv.own.owntv.core.database.dao.ProfileDao
+import tv.own.owntv.core.database.dao.LogicalChannelDao
+import tv.own.owntv.core.database.dao.ChannelAssignmentDao
+import tv.own.owntv.core.database.entity.ChannelAliasEntity
+import tv.own.owntv.core.database.entity.ChannelSourcePinEntity
+import tv.own.owntv.core.database.entity.ChannelSourceStateEntity
+import tv.own.owntv.core.database.entity.LogicalChannelEntity
 import tv.own.owntv.core.database.dao.SourceDao
 import tv.own.owntv.core.database.entity.FOLLOW_GLOBAL_LATENCY_SECS
 import tv.own.owntv.core.database.entity.FOLLOW_GLOBAL_PREROLL
@@ -57,6 +63,8 @@ class BackupManager(
     private val avatarStore: tv.own.owntv.core.profile.ProfileAvatarStore,
     private val downloadServerProfile: tv.own.owntv.core.download.DownloadServerProfileStore? = null,
     private val jellyfinProgress: tv.own.owntv.core.jellyfin.JellyfinProgress? = null,
+    private val logicalChannels: LogicalChannelDao? = null,
+    private val channelAssignmentDao: ChannelAssignmentDao? = null,
 ) {
     /** What a backup can contain; the user multi-selects these for export and restore. Profiles are
      *  NOT a section: every backup is inherently profile-based — the export flow's first step picks
@@ -123,7 +131,7 @@ class BackupManager(
             val seal: ((String) -> JSONObject)? = key?.let { k -> { plain -> BackupCrypto.encrypt(k, plain) } }
 
             val root = JSONObject().apply {
-                put("version", 31) // v31: sources carry "sortOrder", their place in the list (absent = by "createdAt", as before); a custom category in "customizations" carries "folders", the provider folders linked to it (absent = says nothing about them); without a passphrase the account inside an address (sources "url"/"epgUrl"/"httpReferer", "epgSources", the server addresses in "settings") is written as "***". v30: "filePlaces" — each profile's folders added to Files. v29: Jellyfin activity and download server profile. v28: "profileDisplay" — each profile's own zoom, text size, popup text size and recent searches ({ "<profileId>": { "z", "f", "p", "r" } }); the shared ui_zoom_percent / font_size_percent / popup_font_size_percent in "settings" stay as the fallback for a profile with no entry, recent_searches is no longer read for a profile. v27: sources carry "catchupPreferHls" (absent = off). v26: "settingsPins" — each profile's Settings lock PIN hash, sealed like "customizePins" (encrypted backups only); "settingsLockMenus" — each profile's "also lock long-press changes" switch ({ "<profileId>": true }). "downloadsAllowed" — each profile's Allow downloads switch ({ "<profileId>": false }); a profile with no entry may download. "lastCategories" — each profile's remembered Live TV / Movies / Series category in portable form ({ "<profileId>": { "last_live_category": "FAV", … } }); the device-wide last_*_category values in "settings" are no longer written and, from older files, restore as the fallback for profiles with none of their own. Sources carry "ignoreConnectionLimit" (absent = off). A Move keeps only the moved items' positions (customizations "catPos" for categories, userData "order" rows for items); older files saved every item of a list, so their folder item orders and category orders ("catOrder") are dropped on import, Favorites kept. v25: "sportsConfigs" — each profile's Settings → Sports blob ({ "<profileId>": { ... } }: followed leagues and teams, filters, alerts, remembered channels by portable name); a file without it restores with the defaults. v24: "preferredLanguages" — each profile's preferred audio/subtitle language ({ "<profileId>": { "a", "s" } }); the shared pref_audio_lang/pref_sub_lang settings stay as the fallback for a profile with no entry. v23: "playbackQuirks" — what a stream needs, shared by every profile (sound-only marks and audio delays; the engine pins stay in compatMode so older readers still get them), and playbackPrefs carry the remembered track languages ("al"/"sl"). A playbackPrefs "d" from an older file restores into the shared delay. v22: sources carry the measured stream limit (maxConnections + maxConnectionsProbedAt), because measuring it costs minutes and interrupts playback and the answer belongs to the account, not the device. v21: "tombstones" — the user data the user DELETED, so a merge (restore or local sync) does not reinstate it. Older readers ignore the block and behave exactly as they do today. v20: playbackPrefs carry the per-item A/V-sync offset. v19: sources carry the per-playlist Live TV engine and Live latency overrides. v18: per-profile specific-channel startup targets. v17: startupModes/customizePins moved SOURCES→SETTINGS (readers accept both); PIN hashes and legacy URL-shaped player keys are encrypted-only; sources carry preferHls/livePrerollSecs/hlsSupported; source-keyed blocks scoped to the ticked profiles' sources. v16: optional Stalker serial/device IDs/signature. v15: custom category membership rides userData as kind "member"; customCategories blobs pass through unremapped. v14: .own container (wallpaper rides along). v13: sources.syncLive/Movies/Series. v12: per-profile OpenSubtitles login (encrypted-only). v11: profile-scoped export. v10: sources.mac. v9: custom TMDB names, encrypted TMDB key
+                put("version", 32) // v31: sources carry "sortOrder", their place in the list (absent = by "createdAt", as before); a custom category in "customizations" carries "folders", the provider folders linked to it (absent = says nothing about them); without a passphrase the account inside an address (sources "url"/"epgUrl"/"httpReferer", "epgSources", the server addresses in "settings") is written as "***". v30: "filePlaces" — each profile's folders added to Files. v29: Jellyfin activity and download server profile. v28: "profileDisplay" — each profile's own zoom, text size, popup text size and recent searches ({ "<profileId>": { "z", "f", "p", "r" } }); the shared ui_zoom_percent / font_size_percent / popup_font_size_percent in "settings" stay as the fallback for a profile with no entry, recent_searches is no longer read for a profile. v27: sources carry "catchupPreferHls" (absent = off). v26: "settingsPins" — each profile's Settings lock PIN hash, sealed like "customizePins" (encrypted backups only); "settingsLockMenus" — each profile's "also lock long-press changes" switch ({ "<profileId>": true }). "downloadsAllowed" — each profile's Allow downloads switch ({ "<profileId>": false }); a profile with no entry may download. "lastCategories" — each profile's remembered Live TV / Movies / Series category in portable form ({ "<profileId>": { "last_live_category": "FAV", … } }); the device-wide last_*_category values in "settings" are no longer written and, from older files, restore as the fallback for profiles with none of their own. Sources carry "ignoreConnectionLimit" (absent = off). A Move keeps only the moved items' positions (customizations "catPos" for categories, userData "order" rows for items); older files saved every item of a list, so their folder item orders and category orders ("catOrder") are dropped on import, Favorites kept. v25: "sportsConfigs" — each profile's Settings → Sports blob ({ "<profileId>": { ... } }: followed leagues and teams, filters, alerts, remembered channels by portable name); a file without it restores with the defaults. v24: "preferredLanguages" — each profile's preferred audio/subtitle language ({ "<profileId>": { "a", "s" } }); the shared pref_audio_lang/pref_sub_lang settings stay as the fallback for a profile with no entry. v23: "playbackQuirks" — what a stream needs, shared by every profile (sound-only marks and audio delays; the engine pins stay in compatMode so older readers still get them), and playbackPrefs carry the remembered track languages ("al"/"sl"). A playbackPrefs "d" from an older file restores into the shared delay. v22: sources carry the measured stream limit (maxConnections + maxConnectionsProbedAt), because measuring it costs minutes and interrupts playback and the answer belongs to the account, not the device. v21: "tombstones" — the user data the user DELETED, so a merge (restore or local sync) does not reinstate it. Older readers ignore the block and behave exactly as they do today. v20: playbackPrefs carry the per-item A/V-sync offset. v19: sources carry the per-playlist Live TV engine and Live latency overrides. v18: per-profile specific-channel startup targets. v17: startupModes/customizePins moved SOURCES→SETTINGS (readers accept both); PIN hashes and legacy URL-shaped player keys are encrypted-only; sources carry preferHls/livePrerollSecs/hlsSupported; source-keyed blocks scoped to the ticked profiles' sources. v16: optional Stalker serial/device IDs/signature. v15: custom category membership rides userData as kind "member"; customCategories blobs pass through unremapped. v14: .own container (wallpaper rides along). v13: sources.syncLive/Movies/Series. v12: per-profile OpenSubtitles login (encrypted-only). v11: profile-scoped export. v10: sources.mac. v9: custom TMDB names, encrypted TMDB key
                 put("sections", JSONArray().apply { sections.forEach { put(it.name) } })
                 if (salt != null) put("crypto", BackupCrypto.cryptoBlock(salt))
                 // Ticked profiles always ride (backup is profile-based); restore needs SOURCES to apply them.
@@ -160,6 +168,43 @@ class BackupManager(
                     put("epgAutoRefresh", settings.exportEpgAutoRefresh())
                     put("epgUseLogos", settings.exportEpgUseLogos())
                     settings.currentDefaultSourceId()?.takeIf { it in linkedSourceIds }?.let { put("defaultSourceId", it) }
+                }
+                if (logicalChannels != null && channelAssignmentDao != null) {
+                    val groups = JSONObject()
+                    val channelsJson = JSONArray()
+                    logicalChannels.allChannels().forEach { ch ->
+                        channelsJson.put(
+                            JSONObject()
+                                .put("id", ch.id).put("identityKey", ch.identityKey).put("identityBase", ch.identityBase)
+                                .putOpt("identityCountry", ch.identityCountry).put("name", ch.name).putOpt("originalName", ch.originalName)
+                                .putOpt("providerName", ch.providerName).putOpt("logoUrl", ch.logoUrl).putOpt("epgChannelId", ch.epgChannelId)
+                                .put("epgOverride", ch.epgOverride).putOpt("number", ch.number).put("sortOrder", ch.sortOrder)
+                                .putOpt("primarySourceId", ch.primarySourceId).putOpt("preferredSourceId", ch.preferredSourceId)
+                                .put("catchup", ch.catchup).put("catchupDays", ch.catchupDays).put("isCustom", ch.isCustom)
+                                .put("lastSeenAt", ch.lastSeenAt).put("createdAt", ch.createdAt).put("updatedAt", ch.updatedAt),
+                        )
+                    }
+                    val aliasesJson = JSONArray()
+                    channelAssignmentDao.allAliases().forEach { a ->
+                        aliasesJson.put(JSONObject().put("channelId", a.channelId).put("alias", a.alias).putOpt("sourceId", a.sourceId).put("createdAt", a.createdAt))
+                    }
+                    val pinsJson = JSONArray()
+                    channelAssignmentDao.allPins().forEach { pin ->
+                        pinsJson.put(
+                            JSONObject().put("channelId", pin.channelId).putOpt("sourceRowId", pin.sourceRowId)
+                                .putOpt("sourceId", pin.sourceId).putOpt("identityKey", pin.identityKey)
+                                .put("mode", pin.mode).put("rank", pin.rank).put("createdAt", pin.createdAt),
+                        )
+                    }
+                    val statesJson = JSONArray()
+                    channelAssignmentDao.allStates().forEach { st ->
+                        statesJson.put(
+                            JSONObject().put("channelId", st.channelId).putOpt("lastGoodSourceRowId", st.lastGoodSourceRowId)
+                                .putOpt("lastGoodSourceId", st.lastGoodSourceId).put("lastGoodAt", st.lastGoodAt).put("updatedAt", st.updatedAt),
+                        )
+                    }
+                    groups.put("channels", channelsJson).put("aliases", aliasesJson).put("pins", pinsJson).put("states", statesJson)
+                    put("channelGroups", groups)
                 }
                 if (Section.CUSTOMIZE in sections) {
                     // Customization entries are keyed "cust_<profileId>_<TYPE>" — keep ticked profiles only.
@@ -650,6 +695,18 @@ class BackupManager(
     class WrongPasswordException : Exception()
 
     /**
+     * Thrown when the file was written by a newer build (schema version > [SUPPORTED_BACKUP_VERSION]).
+     * App restore UI can catch this specifically to show "backup from a newer version".
+     */
+    class BackupTooNewException(val fileVersion: Int, val supportedVersion: Int = SUPPORTED_BACKUP_VERSION) :
+        Exception("Backup version $fileVersion is newer than supported $supportedVersion")
+
+    private fun requireSupportedVersion(root: JSONObject) {
+        val version = root.optInt("version", 0)
+        if (version > SUPPORTED_BACKUP_VERSION) throw BackupTooNewException(version)
+    }
+
+    /**
      * What a backup file contains + whether it carries encrypted secrets (older files have no
      * "sections"). [password] is required only for a sealed container — see [isSealed].
      */
@@ -657,6 +714,7 @@ class BackupManager(
         runCatching {
             val sealed = BackupContainer.probe(file) == BackupContainer.Kind.ENCRYPTED_CONTAINER
             val (root, _) = readBackup(file, password)
+            requireSupportedVersion(root)
             val out = mutableSetOf<Section>()
             // v11+ files always carry "profiles" (backup is profile-based); only "sources" marks the
             // Sources section. Older files wrote both together, so this reads them identically.
@@ -733,6 +791,7 @@ class BackupManager(
     ): Result<Preview> = withContext(Dispatchers.IO) {
         runCatching {
             val (root, _) = readBackup(file, backupPassword)
+            requireSupportedVersion(root)
             // Secrets stay sealed: a preview never needs to read a password, so it never derives a key.
             val noSecrets: (Any?) -> String? = { v -> (v as? String)?.takeIf { it.isNotEmpty() } }
 
@@ -916,6 +975,7 @@ class BackupManager(
     ): Result<ImportSummary> = withContext(Dispatchers.IO) {
         runCatching {
             val (root, payload) = readBackup(file, backupPassword)
+            requireSupportedVersion(root)
             val wallpaper = payload.wallpaper
             // Schema version of the FILE (not of this build). Only needed where a block moved between
             // sections: up to v16 the per-profile startup mode and Customize PIN lock rode with
@@ -944,6 +1004,7 @@ class BackupManager(
             // Sources whose "type" this build can't parse: skipped rather than coerced, and
             // reported back so the restore message can say what was left out.
             var skippedSources = 0
+            var logicalChannelIdMap: Map<Long, Long> = emptyMap()
             // Locale is deliberately deferred until every other restore operation and the marker
             // clear have completed. Publishing it earlier can recreate the Activity while the
             // database/DataStore merge is still in flight.
@@ -1165,6 +1226,11 @@ class BackupManager(
                 }
             }
 
+            // v32 channel groups: logical channels, aliases, pins and remembered source state.
+            // Content source rows are not in a backup; they are rebuilt by the next sync, and pins
+            // re-resolve by playlist sourceId + identityKey. Logical channel ids are local and remapped.
+            logicalChannelIdMap = importChannelGroups(root, sourceIdMap, fileVersion)
+
             if (applySources || syncToNewDevice) {
                 val profileIds = profileDao.getAllOnce().map { it.id }.toSet()
                 // Only a device with no usable active profile (fresh install) adopts a restored one —
@@ -1311,7 +1377,7 @@ class BackupManager(
             }
 
             if (mode == ImportMode.MERGE && Section.SETTINGS !in sections && fileVersion >= 17) {
-                importProfileSettings(root, profileIdMap, sourceIdMap, profileDao.getAllOnce().map { it.id }.toSet())
+                importProfileSettings(root, profileIdMap, sourceIdMap, profileDao.getAllOnce().map { it.id }.toSet(), logicalChannelIdMap)
             }
             root.optJSONObject("jellyfinActivity")?.let { activity ->
                 val permittedSources = profileIdMap.values.flatMap { sourceDao.sourceIdsForProfile(it) }.toSet()
@@ -1362,7 +1428,7 @@ class BackupManager(
                 // Per-profile landing screen + Customize PIN lock (v17: moved here from SOURCES).
                 if (fileVersion >= 17) {
                     val pids = profileDao.getAllOnce().map { it.id }.toSet()
-                    importProfileSettings(root, profileIdMap, sourceIdMap, pids)
+                    importProfileSettings(root, profileIdMap, sourceIdMap, pids, logicalChannelIdMap)
                     // A profile sync leaves the profile's locks and its download switch as they are here.
                     if (intoProfile == null) {
                 root.optJSONObject("downloadsAllowed")?.let { settings.importDownloadsAllowed(remapProfileKeys(it, profileIdMap), pids) }
@@ -1499,6 +1565,119 @@ class BackupManager(
      *
      * Returns how many rows were applied.
      */
+    private suspend fun importChannelGroups(
+        root: JSONObject,
+        sourceIdMap: Map<Long, Long>,
+        fileVersion: Int,
+    ): Map<Long, Long> {
+        val logicalDao = logicalChannels ?: return emptyMap()
+        val assignmentDao = channelAssignmentDao ?: return emptyMap()
+        val groups = root.optJSONObject("channelGroups")
+        if (groups == null) {
+            // v31 and older have no logical channel group block: attach any already-present source
+            // rows through the normal assigner so logical ids exist before user data resolves.
+            if (fileVersion < 32) {
+                runCatching {
+                    tv.own.owntv.core.sync.ChannelAssigner(
+                        tv.own.owntv.core.sync.RoomChannelAssignmentStore(db.channelAssignmentDao()),
+                    ).assignPending()
+                }
+            }
+            return emptyMap()
+        }
+        val idMap = HashMap<Long, Long>()
+        val channels = groups.optJSONArray("channels") ?: JSONArray()
+        for (i in 0 until channels.length()) {
+            val o = channels.optJSONObject(i) ?: continue
+            val identityKey = o.optString("identityKey") ?: continue
+            val existing = logicalDao.findByIdentityKey(identityKey)
+            val localId = if (existing != null) {
+                existing.id
+            } else {
+                logicalDao.insertAll(
+                    listOf(
+                        LogicalChannelEntity(
+                            identityKey = identityKey,
+                            identityBase = o.optString("identityBase", "n:unknown"),
+                            identityCountry = o.optStringOrNull("identityCountry"),
+                            name = o.optString("name", identityKey),
+                            originalName = o.optStringOrNull("originalName"),
+                            providerName = o.optStringOrNull("providerName"),
+                            logoUrl = o.optStringOrNull("logoUrl"),
+                            epgChannelId = o.optStringOrNull("epgChannelId"),
+                            epgOverride = o.optBoolean("epgOverride", false),
+                            number = if (o.has("number") && !o.isNull("number")) o.optInt("number") else null,
+                            sortOrder = o.optInt("sortOrder", 0),
+                            primarySourceId = null,
+                            preferredSourceId = null,
+                            catchup = o.optBoolean("catchup", false),
+                            catchupDays = o.optInt("catchupDays", 0),
+                            isCustom = o.optBoolean("isCustom", false),
+                            lastSeenAt = o.optLong("lastSeenAt", 0),
+                            createdAt = o.optLong("createdAt", System.currentTimeMillis()),
+                            updatedAt = o.optLong("updatedAt", System.currentTimeMillis()),
+                        ),
+                    ),
+                ).single()
+            }
+            o.optLong("id", -1).takeIf { it > 0 }?.let { idMap[it] = localId }
+        }
+        val aliases = groups.optJSONArray("aliases") ?: JSONArray()
+        for (i in 0 until aliases.length()) {
+            val o = aliases.optJSONObject(i) ?: continue
+            val channelId = idMap[o.optLong("channelId", -1)] ?: continue
+            val alias = o.optString("alias", "") ?: continue
+            if (alias.isBlank()) continue
+            val oldSource = if (o.has("sourceId") && !o.isNull("sourceId")) o.optLong("sourceId") else null
+            assignmentDao.insertAlias(
+                ChannelAliasEntity(
+                    channelId = channelId,
+                    alias = alias,
+                    sourceId = oldSource?.let { sourceIdMap[it] ?: it },
+                    createdAt = o.optLong("createdAt", 0),
+                ),
+            )
+        }
+        val pins = groups.optJSONArray("pins") ?: JSONArray()
+        for (i in 0 until pins.length()) {
+            val o = pins.optJSONObject(i) ?: continue
+            val channelId = idMap[o.optLong("channelId", -1)] ?: continue
+            val oldSource = if (o.has("sourceId") && !o.isNull("sourceId")) o.optLong("sourceId") else null
+            assignmentDao.insertPin(
+                ChannelSourcePinEntity(
+                    channelId = channelId,
+                    sourceRowId = null,
+                    sourceId = oldSource?.let { sourceIdMap[it] ?: it },
+                    identityKey = o.optStringOrNull("identityKey"),
+                    mode = o.optString("mode", ChannelSourcePinEntity.MODE_PIN),
+                    rank = o.optInt("rank", 0),
+                    createdAt = o.optLong("createdAt", 0),
+                ),
+            )
+        }
+        val states = groups.optJSONArray("states") ?: JSONArray()
+        for (i in 0 until states.length()) {
+            val o = states.optJSONObject(i) ?: continue
+            val channelId = idMap[o.optLong("channelId", -1)] ?: continue
+            val oldSource = if (o.has("lastGoodSourceId") && !o.isNull("lastGoodSourceId")) o.optLong("lastGoodSourceId") else null
+            val mappedSource = oldSource?.let { sourceIdMap[it] ?: it }
+            val rows = assignmentDao.sourcesForChannel(channelId)
+            val rememberedRow = mappedSource?.let { sid ->
+                (rows.firstOrNull { it.sourceId == sid && it.enabled } ?: rows.firstOrNull { it.sourceId == sid })?.id
+            }
+            assignmentDao.upsertState(
+                ChannelSourceStateEntity(
+                    channelId = channelId,
+                    lastGoodSourceRowId = rememberedRow,
+                    lastGoodSourceId = mappedSource,
+                    lastGoodAt = o.optLong("lastGoodAt", 0),
+                    updatedAt = o.optLong("updatedAt", 0),
+                ),
+            )
+        }
+        return idMap
+    }
+
     private suspend fun importSubtitles(
         block: JSONObject,
         files: Map<String, ByteArray>,
@@ -1657,9 +1836,17 @@ class BackupManager(
     }
 
     /** [putProfileSettings]'s blocks back, onto the profiles they map to. */
-    private suspend fun importProfileSettings(root: JSONObject, profileIdMap: Map<Long, Long>, sourceIdMap: Map<Long, Long>, pids: Set<Long>) {
+    private suspend fun importProfileSettings(
+        root: JSONObject,
+        profileIdMap: Map<Long, Long>,
+        sourceIdMap: Map<Long, Long>,
+        pids: Set<Long>,
+        logicalChannelIdMap: Map<Long, Long> = emptyMap(),
+    ) {
         root.optJSONObject("startupModes")?.let { settings.importStartupModes(remapProfileKeys(it, profileIdMap), pids) }
-        root.optJSONObject("startupChannels")?.let { settings.importStartupChannels(remapProfileKeys(it, profileIdMap), pids, sourceIdMap) }
+        root.optJSONObject("startupChannels")?.let {
+            settings.importStartupChannels(remapProfileKeys(it, profileIdMap), pids, sourceIdMap, logicalChannelIdMap)
+        }
         settings.repairSpecificStartupModes(pids)
         root.optJSONObject("preferredLanguages")?.let { settings.importPreferredLanguages(remapProfileKeys(it, profileIdMap), pids) }
         root.optJSONObject("profileDisplay")?.let { settings.importProfileDisplay(remapProfileKeys(it, profileIdMap), pids) }
@@ -1889,6 +2076,9 @@ class BackupManager(
 
     companion object {
         internal const val TAG = "BackupManager"
+
+        /** Highest backup schema this build understands; newer files are rejected with [BackupTooNewException]. */
+        const val SUPPORTED_BACKUP_VERSION = 32
 
         /**
          * The `sources[].type` rule, kept pure so it's testable: a name this build's [SourceType]

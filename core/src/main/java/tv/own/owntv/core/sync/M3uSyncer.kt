@@ -76,11 +76,13 @@ internal class M3uSyncer(
         var processed = 0
         var moviesProcessed = 0
         var seriesProcessed = 0
+        // Legacy source rows write to `channel_sources`; the FTS index now belongs to logical
+        // `channels` (v60) and is populated by Phase 1.2's assignment/rebuild, so no FTS hook here.
         val header = bulkInsertHelper.withOptimizedBulkInsert(
-            "channels",
-            "channels_fts",
+            "channel_sources",
+            null,
             eligible = freshSource,
-            ftsOnly = true,
+            ftsOnly = false,
         ) {
             // Existing rows' (remoteId -> id, contentHash) lookups — loaded lazily per type so a
             // live-only playlist never pays for movie/series queries. Loaded even on a fresh source:
@@ -477,12 +479,12 @@ internal class M3uSyncer(
             // Runs only after a fully successful parse (an exception above skips it), and also drops
             // legacy null-remoteId rows from the clear-then-insert era (one-time upgrade cleanup).
             // Live rows whose entry now arrives as a movie/series go first, whatever the live count.
-            M3uReclassifiedLive.prune(s.id, seenChannelKeys, seenAsVodKeys, channelDao, categoryDao)
+            M3uReclassifiedLive.prune(s.id, seenChannelKeys, seenAsVodKeys, channelDao, categoryDao, support::removeLiveSourceRows)
             if (processed > 0) {
                 support.pruneRemoteIds("M3U live", s.id, seenChannelKeys, stats, { channelDao.remoteIdsForSource(it) }) { src, ids ->
                     channelDao.deleteByRemoteIds(src, ids)
                 }
-                channelDao.deleteNullRemoteIds(s.id)
+                support.removeNullRemoteIdLiveRows(s.id)
                 support.pruneCategories(s.id, MediaType.LIVE, seenGroupsByType[MediaType.LIVE].orEmpty(), "M3U live", stats)
                 val renumbered = PlaylistNumbering.apply(channelDao, s.id, providerNumbered, unnumberedKeys)
                 Log.d(TAG, "M3U playlist numbering sourceId=${s.id} providerNumbered=$providerNumbered renumbered=$renumbered")

@@ -32,6 +32,14 @@ import tv.own.owntv.core.launcher.LauncherContinuationKind
 import tv.own.owntv.core.launcher.LauncherRecommendationPlanner
 import tv.own.owntv.core.launcher.LauncherWatchNextType
 import tv.own.owntv.core.live.GuideReader
+import tv.own.owntv.core.live.LiveKey
+import tv.own.owntv.core.live.LogicalChannelRepository
+import tv.own.owntv.core.model.LiveChannelRef
+import tv.own.owntv.core.model.LiveChannelRow
+import tv.own.owntv.core.model.LiveSource
+import tv.own.owntv.core.model.toLegacyChannel
+import tv.own.owntv.core.repository.activeProfileSources
+import tv.own.owntv.core.live.toChannelSourceEntity
 import tv.own.owntv.core.model.HomeConfig
 import tv.own.owntv.core.model.HomeLiveRowMode
 import tv.own.owntv.core.model.HomeRow
@@ -93,10 +101,16 @@ sealed interface HeroItem {
     data class LiveHero(
         val channel: ChannelEntity,
         val watchedAt: Long,
+        /** Full-split logical identity/selected source when built by the logical Home feed. */
+        val logicalChannel: LiveChannelRef? = null,
+        val selectedSource: LiveSource? = null,
+        val resolvedLogoUrl: String? = channel.logoUrl ?: logicalChannel?.logoUrl,
+        val resolvedEpgChannelId: String? = channel.epgChannelId ?: logicalChannel?.epgChannelId,
+        val logicalRow: LiveChannelRow? = null,
     ) : HeroItem {
-        override val sourceId: Long = channel.sourceId
-        override val httpHeaders: String? = channel.httpHeaders
-        override val streamUrl: String = channel.streamUrl
+        override val sourceId: Long = selectedSource?.sourceId ?: logicalChannel?.primarySourceId ?: channel.sourceId
+        override val httpHeaders: String? = selectedSource?.httpHeaders ?: channel.httpHeaders
+        override val streamUrl: String = selectedSource?.streamUrl ?: channel.streamUrl
         override val seekToMs: Long = 0L
         override val positionMs: Long = 0L
         override val durationMs: Long = 0L
@@ -110,7 +124,7 @@ val HeroItem.homeKey: String
     get() = when (this) {
         is HeroItem.MovieHero -> "movie:${movie.id}"
         is HeroItem.SeriesHero -> "episode:${episode.id}"
-        is HeroItem.LiveHero -> "live:${channel.id}"
+        is HeroItem.LiveHero -> "live:${logicalChannel?.channelId ?: channel.id}"
     }
 
 /** A trending title from TMDB that was matched to something the user's own playlist actually has. */
@@ -197,7 +211,73 @@ class HomeFeedReader(
     private val profileDao: ProfileDao,
     private val trendingDao: TrendingDao,
     private val guide: GuideReader,
+    /** Logical read model (full split Home live rails); null keeps legacy callers working. */
+    private val logicalRepo: LogicalChannelRepository? = null,
 ) {
+    /** Logical live Home rails: recent/favorites by logical id + guide slices mapped to logical rows. */
+    @Immutable
+    data class LogicalGuideSliceState(
+        val channels: List<LiveChannelRow> = emptyList(),
+        val programmes: Map<Long, List<EpgProgrammeEntity>> = emptyMap(),
+        val windowStart: Long = 0L,
+        val windowEnd: Long = 0L,
+        val now: Long = 0L,
+    )
+
+    @Immutable
+    data class LogicalHomeLiveFeed(
+        val recentLive: List<LiveChannelRow> = emptyList(),
+        val favoriteLive: List<LiveChannelRow> = emptyList(),
+        val recentGuide: LogicalGuideSliceState = LogicalGuideSliceState(),
+        val favoriteGuide: LogicalGuideSliceState = LogicalGuideSliceState(),
+        /** Logical live heroes (same ranking/config rules as legacy heroItems), carrying ref + selected source. */
+        val heroItems: List<HeroItem.LiveHero> = emptyList(),
+    )
+
+    suspend fun loadLogicalLive(profileId: Long): LogicalHomeLiveFeed = withContext(Dispatchers.IO) {
+        val repo = logicalRepo ?: return@withContext LogicalHomeLiveFeed()
+        val sources = activeProfileSources(settings, sourceDao).first()
+        if (sources.liveSourceIds.isEmpty()) return@withContext LogicalHomeLiveFeed()
+        val config = settings.homeConfig(profileId).first()
+        val recentPairs = repo.recentlyWatchedRows(profileId, sources, RECENT_LIVE_ROW_LIMIT)
+        val recent = if (recentPairs.isNotEmpty()) recentPairs.map { it.first } else
+            repo.visibleRows(profileId, sources, key = LiveKey.History, limit = RECENT_LIVE_ROW_LIMIT)
+        val favs = repo.visibleRows(profileId, sources, key = LiveKey.Favorites, limit = FAVORITE_VOD_ROW_LIMIT)
+        val heroes = if (!config.heroIncludeLive) emptyList() else recentPairs.sortedByDescending { it.second }
+            .take(MAX_HERO_ITEMS)
+            .map { (row, watchedAt) ->
+                val source = row.selectedPreviewSource ?: row.sources.firstOrNull { it.enabled }
+                val ref = row.channel
+                val channel = ref.toLegacyChannel(source = source)
+                HeroItem.LiveHero(
+                    channel = channel,
+                    watchedAt = watchedAt,
+                    logicalChannel = ref,
+                    selectedSource = source,
+                    resolvedLogoUrl = source?.logoUrl ?: ref.logoUrl,
+                    resolvedEpgChannelId = row.epgChannelId ?: ref.epgChannelId,
+                    logicalRow = row,
+                )
+            }
+        val now = System.currentTimeMillis()
+        val windowStart = now / HALF_HOUR_MS * HALF_HOUR_MS
+        val windowEnd = windowStart + SLICE_WINDOW_MS
+        val cust = customize.observe(profileId, MediaType.LIVE).first()
+        val shift = settings.epgOffsetMinutes.first()
+        suspend fun slice(rows: List<LiveChannelRow>): LogicalGuideSliceState {
+            if (rows.isEmpty()) return LogicalGuideSliceState(windowStart = windowStart, windowEnd = windowEnd, now = now)
+            val entities = rows.mapNotNull { repo.logicalEntity(it.channel.channelId) }
+            val sourcesByChannel = rows.associate { row ->
+                row.channel.channelId to repo.sourceEntities(row.channel.channelId)
+            }
+            return LogicalGuideSliceState(
+                channels = rows,
+                programmes = guide.slice(entities, sourcesByChannel, cust, shift, windowStart, windowEnd),
+                windowStart = windowStart, windowEnd = windowEnd, now = now,
+            )
+        }
+        LogicalHomeLiveFeed(recent, favs, slice(recent), slice(favs), heroes)
+    }
     suspend fun load(profileId: Long): HomeFeed = withContext(Dispatchers.IO) {
         coroutineScope {
             val configAsync = async { settings.homeConfig(profileId).first() }
@@ -368,7 +448,17 @@ class HomeFeedReader(
         fun of(hero: HeroItem): HeroItem = when (hero) {
             is HeroItem.MovieHero -> hero.copy(movie = of(hero.movie))
             is HeroItem.SeriesHero -> hero.copy(series = of(hero.series))
-            is HeroItem.LiveHero -> hero.copy(channel = of(hero.channel))
+            is HeroItem.LiveHero -> {
+                val shown = hero.logicalChannel?.let { ref ->
+                    live.itemNames[CustomizeKeys.logicalChannel(ref)]?.let { ref.copy(name = it) }
+                }
+                hero.copy(
+                    channel = of(hero.channel),
+                    logicalChannel = shown ?: hero.logicalChannel,
+                    logicalRow = if (shown == null || hero.logicalRow == null) hero.logicalRow
+                    else hero.logicalRow.copy(channel = shown),
+                )
+            }
         }
 
         /** A film's title, or a show's — and the episode title too where it fell back to the show's. */

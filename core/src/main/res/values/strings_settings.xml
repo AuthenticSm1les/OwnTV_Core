@@ -1737,6 +1737,8 @@
     <string name="settings_backup_enter_password">Enter backup password</string>
     <!-- Translators: Error text when the wrong backup password is entered. -->
     <string name="settings_backup_wrong_password">Wrong backup password</string>
+    <!-- Translators: Error text when restoring or locally syncing a backup written by a newer app version. -->
+    <string name="settings_backup_too_new">This backup was made by a newer version of OwnTV. Update the app to restore it.</string>
     <!-- Translators: Error description when the backup password doesn't match (non-sealed backup). -->
     <string name="settings_backup_password_mismatch">That password didn\'t match. Try again, or skip to restore everything except saved passwords.</string>
     <!-- Translators: Error description when the backup password doesn't match (fully encrypted backup). -->

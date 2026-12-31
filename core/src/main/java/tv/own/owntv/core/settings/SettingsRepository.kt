@@ -59,21 +59,32 @@ data class StartupChannelRef(
     val remoteId: String?,
     val name: String,
     val itemId: Long,
+    /** Full-split logical channel id (local; backup remaps via logicalChannelIdMap) and identity key. */
+    val channelId: Long? = null,
+    val identityKey: String? = null,
 ) {
     fun toJson(): org.json.JSONObject = org.json.JSONObject()
         .put("sourceId", sourceId)
         .putOpt("remoteId", remoteId)
         .put("name", name)
         .put("itemId", itemId)
+        .putOpt("channelId", channelId)
+        .putOpt("identityKey", identityKey)
 
     companion object {
         fun fromJson(raw: String?): StartupChannelRef? = runCatching {
             val o = org.json.JSONObject(raw ?: return null)
+            val sourceId = o.optLong("sourceId", -1L).takeIf { it > 0L }
+            val channelId = o.optLong("channelId", -1L).takeIf { it > 0L }
+            val identityKey = o.optString("identityKey").takeIf { it.isNotBlank() }
+            if (sourceId == null && channelId == null && identityKey == null) return null
             StartupChannelRef(
-                sourceId = o.getLong("sourceId").takeIf { it > 0L } ?: return null,
+                sourceId = sourceId ?: 0L,
                 remoteId = o.optString("remoteId").takeIf { it.isNotBlank() },
                 name = o.getString("name").takeIf { it.isNotBlank() } ?: return null,
                 itemId = o.optLong("itemId", -1L),
+                channelId = channelId,
+                identityKey = identityKey,
             )
         }.getOrNull()
     }
@@ -3837,6 +3848,7 @@ class SettingsRepository(private val context: Context, private val localeStore: 
         o: org.json.JSONObject,
         existingProfileIds: Set<Long>,
         sourceIdMap: Map<Long, Long>,
+        logicalChannelIdMap: Map<Long, Long> = emptyMap(),
     ) {
         context.dataStore.edit { prefs ->
             o.keys().forEach { key ->
@@ -3844,9 +3856,15 @@ class SettingsRepository(private val context: Context, private val localeStore: 
                 if (pid !in existingProfileIds) return@forEach
                 val raw = o.optJSONObject(key)?.toString() ?: return@forEach
                 val ref = StartupChannelRef.fromJson(raw) ?: return@forEach
-                val mappedSourceId = sourceIdMap[ref.sourceId] ?: return@forEach
+                val mappedSourceId = if (ref.sourceId > 0L) sourceIdMap[ref.sourceId] else null
+                // A legacy source row that was removed on restore must not drop a ref that still has
+                // a portable logical identity; keep it resolveable by identityKey.
+                if (ref.sourceId > 0L && mappedSourceId == null && ref.identityKey == null && ref.channelId == null) return@forEach
+                val mappedChannelId = ref.channelId?.let { logicalChannelIdMap[it] }
+                val finalSourceId = mappedSourceId ?: 0L
+                if (mappedChannelId == null && ref.identityKey == null && finalSourceId == 0L) return@forEach
                 prefs[stringPreferencesKey("startup_channel_$pid")] =
-                    ref.copy(sourceId = mappedSourceId, itemId = -1L).toJson().toString()
+                    ref.copy(sourceId = finalSourceId, itemId = -1L, channelId = mappedChannelId).toJson().toString()
             }
         }
     }

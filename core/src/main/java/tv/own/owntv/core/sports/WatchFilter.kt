@@ -25,6 +25,15 @@ data class WatchFilter(
             !(onlyConfirmed && o.tier > WatchTier.EVENT) &&
             !(!showLikely && o.tier == WatchTier.LIKELY)
 
+    /** Logical-channel variant of [accepts]: playlist filter passes when any eligible source is in [sourceIds]. */
+    fun accepts(o: LogicalWatchOption): Boolean =
+        (languages.isEmpty() || (o.facets.language ?: UNKNOWN) in languages) &&
+            (countries.isEmpty() || o.facets.country in countries) &&
+            (o.facets.qualityRank == 0 || o.facets.qualityRank >= minQuality.rank) &&
+            (sourceIds.isEmpty() || o.eligibleSources.any { it.sourceId in sourceIds }) &&
+            !(onlyConfirmed && o.tier > WatchTier.EVENT) &&
+            !(!showLikely && o.tier == WatchTier.LIKELY)
+
     companion object {
         const val UNKNOWN = ""
 
@@ -92,6 +101,54 @@ data class WatchList(
                 countryCounts = pool.mapNotNull { it.facets.country }.groupingBy { it }.eachCount()
                     .entries.sortedByDescending { it.value }.associate { it.key to it.value },
                 sourceCounts = pool.groupingBy { it.channel.sourceId }.eachCount(),
+            )
+        }
+    }
+}
+
+
+/** Full-split logical variant of [WatchList]: rows expose logical channel refs + eligible source binding. */
+data class LogicalWatchList(
+    val shown: List<LogicalWatchOption>,
+    val total: Int,
+    val hiddenLanguages: List<String>,
+    val languageCounts: Map<String, Int>,
+    val countryCounts: Map<String, Int>,
+    val sourceCounts: Map<Long, Int>,
+) {
+    val hidden: Int get() = total - shown.size
+
+    companion object {
+        fun of(
+            options: List<LogicalWatchOption>,
+            filter: WatchFilter,
+            preferredLanguages: List<String> = emptyList(),
+            alsoList: Set<String> = emptySet(),
+        ): LogicalWatchList {
+            val pool = if (filter.showLikely) options else options.filter { it.tier != WatchTier.LIKELY }
+            fun langOf(o: LogicalWatchOption) = o.facets.language ?: WatchFilter.UNKNOWN
+            fun prefIndex(o: LogicalWatchOption) = preferredLanguages.indexOf(langOf(o)).let { if (it < 0) Int.MAX_VALUE else it }
+            val order = compareBy<LogicalWatchOption>({ it.tier.ordinal }, ::prefIndex)
+            val (passing, failing) = pool.partition(filter::accepts)
+            val shown = passing.sortedWith(order) + if (filter.strict) emptyList() else failing.sortedWith(order)
+            val languageCounts = LinkedHashMap<String, Int>()
+            (preferredLanguages + alsoList).forEach { languageCounts[it] = 0 }
+            pool.forEach { languageCounts.merge(langOf(it), 1, Int::plus) }
+            languageCounts.remove(WatchFilter.UNKNOWN)?.let { languageCounts[WatchFilter.UNKNOWN] = it }
+            val sourceCounts = LinkedHashMap<Long, Int>()
+            pool.forEach { o ->
+                o.eligibleSources.map { it.sourceId }.distinct()
+                    .ifEmpty { listOf(o.channel.primarySourceId ?: -1L) }
+                    .forEach { sourceCounts.merge(it, 1, Int::plus) }
+            }
+            return LogicalWatchList(
+                shown = shown,
+                total = pool.size,
+                hiddenLanguages = (pool - shown.toSet()).map(::langOf).distinct(),
+                languageCounts = languageCounts,
+                countryCounts = pool.mapNotNull { it.facets.country }.groupingBy { it }.eachCount()
+                    .entries.sortedByDescending { it.value }.associate { it.key to it.value },
+                sourceCounts = sourceCounts,
             )
         }
     }

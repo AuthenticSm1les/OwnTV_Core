@@ -14,9 +14,11 @@ import androidx.room.FtsOptions
  * search reading their index and keep the default.
  */
 
+// v60: the channel search index is on logical `channels` (the user-facing row), not source rows.
+// Search also unions alias matches from `channel_aliases` in LogicalChannelDao.
 @Entity(tableName = "channels_fts")
-@Fts4(contentEntity = ChannelEntity::class, tokenizer = FtsOptions.TOKENIZER_UNICODE61)
-data class ChannelFtsEntity(val name: String)
+@Fts4(contentEntity = LogicalChannelEntity::class, tokenizer = FtsOptions.TOKENIZER_UNICODE61)
+data class ChannelFtsEntity(val name: String, val originalName: String?)
 
 @Entity(tableName = "movies_fts")
 @Fts4(contentEntity = MovieEntity::class, tokenizer = FtsOptions.TOKENIZER_UNICODE61)
