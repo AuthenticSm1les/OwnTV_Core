@@ -196,6 +196,8 @@ val dataModule = module {
     // Sports Hub: ESPN straight from the device on the shared client (no Worker, no key). Lazy like
     // everything here — none of it exists, let alone fetches, until a sports screen asks (startup zero-work).
     single<tv.own.owntv.core.sports.SportsSource> { tv.own.owntv.core.sports.EspnSportsSource(get()) }
+    // Generic online-event provider client (source adapters live in the companion provider app).
+    single { tv.own.owntv.core.sports.online.OnlineEventRepository(get()) }
     single { tv.own.owntv.core.sports.SportsRefreshPolicy() }
     single { tv.own.owntv.core.sports.SportsGate(get()) }
     single {

@@ -593,4 +593,9 @@
     <string name="sports_broadcasts_find_first">A Csatornák keresése mutatja meg a műsorújságod meccset adó csatornáit.</string>
     <string name="sports_broadcasts_none">Nincs</string>
     <string name="sports_move_instructions">▲/▼ kiválasztás · OK felvétel vagy letétel · Végül Mentés</string>
+    <string name="sports_online_event_sources">Online eseményforrások</string>
+    <string name="sports_online_import">Konfiguráció importálása</string>
+    <string name="sports_online_export">Konfiguráció exportálása</string>
+    <string name="sports_online_unavailable">Nincs működő online stream</string>
+    <string name="sports_watch_online">Online megtekintés</string>
 </resources>

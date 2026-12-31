@@ -593,4 +593,9 @@
     <string name="sports_broadcasts_none">هیچیان لیست نەکراوە</string>
     <string name="sports_move_instructions">▲/▼ بۆ هەڵبژاردن · OK بۆ هەڵگرتن یان دانان · پاش تەواوبوون پاشەکەوت بکە</string>
     <string name="profiles_protected_edit">ئەمە قفڵی پڕۆفایل یان قفڵی ڕێکخستنی هەیە. یەکێک لە پینەکان بنووسە بۆ گۆڕینی.</string>
+    <string name="sports_online_event_sources">سەرچاوەکانی ڕووداوی ئۆنلاین</string>
+    <string name="sports_online_import">هێنانی ڕێکخستنەکان</string>
+    <string name="sports_online_export">هەناردەکردنی ڕێکخستنەکان</string>
+    <string name="sports_online_unavailable">هیچ پەخشی ئۆنلاینی کارکەر نییە</string>
+    <string name="sports_watch_online">بینینی ئۆنلاین</string>
 </resources>

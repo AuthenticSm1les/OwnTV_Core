@@ -593,4 +593,9 @@
     <string name="sports_broadcasts_find_first">Mit „Sender suchen“ siehst du die Sender in deinem Programm, die dieses Spiel zeigen.</string>
     <string name="sports_broadcasts_none">Keine angegeben</string>
     <string name="sports_move_instructions">▲/▼ zum Auswählen · OK zum Aufnehmen oder Ablegen · Zum Schluss Speichern</string>
+    <string name="sports_online_event_sources">Online-Event-Quellen</string>
+    <string name="sports_online_import">Konfiguration importieren</string>
+    <string name="sports_online_export">Konfiguration exportieren</string>
+    <string name="sports_online_unavailable">Kein funktionierender Online-Stream</string>
+    <string name="sports_watch_online">Online ansehen</string>
 </resources>

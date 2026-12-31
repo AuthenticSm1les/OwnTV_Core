@@ -74,7 +74,7 @@ object SupportedLocales {
             tier = 0,
             packaged = true,
             pickerVisible = false,
-            coverage = 7,
+            coverage = 8,
         ),
         SupportedLocale(
             id = "ar",

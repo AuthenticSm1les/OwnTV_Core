@@ -643,4 +643,9 @@
     <string name="sports_broadcasts_find_first">Скористайтеся «Знайти канали», щоб показати канали з вашої програми передач, які показують цей матч.</string>
     <string name="sports_broadcasts_none">Немає</string>
     <string name="sports_move_instructions">▲/▼ — вибір · OK — підняти чи опустити · «Зберегти», коли закінчите</string>
+    <string name="sports_online_event_sources">Онлайн-джерела подій</string>
+    <string name="sports_online_import">Імпорт конфігурації</string>
+    <string name="sports_online_export">Експорт конфігурації</string>
+    <string name="sports_online_unavailable">Немає робочого онлайн-потоку</string>
+    <string name="sports_watch_online">Дивитися онлайн</string>
 </resources>

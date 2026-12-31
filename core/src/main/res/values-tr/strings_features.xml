@@ -593,4 +593,9 @@
     <string name="sports_broadcasts_find_first">Bu maçı veren rehber kanallarını görmek için Kanalları bul’u kullan.</string>
     <string name="sports_broadcasts_none">Yok</string>
     <string name="sports_move_instructions">▲/▼ seç · OK al veya bırak · Bitince Kaydet</string>
+    <string name="sports_online_event_sources">Çevrimiçi etkinlik kaynakları</string>
+    <string name="sports_online_import">Yapılandırmayı içe aktar</string>
+    <string name="sports_online_export">Yapılandırmayı dışa aktar</string>
+    <string name="sports_online_unavailable">Çalışan çevrimiçi akış yok</string>
+    <string name="sports_watch_online">Çevrimiçi izle</string>
 </resources>

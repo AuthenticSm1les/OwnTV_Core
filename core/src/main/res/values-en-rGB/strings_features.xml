@@ -14,4 +14,9 @@
     <string name="profiles_gate_subtitle">Each profile keeps its own favourites and history</string>
     <string name="goback_body">OwnTV goes back to version <xliff:g id="version">%1$s</xliff:g>. Your playlists, favourites, history and settings stay, including what you changed since the update. When the download finishes, the system asks you to install that version.</string>
     <string name="goback_rescue_not_saved">Your data could not be saved. If you go back anyway, your playlists, favourites, history and settings will be as they were before the update. What you changed since then is lost.</string>
+    <string name="sports_online_event_sources">Online event sources</string>
+    <string name="sports_online_import">Import configuration</string>
+    <string name="sports_online_export">Export configuration</string>
+    <string name="sports_online_unavailable">No working online stream</string>
+    <string name="sports_watch_online">Watch online</string>
 </resources>

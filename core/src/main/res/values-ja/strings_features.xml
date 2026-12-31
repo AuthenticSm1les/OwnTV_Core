@@ -568,4 +568,9 @@
     <string name="sports_broadcasts_find_first">「チャンネルを探す」で、この試合を放送する番組表のチャンネルを表示します。</string>
     <string name="sports_broadcasts_none">なし</string>
     <string name="sports_move_instructions">▲/▼ で選択 · OK で持ち上げ／置く · 終わったら保存</string>
+    <string name="sports_online_event_sources">オンラインイベントソース</string>
+    <string name="sports_online_import">設定をインポート</string>
+    <string name="sports_online_export">設定をエクスポート</string>
+    <string name="sports_online_unavailable">動作するオンライン配信がありません</string>
+    <string name="sports_watch_online">オンラインで視聴</string>
 </resources>

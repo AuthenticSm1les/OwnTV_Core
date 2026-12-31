@@ -568,4 +568,9 @@
     <string name="sports_broadcasts_find_first">使用「尋找頻道」列出節目表中轉播這場比賽的頻道。</string>
     <string name="sports_broadcasts_none">暫無</string>
     <string name="sports_move_instructions">▲/▼ 選擇 · OK 拿起或放下 · 完成後儲存</string>
+    <string name="sports_online_event_sources">線上賽事來源</string>
+    <string name="sports_online_import">匯入設定</string>
+    <string name="sports_online_export">匯出設定</string>
+    <string name="sports_online_unavailable">沒有可用的線上串流</string>
+    <string name="sports_watch_online">線上觀看</string>
 </resources>

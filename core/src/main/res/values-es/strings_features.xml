@@ -618,4 +618,9 @@
     <string name="sports_broadcasts_find_first">Usa Buscar canales para ver los canales de tu guía que dan este partido.</string>
     <string name="sports_broadcasts_none">Ninguna</string>
     <string name="sports_move_instructions">▲/▼ para elegir · OK para coger o soltar · Guardar al terminar</string>
+    <string name="sports_online_event_sources">Fuentes de eventos en línea</string>
+    <string name="sports_online_import">Importar configuración</string>
+    <string name="sports_online_export">Exportar configuración</string>
+    <string name="sports_online_unavailable">Ningún stream en línea funcional</string>
+    <string name="sports_watch_online">Ver en línea</string>
 </resources>

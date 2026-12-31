@@ -1099,4 +1099,14 @@
     <string name="sports_broadcasts_none">None listed</string>
     <!-- Translators: Move window (Sports settings, and moving categories, channels, films, series and favourites on TV): the arrows choose a row, OK picks it up or puts it down, and only Save or Cancel closes the window. -->
     <string name="sports_move_instructions">▲/▼ to choose · OK to pick up or put down · Save when done</string>
+    <!-- Translators: Settings → Sports row: configuration for generic online event stream providers. -->
+    <string name="sports_online_event_sources">Online event sources</string>
+    <!-- Translators: Match page tab for online-only event streams. -->
+    <string name="sports_watch_online">Watch online</string>
+    <!-- Translators: Toast when no online stream source could be resolved. -->
+    <string name="sports_online_unavailable">No working online stream</string>
+    <!-- Translators: Action that opens a dialog to paste provider configuration JSON. -->
+    <string name="sports_online_import">Import configuration</string>
+    <!-- Translators: Action that opens a dialog with provider configuration JSON to copy. -->
+    <string name="sports_online_export">Export configuration</string>
 </resources>

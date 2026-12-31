@@ -593,4 +593,9 @@
     <string name="sports_broadcasts_find_first">Använd Hitta kanaler för att se kanalerna i din tablå som visar matchen.</string>
     <string name="sports_broadcasts_none">Inga angivna</string>
     <string name="sports_move_instructions">▲/▼ för att välja · OK för att plocka upp eller släppa · Spara när du är klar</string>
+    <string name="sports_online_event_sources">Onlineevenemangskällor</string>
+    <string name="sports_online_import">Importera konfiguration</string>
+    <string name="sports_online_export">Exportera konfiguration</string>
+    <string name="sports_online_unavailable">Ingen fungerande onlineström</string>
+    <string name="sports_watch_online">Se online</string>
 </resources>

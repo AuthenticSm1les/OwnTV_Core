@@ -568,4 +568,9 @@
     <string name="sports_broadcasts_find_first">채널 찾기로 이 경기를 중계하는 편성표 채널을 확인하세요.</string>
     <string name="sports_broadcasts_none">없음</string>
     <string name="sports_move_instructions">▲/▼ 선택 · OK 들기/놓기 · 끝나면 저장</string>
+    <string name="sports_online_event_sources">온라인 이벤트 소스</string>
+    <string name="sports_online_import">구성 가져오기</string>
+    <string name="sports_online_export">구성 내보내기</string>
+    <string name="sports_online_unavailable">작동하는 온라인 스트림 없음</string>
+    <string name="sports_watch_online">온라인으로 시청</string>
 </resources>
