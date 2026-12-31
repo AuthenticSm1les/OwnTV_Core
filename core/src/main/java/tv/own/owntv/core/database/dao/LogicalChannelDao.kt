@@ -75,6 +75,10 @@ interface LogicalChannelDao {
     @Query("SELECT itemId, position FROM content_order WHERE profileId = :profileId AND mediaType = 'LIVE' AND contextKey = :contextKey")
     suspend fun contentOrderPositions(profileId: Long, contextKey: String): List<ItemPosition>
 
+    /** Logical custom-category insertion positions (fallback ordering when content_order has no row). */
+    @Query("SELECT itemId, position FROM custom_category_members WHERE profileId = :profileId AND mediaType = 'LIVE' AND contextKey = :contextKey")
+    suspend fun customCategoryMemberPositions(profileId: Long, contextKey: String): List<ItemPosition>
+
     /** Logical custom-category membership: direct members plus channels in the linked provider folders. */
     /** Logical custom-category count: direct members + channels in linked provider folders. */
     @Query(
@@ -111,6 +115,32 @@ interface LogicalChannelDao {
             "WHERE m.profileId = :profileId AND m.mediaType = 'SERIES' AND m.contextKey = :contextKey",
     )
     suspend fun customCategoryMemberKeys(profileId: Long, contextKey: String): List<String>
+
+    /** Member keys including LEGACY/source aliases and channel aliases (logical ch:, v:source:remote, source:remote, alias, VOD legacy). */
+    @Query(
+        "SELECT 'ch:' || c.identityKey FROM custom_category_members m INNER JOIN channels c ON c.id = m.itemId " +
+            "WHERE m.profileId = :profileId AND m.mediaType = 'LIVE' AND m.contextKey = :contextKey " +
+            "UNION ALL " +
+            "SELECT 'v:' || cs.sourceId || ':' || COALESCE(cs.remoteId, cs.name) FROM custom_category_members m " +
+            "INNER JOIN channel_sources cs ON cs.channelId = m.itemId " +
+            "WHERE m.profileId = :profileId AND m.mediaType = 'LIVE' AND m.contextKey = :contextKey " +
+            "UNION ALL " +
+            "SELECT CAST(cs.sourceId AS TEXT) || ':' || COALESCE(cs.remoteId, cs.name) FROM custom_category_members m " +
+            "INNER JOIN channel_sources cs ON cs.channelId = m.itemId " +
+            "WHERE m.profileId = :profileId AND m.mediaType = 'LIVE' AND m.contextKey = :contextKey " +
+            "UNION ALL " +
+            "SELECT ca.alias FROM custom_category_members m INNER JOIN channel_aliases ca ON ca.channelId = m.itemId " +
+            "WHERE m.profileId = :profileId AND m.mediaType = 'LIVE' AND m.contextKey = :contextKey " +
+            "UNION ALL " +
+            "SELECT CAST(mv.sourceId AS TEXT) || ':' || COALESCE(mv.remoteId, mv.name) " +
+            "FROM custom_category_members m INNER JOIN movies mv ON m.mediaType = 'MOVIE' AND m.itemId = mv.id " +
+            "WHERE m.profileId = :profileId AND m.mediaType = 'MOVIE' AND m.contextKey = :contextKey " +
+            "UNION ALL " +
+            "SELECT CAST(s.sourceId AS TEXT) || ':' || COALESCE(s.remoteId, s.name) " +
+            "FROM custom_category_members m INNER JOIN series s ON m.mediaType = 'SERIES' AND m.itemId = s.id " +
+            "WHERE m.profileId = :profileId AND m.mediaType = 'SERIES' AND m.contextKey = :contextKey",
+    )
+    suspend fun customCategoryMemberKeysWithAliases(profileId: Long, contextKey: String): List<String>
 
     /** Logical distinct count for one playlist source (one logical channel even with multiple source rows). */
     @Query(

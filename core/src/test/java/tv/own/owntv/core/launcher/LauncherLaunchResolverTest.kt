@@ -3,6 +3,7 @@ package tv.own.owntv.core.launcher
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -11,13 +12,19 @@ import org.robolectric.annotation.Config
 import tv.own.owntv.core.customize.CategoryLockView
 import tv.own.owntv.core.customize.CategoryUnlockSession
 import tv.own.owntv.core.customize.CustomizationStore
+import tv.own.owntv.core.customize.CustomizeKeys
+import tv.own.owntv.core.database.entity.CategoryEntity
+import tv.own.owntv.core.database.entity.ChannelCategoryEntity
+import tv.own.owntv.core.database.entity.ChannelSourceEntity
 import tv.own.owntv.core.database.entity.EpisodeEntity
+import tv.own.owntv.core.database.entity.LogicalChannelEntity
 import tv.own.owntv.core.database.entity.ProfileEntity
 import tv.own.owntv.core.database.entity.ProfileSourceCrossRef
 import tv.own.owntv.core.database.entity.SeriesEntity
 import tv.own.owntv.core.database.entity.SourceEntity
 import tv.own.owntv.core.database.jvmTestDatabase
 import tv.own.owntv.core.i18n.LocaleStore
+import tv.own.owntv.core.model.MediaType
 import tv.own.owntv.core.model.SourceType
 import tv.own.owntv.core.settings.SettingsRepository
 
@@ -29,6 +36,28 @@ class LauncherLaunchResolverTest {
 
     @After
     fun close() = db.close()
+
+    @Test
+    fun `logical live launch resolves identityKey and enforces hidden item visibility`() = runBlocking {
+        val settings = SettingsRepository(context, LocaleStore(context.getSharedPreferences("locale", 0), null))
+        val customize = CustomizationStore(context, CategoryLockView(settings, CategoryUnlockSession(), db.categoryDao(), db.profileDao()))
+        customize.importAll(emptyMap())
+        db.profileDao().insert(ProfileEntity(id = 1, name = "Me", avatarColor = 0))
+        db.sourceDao().insert(SourceEntity(id = 1, name = "List", type = SourceType.M3U, url = "http://x/1"))
+        db.sourceDao().link(ProfileSourceCrossRef(1, 1))
+        val cat = db.categoryDao().insertAll(listOf(CategoryEntity(sourceId = 1, mediaType = MediaType.LIVE, name = "News", remoteId = "n"))).single()
+        val chId = db.logicalChannelDao().insertAll(listOf(LogicalChannelEntity(identityKey = "n:news", identityBase = "n:news", name = "News"))).single()
+        val rowId = db.channelAssignmentDao().insertSource(ChannelSourceEntity(channelId = chId, sourceId = 1, remoteId = "r1", name = "News", streamUrl = "http://x/1.ts"))
+        db.channelAssignmentDao().insertCategories(listOf(ChannelCategoryEntity(chId, cat)))
+        val resolver = LauncherLaunchResolver(
+            db.sourceDao(), db.channelDao(), db.movieDao(), db.seriesDao(), db.progressDao(), db.categoryDao(), db.profileDao(),
+            customize, logicalChannels = db.logicalChannelDao(), channelAssignments = db.channelAssignmentDao(),
+        )
+        assertEquals(chId, resolver.resolveLiveLogical(1, LauncherDeepLink.Live(identityKey = "n:news"))?.channelId)
+        assertEquals(chId, resolver.resolveLiveLogical(1, LauncherDeepLink.Live(itemId = rowId))?.channelId)
+        customize.setItemHidden(1, MediaType.LIVE, CustomizeKeys.logicalChannel(db.logicalChannelDao().getById(chId)!!), "News", true)
+        assertNull(resolver.resolveLiveLogical(1, LauncherDeepLink.Live(identityKey = "n:news")))
+    }
 
     @Test
     fun `an episode opened from the launcher brings the whole show`() = runBlocking {

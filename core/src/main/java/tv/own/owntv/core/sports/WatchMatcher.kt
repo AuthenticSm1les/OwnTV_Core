@@ -76,9 +76,13 @@ data class LogicalWatchOption(
 
     /** The selected source when it passes [sourceIds] (empty = any playlist), else the first eligible matching. */
     fun eligibleSource(sourceIds: Set<Long> = emptySet()): LiveSource? {
-        val selected = selectedSource?.takeIf { sourceIds.isEmpty() || it.sourceId in sourceIds }
+        val selected = selectedSource?.takeIf { src ->
+            src.enabled &&
+                eligibleSources.any { it.sourceRowId == src.sourceRowId } &&
+                (sourceIds.isEmpty() || src.sourceId in sourceIds)
+        }
         if (selected != null) return selected
-        return eligibleSources.firstOrNull { sourceIds.isEmpty() || it.sourceId in sourceIds }
+        return eligibleSources.firstOrNull { it.enabled && (sourceIds.isEmpty() || it.sourceId in sourceIds) }
     }
 
     companion object {

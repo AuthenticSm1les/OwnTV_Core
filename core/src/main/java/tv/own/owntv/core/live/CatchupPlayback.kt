@@ -7,6 +7,7 @@ import tv.own.owntv.core.database.dao.SourceDao
 import tv.own.owntv.core.database.entity.ChannelSourceEntity
 import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.core.database.entity.LogicalChannelEntity
+import tv.own.owntv.core.model.LiveChannelRow
 import tv.own.owntv.core.model.LiveSource
 import tv.own.owntv.core.database.entity.EpgProgrammeEntity
 import tv.own.owntv.core.player.ExternalPlayerLauncher
@@ -54,6 +55,21 @@ object CatchupWindow {
         val maxDays = archiveDays(sources) ?: return false
         return startMs in (nowMs - maxDays * DAY_MS)..nowMs
     }
+
+    /** Logical-ID variant: replay check from the channel's current source rows only. */
+    fun canReplay(
+        channelId: Long,
+        sources: List<ChannelSourceEntity>,
+        startMs: Long,
+        nowMs: Long,
+    ): Boolean {
+        val maxDays = archiveDays(sources) ?: return false
+        return startMs in (nowMs - maxDays * DAY_MS)..nowMs
+    }
+
+    /** Logical read-model row variant: uses the row's catch-up capability/window (sources carried inside). */
+    fun canReplay(row: LiveChannelRow, startMs: Long, nowMs: Long): Boolean =
+        row.catchUpAvailable && startMs in (nowMs - days(row.catchUpDays) * DAY_MS)..nowMs
 }
 
 /**

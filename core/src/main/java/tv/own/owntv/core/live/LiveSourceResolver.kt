@@ -47,6 +47,8 @@ class LiveSourceResolver(
             catchupSource = source.catchupSource,
             catchupType = source.catchupType,
             catchupCorrectionMin = source.catchupCorrectionMin,
+            remoteId = source.remoteId,
+            rawUrl = source.streamUrl,
         )
     }
 }

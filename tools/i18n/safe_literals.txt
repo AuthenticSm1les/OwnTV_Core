@@ -1736,9 +1736,10 @@
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	EXISTS (SELECT 1 FROM channel_sources s WHERE s.channelId = c.id AND s.sourceId IN (:sourceIds))
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	FROM channels c WHERE
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	FROM channels c WHERE c.id IN (:ids)
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	FROM custom_category_members m INNER JOIN movies mv ON m.mediaType = 'MOVIE' AND m.itemId = mv.id
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	FROM custom_category_members m INNER JOIN series s ON m.mediaType = 'SERIES' AND m.itemId = s.id
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	FROM custom_category_members m INNER JOIN movies mv ON m.mediaType = 'MOVIE' AND m.itemId = mv.id
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	FROM custom_category_members m INNER JOIN series s ON m.mediaType = 'SERIES' AND m.itemId = s.id
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	GROUP BY cc.categoryId
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	INNER JOIN channel_sources cs ON cs.channelId = m.itemId
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	JOIN channel_categories cc ON cc.channelId = c.id
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	JOIN channel_sources s ON s.channelId = c.id AND s.categoryId = cc.categoryId
 4	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	OR EXISTS (SELECT 1 FROM channel_aliases a WHERE a.channelId = c.id AND a.alias LIKE '%' || :key || '%'))
@@ -1751,7 +1752,8 @@
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	ORDER BY c.sortOrder ASC, c.name ASC, c.id ASC
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	ORDER BY f.addedAt DESC
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	ORDER BY h.watchedAt DESC
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT 'ch:' || c.identityKey FROM custom_category_members m INNER JOIN channels c ON c.id = m.itemId
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT 'ch:' || c.identityKey FROM custom_category_members m INNER JOIN channels c ON c.id = m.itemId
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT 'v:' || cs.sourceId || ':' || COALESCE(cs.remoteId, cs.name) FROM custom_category_members m
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT * FROM channels ORDER BY id ASC
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT * FROM channels WHERE catchup = 1 AND epgChannelId IS NOT NULL AND epgChannelId != ''
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT * FROM channels WHERE epgChannelId IS NOT NULL AND epgChannelId != '' AND TRIM(epgChannelId) != ''
@@ -1764,8 +1766,9 @@
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT * FROM channels c WHERE
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT * FROM channels c WHERE c.epgChannelId IS NOT NULL AND c.epgChannelId != ''
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT * FROM channels c WHERE c.number = :number
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT CAST(mv.sourceId AS TEXT) || ':' || COALESCE(mv.remoteId, mv.name)
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT CAST(s.sourceId AS TEXT) || ':' || COALESCE(s.remoteId, s.name)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT CAST(cs.sourceId AS TEXT) || ':' || COALESCE(cs.remoteId, cs.name) FROM custom_category_members m
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT CAST(mv.sourceId AS TEXT) || ':' || COALESCE(mv.remoteId, mv.name)
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT CAST(s.sourceId AS TEXT) || ':' || COALESCE(s.remoteId, s.name)
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT COUNT(*) FROM channels
 4	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT COUNT(*) FROM channels c
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT COUNT(*) FROM channels c WHERE EXISTS (SELECT 1 FROM channel_categories cc WHERE cc.channelId = c.id AND cc.categoryId = :categoryId)
@@ -1786,10 +1789,12 @@
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT c.*, (SELECT COUNT(*) FROM channel_sources s WHERE s.channelId = c.id AND s.enabled = 1) AS sourceCount
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT c.*, (SELECT cat.name FROM channel_categories cc JOIN categories cat ON cat.id = cc.categoryId
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT c.*, h.watchedAt FROM channels c INNER JOIN watch_history h ON h.itemId = c.id AND h.mediaType = 'LIVE'
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT ca.alias FROM custom_category_members m INNER JOIN channel_aliases ca ON ca.channelId = m.itemId
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT cc.categoryId AS categoryId, COUNT(DISTINCT cc.channelId) AS itemCount FROM channel_categories cc
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT channelId, categoryId FROM channel_categories WHERE channelId IN (:channelIds)
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT itemId, position FROM content_order WHERE profileId = :profileId AND mediaType = 'LIVE' AND contextKey = :contextKey
-2	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	UNION ALL
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT itemId, position FROM custom_category_members WHERE profileId = :profileId AND mediaType = 'LIVE' AND contextKey = :contextKey
+7	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	UNION ALL
 3	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	WHERE (c.catchup = 1 OR EXISTS (SELECT 1 FROM channel_sources a WHERE a.channelId = c.id AND a.enabled = 1 AND a.catchup = 1))
 2	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	WHERE EXISTS (SELECT 1 FROM channel_categories cc WHERE cc.channelId = c.id AND cc.categoryId = :categoryId)
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	WHERE EXISTS (SELECT 1 FROM channel_sources s WHERE s.channelId = c.id AND s.sourceId = :sourceId)
@@ -1803,9 +1808,9 @@
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	WHERE h.profileId = :profileId AND EXISTS (SELECT 1 FROM channel_sources s WHERE s.channelId = c.id AND s.sourceId IN (:sourceIds) AND s.enabled = 1)
 2	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	WHERE h.profileId = :profileId AND h.mediaType = 'LIVE'
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	WHERE h.profileId = :profileId ORDER BY h.watchedAt DESC LIMIT :limit
-2	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	WHERE m.profileId = :profileId AND m.mediaType = 'LIVE' AND m.contextKey = :contextKey
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	WHERE m.profileId = :profileId AND m.mediaType = 'MOVIE' AND m.contextKey = :contextKey
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	WHERE m.profileId = :profileId AND m.mediaType = 'SERIES' AND m.contextKey = :contextKey
+6	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	WHERE m.profileId = :profileId AND m.mediaType = 'LIVE' AND m.contextKey = :contextKey
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	WHERE m.profileId = :profileId AND m.mediaType = 'MOVIE' AND m.contextKey = :contextKey
+2	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	WHERE m.profileId = :profileId AND m.mediaType = 'SERIES' AND m.contextKey = :contextKey
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MetadataDao.kt	DELETE FROM metadata_cache
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MetadataDao.kt	DELETE FROM metadata_cache WHERE key = :key
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MetadataDao.kt	DELETE FROM metadata_cache WHERE updatedAt < :cutoff
@@ -3369,6 +3374,7 @@
 2	technical	core/src/main/java/tv/own/owntv/core/jellyfin/JellyfinProgress.kt	watched
 3	uri	core/src/main/java/tv/own/owntv/core/launcher/LauncherDeepLink.kt	episode
 2	uri	core/src/main/java/tv/own/owntv/core/launcher/LauncherDeepLink.kt	episodeRemoteId
+2	technical	core/src/main/java/tv/own/owntv/core/launcher/LauncherDeepLink.kt	identityKey
 6	uri	core/src/main/java/tv/own/owntv/core/launcher/LauncherDeepLink.kt	itemId
 2	protocol	core/src/main/java/tv/own/owntv/core/launcher/LauncherDeepLink.kt	live
 1	protocol	core/src/main/java/tv/own/owntv/core/launcher/LauncherDeepLink.kt	movie
@@ -3392,14 +3398,6 @@
 1	technical	core/src/main/java/tv/own/owntv/core/launcher/LauncherRecommendationPlanner.kt	episode:${show.sourceId}:${show.remoteId ?: show.name}:${episode.remoteId ?: "${episode.seasonNumber}-${episode.episodeNumber}"}
 1	technical	core/src/main/java/tv/own/owntv/core/launcher/LauncherRecommendationPlanner.kt	live:${channel.sourceId}:${channel.remoteId ?: channel.name}
 1	technical	core/src/main/java/tv/own/owntv/core/launcher/LauncherRecommendationPlanner.kt	movie:${movie.sourceId}:${movie.remoteId ?: movie.name}
-1	technical	core/src/main/java/tv/own/owntv/core/live/ChannelVersions.kt	\0
-1	technical	core/src/main/java/tv/own/owntv/core/live/ChannelVersions.kt	$it*
-1	technical	core/src/main/java/tv/own/owntv/core/live/ChannelVersions.kt	${it.id}@${it.lastSyncAt}
-1	technical	core/src/main/java/tv/own/owntv/core/live/ChannelVersions.kt	,
-1	log	core/src/main/java/tv/own/owntv/core/live/ChannelVersions.kt	ChannelVersions
-1	regex	core/src/main/java/tv/own/owntv/core/live/ChannelVersions.kt	[^\\p{L}\\p{N}]+
-1	log	core/src/main/java/tv/own/owntv/core/live/ChannelVersions.kt	channel search failed: ${it.message}
-1	technical	core/src/main/java/tv/own/owntv/core/live/ChannelVersions.kt	|
 1	log	core/src/main/java/tv/own/owntv/core/live/ConnectionLimits.kt	ConnectionLimits
 1	log	core/src/main/java/tv/own/owntv/core/live/ConnectionLimits.kt	measured source ${source.id}: $result
 1	log	core/src/main/java/tv/own/owntv/core/live/ConnectionLimits.kt	no playable channels for source ${source.id}
@@ -3446,7 +3444,7 @@
 1	preference-key	core/src/main/java/tv/own/owntv/core/live/LiveKey.kt	FOLDER:$id
 2	preference-key	core/src/main/java/tv/own/owntv/core/live/LiveKey.kt	HIST
 1	empty	core/src/main/java/tv/own/owntv/core/live/LiveQueries.kt	\0
-1	sql	core/src/main/java/tv/own/owntv/core/live/LogicalChannelRepository.kt	\0
+2	technical	core/src/main/java/tv/own/owntv/core/live/LogicalChannelRepository.kt	\0
 1	log	core/src/main/java/tv/own/owntv/core/live/ProbeChannelSource.kt	ProbeChannelSource
 1	url	core/src/main/java/tv/own/owntv/core/live/ProbeChannelSource.kt	http
 1	log	core/src/main/java/tv/own/owntv/core/live/ProbeChannelSource.kt	no probe channels for source ${source.id}: ${it.message}

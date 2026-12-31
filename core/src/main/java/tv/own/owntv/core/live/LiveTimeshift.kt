@@ -8,6 +8,54 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import tv.own.owntv.core.database.entity.ChannelEntity
+import tv.own.owntv.core.database.entity.LogicalChannelEntity
+import tv.own.owntv.core.model.LiveChannelRef
+import tv.own.owntv.core.model.LiveSource
+
+/** Adapter from a logical channel + selected source to the legacy row shape this class stores. */
+internal fun LogicalChannelEntity.toTimeshiftChannel(source: LiveSource? = null): ChannelEntity = ChannelEntity(
+    id = id,
+    channelId = id,
+    sourceId = source?.sourceId ?: primarySourceId ?: 0L,
+    name = name,
+    logoUrl = logoUrl,
+    streamUrl = source?.streamUrl.orEmpty(),
+    epgChannelId = source?.epgChannelId ?: epgChannelId,
+    remoteId = source?.remoteId,
+    catchup = source?.catchup ?: catchup,
+    catchupDays = if (source?.catchup == true) source.catchupDays else catchupDays,
+    catchupSource = source?.catchupSource,
+    catchupType = source?.catchupType,
+    catchupCorrectionMin = source?.catchupCorrectionMin ?: 0,
+    httpHeaders = source?.httpHeaders,
+    drmConfig = source?.drmConfig,
+    manifestType = source?.manifestType,
+    directSource = source?.directSource,
+    providerName = source?.providerName,
+    enabled = true,
+)
+
+internal fun LiveChannelRef.toTimeshiftChannel(source: LiveSource? = null): ChannelEntity = ChannelEntity(
+    id = channelId,
+    channelId = channelId,
+    sourceId = source?.sourceId ?: primarySourceId ?: 0L,
+    name = name,
+    logoUrl = logoUrl,
+    streamUrl = source?.streamUrl.orEmpty(),
+    epgChannelId = source?.epgChannelId ?: epgChannelId,
+    remoteId = source?.remoteId,
+    catchup = source?.catchup ?: catchup,
+    catchupDays = if (source?.catchup == true) source.catchupDays else catchupDays,
+    catchupSource = source?.catchupSource,
+    catchupType = source?.catchupType,
+    catchupCorrectionMin = source?.catchupCorrectionMin ?: 0,
+    httpHeaders = source?.httpHeaders,
+    drmConfig = source?.drmConfig,
+    manifestType = source?.manifestType,
+    directSource = source?.directSource,
+    providerName = source?.providerName,
+    enabled = true,
+)
 
 /**
  * Live rewind / timeshift: watching a catch-up-capable channel some seconds behind the live edge,
@@ -50,6 +98,8 @@ class LiveTimeshift(
     interface Local {
         /** The length of rewind the copy is kept to — the rewind bar's length — or null without a copy. */
         fun windowSec(ch: ChannelEntity): Int?
+        fun windowSec(ch: LogicalChannelEntity, source: LiveSource? = null): Int? = windowSec(ch.toTimeshiftChannel(source))
+        fun windowSec(ch: LiveChannelRef, source: LiveSource? = null): Int? = windowSec(ch.toTimeshiftChannel(source))
         /** How far back the copy reaches right now, in seconds. */
         fun depthSec(): Int
         /** The wall-clock instant on screen. Null when nothing is playing from the copy. */
@@ -111,6 +161,19 @@ class LiveTimeshift(
     /** Offsets worth offering for [ch], nearest first. Empty when the channel has no archive. */
     fun jumpOptions(ch: ChannelEntity): List<Int> =
         if (!canRewind(ch)) emptyList() else CatchupJumps.optionsFor(windowSec(ch))
+
+    // --- Full-split logical overloads (channel entity/ref + selected source; legacy overloads above) ---
+
+    fun canRewind(ch: LogicalChannelEntity, source: LiveSource? = null): Boolean = canRewind(ch.toTimeshiftChannel(source))
+    fun canRewind(ch: LiveChannelRef, source: LiveSource? = null): Boolean = canRewind(ch.toTimeshiftChannel(source))
+    fun windowSec(ch: LogicalChannelEntity, source: LiveSource? = null): Int = windowSec(ch.toTimeshiftChannel(source))
+    fun windowSec(ch: LiveChannelRef, source: LiveSource? = null): Int = windowSec(ch.toTimeshiftChannel(source))
+    fun jumpOptions(ch: LogicalChannelEntity, source: LiveSource? = null): List<Int> = jumpOptions(ch.toTimeshiftChannel(source))
+    fun jumpOptions(ch: LiveChannelRef, source: LiveSource? = null): List<Int> = jumpOptions(ch.toTimeshiftChannel(source))
+    fun beginAt(ch: LogicalChannelEntity, source: LiveSource? = null, offsetSec: Int) = beginAt(ch.toTimeshiftChannel(source), offsetSec)
+    fun beginAt(ch: LiveChannelRef, source: LiveSource? = null, offsetSec: Int) = beginAt(ch.toTimeshiftChannel(source), offsetSec)
+    fun scrub(ch: LogicalChannelEntity, source: LiveSource? = null, deltaSec: Int) = scrub(ch.toTimeshiftChannel(source), deltaSec)
+    fun scrub(ch: LiveChannelRef, source: LiveSource? = null, deltaSec: Int) = scrub(ch.toTimeshiftChannel(source), deltaSec)
 
     /**
      * Put [ch] at [offsetSec] behind live (absolute, not relative — this is aiming, so a second pick

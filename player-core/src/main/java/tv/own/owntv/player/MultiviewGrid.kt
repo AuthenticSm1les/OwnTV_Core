@@ -71,16 +71,15 @@ class MultiviewGrid(
     private val registry: OpenStreamRegistry,
     /** The **most** tiles this grid may have, from Settings — not how many it opens with. */
     private val maxTiles: Int,
-    /** The playlist a channel came from, for what it allows. */
-    private val sourceOf: suspend (ChannelEntity) -> SourceEntity?,
-    /**
-     * Starts a channel on a tile's engine: [LiveTuneController.playTile], behind the app's own checks.
-     * `muted` is asked when the stream starts, because the sound can move while a link is being minted.
-     */
-    private val tune: suspend (engine: LivePreviewEngine, channel: ChannelEntity, muted: () -> Boolean) -> Unit,
+    /** Legacy playlist lookup; optional when the grid is used with full-split logical callbacks only. */
+    private val sourceOf: suspend (ChannelEntity) -> SourceEntity? = { null },
+    /** Legacy tile tune callback; optional when [logicalTune] is provided. */
+    private val tune: suspend (engine: LivePreviewEngine, channel: ChannelEntity, muted: () -> Boolean) -> Unit = { _, _, _ -> },
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
     /** Full-split tile tune hook ([LiveTuneController.playTile] logical overload); null adapts via [tune]. */
     private val logicalTune: (suspend (LivePreviewEngine, LiveChannelRef, TunePlan, () -> Boolean) -> Unit)? = null,
+    /** Full-split playlist lookup for connection budget; falls back to [sourceOf] on a synthetic row. */
+    private val logicalSourceOf: (suspend (ResolvedLiveSource) -> SourceEntity?)? = null,
 ) {
     /**
      * The tiles on screen now. Grows and shrinks from the end only, which is what keeps a tile's
@@ -211,7 +210,7 @@ class MultiviewGrid(
         tiles[tile] = MultiviewTile(channel = synthetic, channelRef = channel, tunePlan = plan)
         jobs[tile] = scope.launch {
             asking.withLock {
-                val source = sourceOf(synthetic)
+                val source = logicalSourceOf?.invoke(candidate) ?: sourceOf(synthetic)
                 val grant = connectionBudget(source, registry.openOn(candidate.sourceId), StreamPurpose.WATCHING)
                 if (grant is StreamGrant.Refused) {
                     end(tile, MultiviewTile(channelRef = channel, tunePlan = plan, refusal = grant))

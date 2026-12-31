@@ -68,6 +68,9 @@ sealed interface SyncFailure {
 
     /** It answered, but what came back was not an OwnTV backup. */
     data object BadPayload : SyncFailure
+
+    /** The other device's backup payload is from a newer app version than this build supports. */
+    data object BackupTooNew : SyncFailure
     data object Unknown : SyncFailure
 }
 
@@ -514,6 +517,7 @@ class LocalSyncManager(
         // precisely what [SyncFailure.BadPayload] says — "what arrived could not be read" — and
         // leaving it to fall through told the user "something went wrong" and nothing else.
         t is BackupManager.WrongPasswordException -> SyncFailure.BadPayload
+        t is BackupManager.BackupTooNewException -> SyncFailure.BackupTooNew
         t is java.io.IOException -> SyncFailure.Unreachable
         else -> SyncFailure.Unknown
     }

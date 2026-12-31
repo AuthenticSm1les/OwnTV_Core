@@ -46,6 +46,8 @@ class SportsMemoryTest {
         assertEquals(2L, option.selectedSource?.sourceRowId)
         assertEquals(2L, option.eligibleSource(setOf(2L))?.sourceRowId)
         assertEquals(1L, option.eligibleSource(setOf(1L))?.sourceRowId)
+        val disabledSelected = option.copy(selectedSource = selected.copy(enabled = false))
+        assertEquals("disabled selected source is ignored", 1L, disabledSelected.eligibleSource()?.sourceRowId)
         val config = SportsMemory.remember(SportsConfig(), bundesliga(), option)
         assertEquals(RememberedChannel("SKY SPORT BUNDESLIGA 1 FHD", "DE"), config.rememberedChannels["soccer/ger.1"])
     }

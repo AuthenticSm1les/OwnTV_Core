@@ -15,6 +15,7 @@ import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.core.database.entity.ChannelSourceEntity
 import tv.own.owntv.core.database.entity.LogicalChannelEntity
 import tv.own.owntv.core.live.logicalEpgChannelId
+import tv.own.owntv.core.model.LiveChannelRow
 import tv.own.owntv.core.model.MediaType
 import tv.own.owntv.core.settings.SettingsRepository
 
@@ -92,6 +93,18 @@ object EpgLogoStore {
         val own = channel.epgChannelId
         if (own.isNullOrBlank()) return null
         return icons[own.trim().lowercase()]
+    }
+
+    /** Logical read-model row overlay: repository already resolved the row's logical EPG binding. */
+    fun iconFor(row: LiveChannelRow): String? {
+        if (icons.isEmpty()) return null
+        sequenceOf(row.epgChannelId, row.channel.epgChannelId)
+            .plus(row.sources.asSequence().map { it.epgChannelId })
+            .filterNotNull()
+            .map { it.trim().lowercase() }
+            .filter { it.isNotEmpty() }
+            .forEach { key -> icons[key]?.let { return it } }
+        return null
     }
 
     /** Logical-channel guide logo: logical manual override/match wins, then auto/logical/source EPG ids. */

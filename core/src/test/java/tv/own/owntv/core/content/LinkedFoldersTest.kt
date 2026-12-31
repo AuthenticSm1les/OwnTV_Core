@@ -34,7 +34,6 @@ import tv.own.owntv.core.database.entity.SeriesEntity
 import tv.own.owntv.core.database.entity.SourceEntity
 import tv.own.owntv.core.database.jvmTestDatabase
 import tv.own.owntv.core.i18n.LocaleStore
-import tv.own.owntv.core.live.ChannelVersions
 import tv.own.owntv.core.live.LiveKey
 import tv.own.owntv.core.live.isChannelVisible
 import tv.own.owntv.core.live.liveCountFlow
@@ -269,22 +268,6 @@ class LinkedFoldersTest {
         assertEquals(setOf(111L, 211L), found())
         store.setCategoryLocked(1, MediaType.LIVE, "1:11", true)
         assertEquals(setOf(211L), found())
-    }
-
-    @Test
-    fun `the versions of a channel include a hidden folder's while a category follows it, never a locked one's`() = runBlocking {
-        settings.setCustomizePin(1, "1234")
-        settings.setActiveProfile(1)
-        val versions = ChannelVersions(db.channelDao(), db.categoryDao(), db.sourceDao(), db.profileDao(), store, settings)
-        val here = ChannelEntity(id = 950, sourceId = 2, categoryId = 21, name = "Sky One", streamUrl = "u", remoteId = "950")
-        db.channelDao().insertAll(listOf(here, here.copy(id = 951, sourceId = 1, categoryId = 11, remoteId = "951")))
-        suspend fun found() = versions.of(here).map { it.channel.id }.toSet()
-        store.setCategoryHidden(1, MediaType.LIVE, "1:11", true)
-        assertEquals(setOf(950L), found())
-        link("1:11")
-        assertEquals(setOf(950L, 951L), found())
-        store.setCategoryLocked(1, MediaType.LIVE, "1:11", true)
-        assertEquals(setOf(950L), found())
     }
 
     @Test

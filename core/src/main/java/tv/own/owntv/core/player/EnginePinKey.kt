@@ -32,6 +32,22 @@ fun enginePinKey(sourceId: Long, mediaType: String, remoteId: String?): String? 
 fun catchupPinKey(channel: tv.own.owntv.core.database.entity.ChannelEntity): String? =
     enginePinKey(channel.sourceId, CATCHUP_PIN_TYPE, channel.remoteId)
 
+/** Logical overload: the chosen archive source row's stable key (playlist source id + provider remote id). */
+fun catchupPinKey(
+    channel: tv.own.owntv.core.model.LiveChannelRef,
+    source: tv.own.owntv.core.model.ResolvedLiveSource,
+): String? = enginePinKey(source.sourceId, CATCHUP_PIN_TYPE, source.remoteId)
+
+/** Logical row/entity overload: the chosen source's stable key. */
+fun catchupPinKey(
+    channel: tv.own.owntv.core.database.entity.LogicalChannelEntity,
+    source: tv.own.owntv.core.model.LiveSource,
+): String? = enginePinKey(source.sourceId, CATCHUP_PIN_TYPE, source.remoteId)
+
+/** Logical watch option overload: selected/eligible source if present. */
+fun catchupPinKey(option: tv.own.owntv.core.sports.LogicalWatchOption): String? =
+    option.eligibleSource()?.let { enginePinKey(it.sourceId, CATCHUP_PIN_TYPE, it.remoteId) }
+
 private const val CATCHUP_PIN_TYPE = "CATCHUP"
 
 /** The playlist an [enginePinKey] belongs to, or `-1` for a legacy stream-URL key. */

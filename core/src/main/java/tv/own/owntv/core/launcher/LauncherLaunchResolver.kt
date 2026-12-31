@@ -3,7 +3,9 @@ package tv.own.owntv.core.launcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import tv.own.owntv.core.content.AdultCategoryClassifier
 import tv.own.owntv.core.customize.CustomizationStore
+import tv.own.owntv.core.customize.CustomizeKeys
 import tv.own.owntv.core.database.dao.ChannelDao
 import tv.own.owntv.core.database.dao.MovieDao
 import tv.own.owntv.core.database.dao.ProgressDao
@@ -13,6 +15,8 @@ import tv.own.owntv.core.database.dao.CategoryDao
 import tv.own.owntv.core.database.dao.ChannelAssignmentDao
 import tv.own.owntv.core.database.dao.LogicalChannelDao
 import tv.own.owntv.core.database.dao.ProfileDao
+import tv.own.owntv.core.live.LiveKey
+import tv.own.owntv.core.live.isLogicalChannelVisible
 import tv.own.owntv.core.model.LiveChannelRef
 import tv.own.owntv.core.database.entity.EpisodeEntity
 import tv.own.owntv.core.database.entity.SeriesEntity
@@ -42,17 +46,32 @@ class LauncherLaunchResolver(
         if (sources.isEmpty()) return@withContext null
         val liveIds = sources.filter { it.syncLive }.map { it.id }.toSet()
         if (liveIds.isEmpty()) return@withContext null
-        val channel = when {
-            deepLink.itemId != null -> logicalDao.getById(deepLink.itemId)
-            deepLink.sourceId != null && !deepLink.remoteId.isNullOrBlank() ->
-                channelDao.findByRemote(deepLink.sourceId, deepLink.remoteId)?.channelId?.let { logicalDao.getById(it) }
-            deepLink.sourceId != null && !deepLink.name.isNullOrBlank() ->
-                channelDao.findByName(deepLink.sourceId, deepLink.name)?.channelId?.let { logicalDao.getById(it) }
-            else -> null
-        } ?: return@withContext null
+        val linkSourceId = deepLink.sourceId
+        val linkRemoteId = deepLink.remoteId
+        val linkName = deepLink.name
+        val bySourceRemote = if (linkSourceId != null && !linkRemoteId.isNullOrBlank()) {
+            channelDao.findByRemote(linkSourceId, linkRemoteId)?.channelId?.let { logicalDao.getById(it) }
+        } else null
+        val bySourceName = if (linkSourceId != null && !linkName.isNullOrBlank()) {
+            channelDao.findByName(linkSourceId, linkName)?.channelId?.let { logicalDao.getById(it) }
+        } else null
+        val channel = deepLink.identityKey?.takeIf { it.isNotBlank() }?.let { logicalDao.findByIdentityKey(it) }
+            ?: deepLink.itemId?.let { id ->
+                logicalDao.getById(id) ?: channelDao.getById(id)?.channelId?.let { logicalDao.getById(it) }
+            }
+            ?: bySourceRemote
+            ?: bySourceName
+            ?: return@withContext null
         val rows = assignments.sourcesForChannel(channel.id)
         if (rows.none { it.enabled && it.sourceId in liveIds }) return@withContext null
         val categories = logicalDao.categoryIds(channel.id)
+        if (categories.any { !AdultCategoryClassifier.allows(profileId, it, profileDao, categoryDao) }) return@withContext null
+        val cust = customize.observeVisible(profileId, MediaType.LIVE).first()
+        val isKids = profileDao.getById(profileId)?.isKids == true
+        val catEntities = categories.mapNotNull { categoryDao.getById(it) }
+        val hiddenCats = AdultCategoryClassifier.hiddenCategoryIds(catEntities, cust.hiddenCategories, isKids)
+        val sourceKeys = rows.flatMap { listOf(CustomizeKeys.source(it), CustomizeKeys.channel(it)) }.toSet()
+        if (!isLogicalChannelVisible(channel, categories.toSet(), sourceKeys, cust, hiddenCats, LiveKey.All)) return@withContext null
         if (categories.any { customize.sealsCategory(profileId, it) }) return@withContext null
         LiveChannelRef(
             channelId = channel.id,

@@ -27,4 +27,10 @@ class LauncherIntegrationRepository(
 
     suspend fun resolveLaunch(profileId: Long, deepLink: LauncherDeepLink): LauncherLaunch? =
         resolver.resolveLaunch(profileId, deepLink)
+
+    /** Full-split logical launcher live target (logical id / identityKey / legacy source reference). */
+    suspend fun resolveLiveLogical(
+        profileId: Long,
+        deepLink: LauncherDeepLink.Live,
+    ): tv.own.owntv.core.model.LiveChannelRef? = resolver.resolveLiveLogical(profileId, deepLink)
 }

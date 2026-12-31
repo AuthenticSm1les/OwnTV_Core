@@ -11,6 +11,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import tv.own.owntv.core.database.entity.ChannelEntity
+import tv.own.owntv.core.database.entity.LogicalChannelEntity
+import tv.own.owntv.core.model.LiveChannelRef
+import tv.own.owntv.core.model.LiveSource
 
 /**
  * Live rewind sequencing — the half of the feature that decides *where* in the archive the user is,
@@ -372,5 +375,21 @@ class LiveTimeshiftTest {
         assertNull(h.timeshift.watchingWallMs.value)
         assertEquals(emptyList<Pair<Long, Int>>(), h.loads) // the coalesced load never fired
         h.stop()
+    }
+
+    @Test
+    fun `logical refs and rows expose archive window and begin rewind`() = runBlocking {
+        val h = Harness()
+        try {
+            val logical = LogicalChannelEntity(id = 42, identityKey = "n:sports", identityBase = "n:sports", name = "Sports 1", catchup = true, catchupDays = 2)
+            val source = LiveSource(sourceRowId = 7, channelId = 42, sourceId = 1, name = "Sports 1", streamUrl = "http://x/1.ts", remoteId = "r1", catchup = true, catchupDays = 2)
+            val ref = LiveChannelRef(channelId = 42, identityKey = "n:sports", name = "Sports 1", catchup = true, catchupDays = 2)
+            assertTrue(h.timeshift.canRewind(logical, source))
+            assertEquals(2 * 24 * 3600, h.timeshift.windowSec(logical, source))
+            assertEquals(2 * 24 * 3600, h.timeshift.windowSec(ref, source))
+            assertTrue(h.timeshift.jumpOptions(ref, source).isNotEmpty())
+            h.timeshift.beginAt(ref, source, offsetSec = 600)
+            h.await("archive load") { h.loads.isNotEmpty() }
+        } finally { h.stop() }
     }
 }

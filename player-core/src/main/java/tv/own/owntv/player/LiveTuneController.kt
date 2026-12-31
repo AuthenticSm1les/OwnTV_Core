@@ -622,6 +622,14 @@ class LiveTuneController(
         if (previewedChannelId == channel.id && engines.exoUrl != null && !engines.exoFailed) _liveOnExo.value = true
     }
 
+    /** Full-split logical overload: the previewed candidate for [plan] is about to be promoted. */
+    fun expectPromotion(channel: LiveChannelRef, plan: TunePlan) {
+        val candidate = plan.chosen ?: plan.candidates.firstOrNull() ?: return
+        if (previewedChannelId == candidate.sourceRowId && engines.exoUrl != null && !engines.exoFailed) {
+            _liveOnExo.value = true
+        }
+    }
+
     /**
      * The HUD's engine button: flip the channel on screen between the two engines and pin the choice.
      *
@@ -724,6 +732,12 @@ class LiveTuneController(
         if (current != null) return
         val candidate = plan.chosen ?: plan.candidates.firstOrNull() ?: run {
             report(LogicalEvent.PlanExhausted(channel.channelId, "no eligible source"))
+            previewJob?.cancel()
+            lastPreview = null
+            previewedChannelId = null
+            _previewBlocked.value = false
+            parkTimeshift()
+            stopExo()
             return
         }
         val synthetic = candidate.toChannelEntity(channel)

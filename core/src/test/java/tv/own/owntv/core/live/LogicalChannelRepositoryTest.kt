@@ -226,6 +226,36 @@ class LogicalChannelRepositoryTest {
     }
 
     @Test
+    fun `customize snapshot includes hidden rows linked folders manual order member positions and alias keys`() = runBlocking {
+        val sportCh = db.logicalChannelDao().findByIdentityKey("n:sport one")!!.id
+        val newsCh = db.logicalChannelDao().findByIdentityKey("n:news one")!!.id
+        val unionCh = db.logicalChannelDao().findByIdentityKey("n:union")!!.id
+        customize.setItemHidden(1, MediaType.LIVE, CustomizeKeys.logicalChannel(db.logicalChannelDao().getById(sportCh)!!), "Sport One", true)
+        val custom = "custom:snap"
+        db.customCategoryDao().replaceContext(1, MediaType.LIVE, custom, listOf(
+            CustomCategoryMemberEntity(profileId = 1, mediaType = MediaType.LIVE, contextKey = custom, itemId = newsCh, position = 0),
+            CustomCategoryMemberEntity(profileId = 1, mediaType = MediaType.LIVE, contextKey = custom, itemId = unionCh, position = 1),
+            CustomCategoryMemberEntity(profileId = 1, mediaType = MediaType.LIVE, contextKey = custom, itemId = sportCh, position = 2),
+        ))
+        // Membership order is the fallback when content_order has no rows.
+        val rows = repo.visibleRows(1, activeFor(), key = LiveKey.Custom(custom), alpha = false)
+        assertEquals(listOf(newsCh, unionCh), rows.map { it.channel.channelId })
+        // Snapshot includes hidden Sport One and reports hidden flags/order/positions.
+        val snap = repo.customizeSnapshot(1, activeFor(), LiveKey.Custom(custom))
+        assertTrue(snap.rows.single { it.row.channel.channelId == sportCh }.hidden)
+        assertEquals(3, snap.rows.size)
+        assertEquals(mapOf(newsCh to 0, unionCh to 1, sportCh to 2), snap.memberPositions)
+        assertEquals(0, snap.rows.single { it.row.channel.channelId == newsCh }.memberPosition)
+        // Member keys include logical ch:, variant v:, legacy source and channel aliases.
+        val keys = repo.customCategoryMemberKeysWithAliases(1, custom)
+        assertTrue("ch:n:news one" in keys)
+        assertTrue("v:2:r2" in keys)
+        assertTrue("2:r2" in keys)
+        assertTrue("n:old news" in keys)
+        assertTrue(newsCh > 0 && unionCh > 0)
+    }
+
+    @Test
     fun `row model exposes source count preview source badges guide and catch-up and paging slices logical rows`() = runBlocking {
         val newsCh = db.logicalChannelDao().findByIdentityKey("n:news one")!!.id
         val row = repo.visibleRows(1, activeFor(), alpha = false).single { it.channel.channelId == newsCh }

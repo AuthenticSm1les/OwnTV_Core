@@ -72,12 +72,11 @@ class MultiviewGridTest {
         val logicalStarted = mutableListOf<Triple<Long, Long, String>>()
         val logicalGrid = MultiviewGrid(
             pool, registry, maxTiles = 4,
-            sourceOf = { playlist() },
-            tune = { _, _, _ -> },
             logicalTune = { _, ref, plan, muted ->
                 val chosen = plan.chosen!!
                 logicalStarted += Triple(ref.channelId, chosen.sourceRowId, "${chosen.url}:${muted()}")
             },
+            logicalSourceOf = { playlist() },
         )
         try {
             val ref = LiveChannelRef(channelId = 8, identityKey = "n:c8", name = "C8")

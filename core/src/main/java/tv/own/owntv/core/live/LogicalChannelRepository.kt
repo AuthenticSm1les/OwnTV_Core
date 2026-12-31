@@ -28,6 +28,25 @@ import tv.own.owntv.core.model.LiveSourcePreferences
 import tv.own.owntv.core.model.MediaType
 import tv.own.owntv.core.repository.ActiveProfileSources
 
+/** One row of the logical Customize snapshot, including hidden state, linked folders and order slots. */
+data class LogicalCustomizeRow(
+    val row: LiveChannelRow,
+    val hidden: Boolean,
+    val hiddenKeys: List<String> = emptyList(),
+    val manualPosition: Int? = null,
+    val memberPosition: Int? = null,
+    val linkedFolderIds: Set<Long> = emptySet(),
+)
+
+/** Logical LIVE customize snapshot for Customize/locks/folders without App-side assembly. */
+data class LogicalCustomizeSnapshot(
+    val rows: List<LogicalCustomizeRow>,
+    val hiddenKeys: Set<String> = emptySet(),
+    val linkedFolders: Map<String, List<Long>> = emptyMap(),
+    val manualOrder: Map<Long, Int> = emptyMap(),
+    val memberPositions: Map<Long, Int> = emptyMap(),
+)
+
 /**
  * Logical-channel read model (full split Phase 1.2/1.3): lists, paging, counts, search, custom
  * categories/linked folders, manual order, direct-tune/EPG/category lookups and guide row candidates
@@ -149,7 +168,11 @@ class LogicalChannelRepository(
             else visible.sortedWith(compareBy({ it.channel.sortOrder }, { it.channel.name.lowercase() }, { it.channel.channelId }))
         } else visible
         val contextKey = contextKeyFor(key)
-        val positions = if (contextKey != null) channelDao.contentOrderPositions(profileId, contextKey).associate { it.itemId to it.position } else emptyMap()
+        val manual = if (contextKey != null) channelDao.contentOrderPositions(profileId, contextKey).associate { it.itemId to it.position } else emptyMap()
+        val positions = if (key is LiveKey.Custom) {
+            val members = channelDao.customCategoryMemberPositions(profileId, key.id).associate { it.itemId to it.position }
+            members + manual
+        } else manual
         val ordered = orderWithManualPositions(natural, positions)
         return ordered.take(limit)
     }
@@ -236,6 +259,158 @@ class LogicalChannelRepository(
         alpha: Boolean = false,
         limit: Int = ALL_FETCH_LIMIT,
     ): List<Long> = visibleRows(profileId, active, key, alpha = alpha, limit = limit).map { it.channel.channelId }
+
+    /** Member keys including logical, variant, legacy/source aliases and channel aliases. */
+    suspend fun customCategoryMemberKeysWithAliases(profileId: Long, contextKey: String): List<String> =
+        channelDao.customCategoryMemberKeysWithAliases(profileId, contextKey)
+
+    /** Lock-aware logical custom-category count (hidden/sealed rows already excluded by visibility, plus optional excluded categories). */
+    suspend fun customCategoryCount(
+        profileId: Long,
+        active: ActiveProfileSources,
+        contextKey: String,
+        excludedCategoryIds: Set<Long> = emptySet(),
+    ): Int {
+        val rows = visibleRows(profileId, active, LiveKey.Custom(contextKey), limit = ALL_FETCH_LIMIT)
+        return if (excludedCategoryIds.isEmpty()) rows.size else rows.count { r -> r.categories.none { it in excludedCategoryIds } }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun observeCustomCategoryCount(
+        profileId: Long,
+        active: Flow<ActiveProfileSources>,
+        contextKey: String,
+        excludedCategoryIds: Flow<Set<Long>>,
+    ): Flow<Int> = combine(active, customize.observeVisible(profileId, MediaType.LIVE), excludedCategoryIds) { sources, _, excluded ->
+        sources to excluded
+    }.flatMapLatest { (sources, excluded) ->
+        kotlinx.coroutines.flow.flow { emit(customCategoryCount(profileId, sources, contextKey, excluded)) }
+    }
+
+    /**
+     * Full-split LIVE customize snapshot: includes hidden rows, hidden keys, linked provider folders,
+     * logical manual order (content_order) and custom-category membership positions.
+     */
+    suspend fun customizeSnapshot(
+        profileId: Long,
+        active: ActiveProfileSources,
+        key: LiveKey? = null,
+        query: String? = null,
+        alpha: Boolean = false,
+        limit: Int = ALL_FETCH_LIMIT,
+    ): LogicalCustomizeSnapshot {
+        val sourceIds = active.liveSourceIds
+        if (sourceIds.isEmpty() || profileId < 0) return LogicalCustomizeSnapshot(emptyList())
+        val cust = customize.observeVisible(profileId, MediaType.LIVE).first()
+        val isKids = profileDao.getById(profileId)?.isKids == true
+        val cats = categoryDao.observe(sourceIds, MediaType.LIVE).first()
+        val hiddenCats = AdultCategoryClassifier.hiddenCategoryIds(cats, cust.hiddenCategories, isKids) - cust.shownLinkedFolderIds
+        val q = query?.trim().orEmpty()
+        val linked = if (key is LiveKey.Custom) cust.foldersOf(key.id) else emptyList()
+        val linkedIds = linked.ifEmpty { listOf(-1L) }
+        val fetchLimit = if (q.isNotEmpty()) SEARCH_FETCH_LIMIT else ALL_FETCH_LIMIT
+        val candidates: List<LogicalChannelEntity> = if (q.isNotEmpty()) {
+            val fts = SearchReader.ftsQuery(q) ?: ""
+            val nameKey = nameKeyOf(q)
+            if (key is LiveKey.Custom) channelDao.searchCustomCategoryChannels(profileId, key.id, sourceIds, linkedIds, fts, nameKey)
+            else channelDao.searchList(fts, nameKey, sourceIds, fetchLimit)
+        } else when (key) {
+            is LiveKey.Custom -> channelDao.customCategoryChannels(profileId, key.id, sourceIds, linkedIds)
+            is LiveKey.Folder -> if (alpha) channelDao.pagingByCategoryAlpha(key.id).fetch(fetchLimit)
+            else channelDao.pagingByCategory(key.id).fetch(fetchLimit)
+            LiveKey.Favorites -> channelDao.pagingFavorites(profileId, sourceIds).fetch(fetchLimit)
+            LiveKey.History -> channelDao.pagingHistory(profileId, sourceIds).fetch(fetchLimit)
+            LiveKey.Catchup -> channelDao.pagingCatchup(sourceIds).fetch(fetchLimit)
+            LiveKey.All, null -> if (alpha) channelDao.pagingAllAlpha(sourceIds).fetch(fetchLimit)
+            else channelDao.pagingAllBySort(sourceIds).fetch(fetchLimit)
+        }
+        val ids = candidates.map { it.id }.distinct()
+        val links = if (ids.isEmpty()) emptyMap() else channelDao.categoryLinks(ids).groupBy({ it.channelId }, { it.categoryId })
+        val rawSources = ids.chunked(500).flatMap { assignmentDao.sourcesForChannels(it) }.groupBy { it.channelId }
+        val liveSources = sourceReader.sourcesForChannels(ids)
+        val contextKey = contextKeyFor(key)
+        val manual = if (contextKey != null) channelDao.contentOrderPositions(profileId, contextKey).associate { it.itemId to it.position } else emptyMap()
+        val memberPositions = if (key is LiveKey.Custom) channelDao.customCategoryMemberPositions(profileId, key.id).associate { it.itemId to it.position } else emptyMap()
+        val positions = if (key is LiveKey.Custom) memberPositions + manual else manual
+        val linkedFolderSet = cust.linkedFolderIds.values.flatten().toSet()
+        val rowsByChannel = candidates.mapNotNull { ch ->
+            val channelSources = rawSources[ch.id].orEmpty()
+            if (channelSources.none { it.enabled && it.sourceId in sourceIds }) return@mapNotNull null
+            val keys = channelSources.flatMap { it.legacyItemKeys() }.toSet()
+            val categories = links[ch.id].orEmpty().toSet()
+            val logicalKey = CustomizeKeys.logicalChannel(ch)
+            val hiddenKeys = buildList {
+                if (logicalKey in cust.hiddenItems) add(logicalKey)
+                keys.filterTo(mutableListOf()) { it in cust.hiddenItems }.forEach { add(it) }
+            }
+            val hidden = hiddenKeys.isNotEmpty() || categories.any { it in cust.sealedCategoryIds } ||
+                (categories.isNotEmpty() && categories.all { it in hiddenCats })
+            val sources = liveSources[ch.id].orEmpty()
+            val enabled = sources.filter { it.enabled }.ifEmpty { sources }
+            val selected = selectSource(enabled)
+            val epg = cust.logicalEpgChannelId(ch, channelSources)
+            val catchupSources = sources.filter { it.enabled && it.catchup }
+            val displayName = cust.logicalDisplayName(ch, keys)
+            LogicalCustomizeRow(
+                row = LiveChannelRow(
+                    channel = ch.toRef(displayName, epg, channelSources),
+                    sources = sources,
+                    selectedPreviewSource = selected,
+                    epgChannelId = epg,
+                    catchUpAvailable = catchupSources.isNotEmpty(),
+                    catchUpDays = catchupSources.maxOfOrNull { it.catchupDays } ?: 0,
+                    badges = sourceBadges(sources),
+                    categories = categories,
+                ),
+                hidden = hidden,
+                hiddenKeys = hiddenKeys,
+                manualPosition = positions[ch.id],
+                memberPosition = memberPositions[ch.id],
+                linkedFolderIds = categories intersect linkedFolderSet,
+            )
+        }
+        val natural = if (key is LiveKey.Custom) {
+            if (alpha) rowsByChannel.sortedWith(compareBy({ it.row.channel.name.lowercase() }, { it.row.channel.channelId }))
+            else rowsByChannel.sortedWith(compareBy({ it.row.channel.sortOrder }, { it.row.channel.name.lowercase() }, { it.row.channel.channelId }))
+        } else rowsByChannel
+        val ordered = orderWithManualPositions(natural.map { it.row }, positions)
+        val byId = rowsByChannel.associateBy { it.row.channel.channelId }
+        return LogicalCustomizeSnapshot(
+            rows = ordered.mapNotNull { byId[it.channel.channelId] }.take(limit),
+            hiddenKeys = cust.hiddenItems.keys,
+            linkedFolders = cust.linkedFolderIds,
+            manualOrder = positions,
+            memberPositions = memberPositions,
+        )
+    }
+
+    /** PagingSource over [customizeSnapshot] rows (includes hidden rows); cached per PagingSource window. */
+    fun customizePaging(
+        profileId: Long,
+        active: ActiveProfileSources,
+        key: LiveKey? = null,
+        query: String? = null,
+        alpha: Boolean = false,
+    ): PagingSource<Int, LogicalCustomizeRow> = object : PagingSource<Int, LogicalCustomizeRow>() {
+        private var cached: List<LogicalCustomizeRow>? = null
+        override suspend fun load(params: PagingSource.LoadParams<Int>): PagingSource.LoadResult<Int, LogicalCustomizeRow> {
+            val offset = params.key ?: 0
+            return try {
+                val all = cached ?: customizeSnapshot(profileId, active, key, query, alpha, ALL_FETCH_LIMIT)
+                    .rows.also { cached = it }
+                val page = all.drop(offset).take(params.loadSize)
+                PagingSource.LoadResult.Page(
+                    data = page,
+                    prevKey = if (offset > 0) (offset - params.loadSize).coerceAtLeast(0) else null,
+                    nextKey = if (offset + page.size < all.size) offset + page.size else null,
+                )
+            } catch (e: Exception) {
+                PagingSource.LoadResult.Error(e)
+            }
+        }
+
+        override fun getRefreshKey(state: PagingState<Int, LogicalCustomizeRow>): Int? = null
+    }
 
     fun favoriteCount(profileId: Long, sourceIds: List<Long>): Flow<Int> = channelDao.countFavorites(profileId, sourceIds)
     fun historyCount(profileId: Long, sourceIds: List<Long>): Flow<Int> = channelDao.countHistory(profileId, sourceIds)
