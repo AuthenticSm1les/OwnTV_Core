@@ -695,6 +695,18 @@ class BackupManager(
     class WrongPasswordException : Exception()
 
     /**
+     * Thrown when the file was written by a newer build (schema version > [SUPPORTED_BACKUP_VERSION]).
+     * App restore UI can catch this specifically to show "backup from a newer version".
+     */
+    class BackupTooNewException(val fileVersion: Int, val supportedVersion: Int = SUPPORTED_BACKUP_VERSION) :
+        Exception("Backup version $fileVersion is newer than supported $supportedVersion")
+
+    private fun requireSupportedVersion(root: JSONObject) {
+        val version = root.optInt("version", 0)
+        if (version > SUPPORTED_BACKUP_VERSION) throw BackupTooNewException(version)
+    }
+
+    /**
      * What a backup file contains + whether it carries encrypted secrets (older files have no
      * "sections"). [password] is required only for a sealed container — see [isSealed].
      */
@@ -702,6 +714,7 @@ class BackupManager(
         runCatching {
             val sealed = BackupContainer.probe(file) == BackupContainer.Kind.ENCRYPTED_CONTAINER
             val (root, _) = readBackup(file, password)
+            requireSupportedVersion(root)
             val out = mutableSetOf<Section>()
             // v11+ files always carry "profiles" (backup is profile-based); only "sources" marks the
             // Sources section. Older files wrote both together, so this reads them identically.
@@ -778,6 +791,7 @@ class BackupManager(
     ): Result<Preview> = withContext(Dispatchers.IO) {
         runCatching {
             val (root, _) = readBackup(file, backupPassword)
+            requireSupportedVersion(root)
             // Secrets stay sealed: a preview never needs to read a password, so it never derives a key.
             val noSecrets: (Any?) -> String? = { v -> (v as? String)?.takeIf { it.isNotEmpty() } }
 
@@ -961,6 +975,7 @@ class BackupManager(
     ): Result<ImportSummary> = withContext(Dispatchers.IO) {
         runCatching {
             val (root, payload) = readBackup(file, backupPassword)
+            requireSupportedVersion(root)
             val wallpaper = payload.wallpaper
             // Schema version of the FILE (not of this build). Only needed where a block moved between
             // sections: up to v16 the per-profile startup mode and Customize PIN lock rode with
@@ -989,6 +1004,7 @@ class BackupManager(
             // Sources whose "type" this build can't parse: skipped rather than coerced, and
             // reported back so the restore message can say what was left out.
             var skippedSources = 0
+            var logicalChannelIdMap: Map<Long, Long> = emptyMap()
             // Locale is deliberately deferred until every other restore operation and the marker
             // clear have completed. Publishing it earlier can recreate the Activity while the
             // database/DataStore merge is still in flight.
@@ -1213,7 +1229,7 @@ class BackupManager(
             // v32 channel groups: logical channels, aliases, pins and remembered source state.
             // Content source rows are not in a backup; they are rebuilt by the next sync, and pins
             // re-resolve by playlist sourceId + identityKey. Logical channel ids are local and remapped.
-            importChannelGroups(root, sourceIdMap)
+            logicalChannelIdMap = importChannelGroups(root, sourceIdMap, fileVersion)
 
             if (applySources || syncToNewDevice) {
                 val profileIds = profileDao.getAllOnce().map { it.id }.toSet()
@@ -1361,7 +1377,7 @@ class BackupManager(
             }
 
             if (mode == ImportMode.MERGE && Section.SETTINGS !in sections && fileVersion >= 17) {
-                importProfileSettings(root, profileIdMap, sourceIdMap, profileDao.getAllOnce().map { it.id }.toSet())
+                importProfileSettings(root, profileIdMap, sourceIdMap, profileDao.getAllOnce().map { it.id }.toSet(), logicalChannelIdMap)
             }
             root.optJSONObject("jellyfinActivity")?.let { activity ->
                 val permittedSources = profileIdMap.values.flatMap { sourceDao.sourceIdsForProfile(it) }.toSet()
@@ -1412,7 +1428,7 @@ class BackupManager(
                 // Per-profile landing screen + Customize PIN lock (v17: moved here from SOURCES).
                 if (fileVersion >= 17) {
                     val pids = profileDao.getAllOnce().map { it.id }.toSet()
-                    importProfileSettings(root, profileIdMap, sourceIdMap, pids)
+                    importProfileSettings(root, profileIdMap, sourceIdMap, pids, logicalChannelIdMap)
                     // A profile sync leaves the profile's locks and its download switch as they are here.
                     if (intoProfile == null) {
                 root.optJSONObject("downloadsAllowed")?.let { settings.importDownloadsAllowed(remapProfileKeys(it, profileIdMap), pids) }
@@ -1549,10 +1565,26 @@ class BackupManager(
      *
      * Returns how many rows were applied.
      */
-    private suspend fun importChannelGroups(root: JSONObject, sourceIdMap: Map<Long, Long>) {
-        val logicalDao = logicalChannels ?: return
-        val assignmentDao = channelAssignmentDao ?: return
-        val groups = root.optJSONObject("channelGroups") ?: return
+    private suspend fun importChannelGroups(
+        root: JSONObject,
+        sourceIdMap: Map<Long, Long>,
+        fileVersion: Int,
+    ): Map<Long, Long> {
+        val logicalDao = logicalChannels ?: return emptyMap()
+        val assignmentDao = channelAssignmentDao ?: return emptyMap()
+        val groups = root.optJSONObject("channelGroups")
+        if (groups == null) {
+            // v31 and older have no logical channel group block: attach any already-present source
+            // rows through the normal assigner so logical ids exist before user data resolves.
+            if (fileVersion < 32) {
+                runCatching {
+                    tv.own.owntv.core.sync.ChannelAssigner(
+                        tv.own.owntv.core.sync.RoomChannelAssignmentStore(db.channelAssignmentDao()),
+                    ).assignPending()
+                }
+            }
+            return emptyMap()
+        }
         val idMap = HashMap<Long, Long>()
         val channels = groups.optJSONArray("channels") ?: JSONArray()
         for (i in 0 until channels.length()) {
@@ -1628,16 +1660,22 @@ class BackupManager(
             val o = states.optJSONObject(i) ?: continue
             val channelId = idMap[o.optLong("channelId", -1)] ?: continue
             val oldSource = if (o.has("lastGoodSourceId") && !o.isNull("lastGoodSourceId")) o.optLong("lastGoodSourceId") else null
+            val mappedSource = oldSource?.let { sourceIdMap[it] ?: it }
+            val rows = assignmentDao.sourcesForChannel(channelId)
+            val rememberedRow = mappedSource?.let { sid ->
+                (rows.firstOrNull { it.sourceId == sid && it.enabled } ?: rows.firstOrNull { it.sourceId == sid })?.id
+            }
             assignmentDao.upsertState(
                 ChannelSourceStateEntity(
                     channelId = channelId,
-                    lastGoodSourceRowId = null,
-                    lastGoodSourceId = oldSource?.let { sourceIdMap[it] ?: it },
+                    lastGoodSourceRowId = rememberedRow,
+                    lastGoodSourceId = mappedSource,
                     lastGoodAt = o.optLong("lastGoodAt", 0),
                     updatedAt = o.optLong("updatedAt", 0),
                 ),
             )
         }
+        return idMap
     }
 
     private suspend fun importSubtitles(
@@ -1798,9 +1836,17 @@ class BackupManager(
     }
 
     /** [putProfileSettings]'s blocks back, onto the profiles they map to. */
-    private suspend fun importProfileSettings(root: JSONObject, profileIdMap: Map<Long, Long>, sourceIdMap: Map<Long, Long>, pids: Set<Long>) {
+    private suspend fun importProfileSettings(
+        root: JSONObject,
+        profileIdMap: Map<Long, Long>,
+        sourceIdMap: Map<Long, Long>,
+        pids: Set<Long>,
+        logicalChannelIdMap: Map<Long, Long> = emptyMap(),
+    ) {
         root.optJSONObject("startupModes")?.let { settings.importStartupModes(remapProfileKeys(it, profileIdMap), pids) }
-        root.optJSONObject("startupChannels")?.let { settings.importStartupChannels(remapProfileKeys(it, profileIdMap), pids, sourceIdMap) }
+        root.optJSONObject("startupChannels")?.let {
+            settings.importStartupChannels(remapProfileKeys(it, profileIdMap), pids, sourceIdMap, logicalChannelIdMap)
+        }
         settings.repairSpecificStartupModes(pids)
         root.optJSONObject("preferredLanguages")?.let { settings.importPreferredLanguages(remapProfileKeys(it, profileIdMap), pids) }
         root.optJSONObject("profileDisplay")?.let { settings.importProfileDisplay(remapProfileKeys(it, profileIdMap), pids) }
@@ -2030,6 +2076,9 @@ class BackupManager(
 
     companion object {
         internal const val TAG = "BackupManager"
+
+        /** Highest backup schema this build understands; newer files are rejected with [BackupTooNewException]. */
+        const val SUPPORTED_BACKUP_VERSION = 32
 
         /**
          * The `sources[].type` rule, kept pure so it's testable: a name this build's [SourceType]

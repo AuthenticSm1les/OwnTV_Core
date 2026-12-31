@@ -56,8 +56,8 @@ class LogicalGuideReaderTest {
         val stalker = StalkerClient(http)
         val resolver = StreamUrlResolver(StalkerAuthManager(stalker), stalker)
         epgStore = EpgSourceStore(app)
-        epgReader = LiveEpgReader(db.epgDao(), epgStore, db.sourceDao(), client, resolver)
-        guide = GuideReader(db.epgDao(), epgStore, db.sourceDao(), epgReader)
+        epgReader = LiveEpgReader(db.epgDao(), epgStore, db.sourceDao(), client, resolver, db.logicalChannelDao(), db.channelAssignmentDao())
+        guide = GuideReader(db.epgDao(), epgStore, db.sourceDao(), epgReader, db.logicalChannelDao(), db.channelAssignmentDao())
         settings = SettingsRepository(app, LocaleStore.from(app))
         archiveUrls = LiveArchiveUrls(db.sourceDao(), client, resolver, settings)
 
@@ -88,6 +88,18 @@ class LogicalGuideReaderTest {
             streamUrl = "http://x/$sourceId.ts", epgChannelId = epg, catchup = catchup, catchupDays = days,
             catchupType = catchupType, catchupSource = null, sortOrder = sourceId.toInt(), enabled = true,
         )
+
+    @Test
+    fun `logical ID overloads resolve logical channel and its sources from DAOs`() = runBlocking {
+        val ch = channel()
+        val id = db.channelAssignmentDao().insertSource(sourceRow(ch, id = 0, sourceId = 1))
+        val cust = SectionCustomizations()
+        assertEquals("Auto Now", guide.row(ch.id, cust, 0, now - hour, now + hour).single().title)
+        assertEquals("Auto Now", guide.slice(listOf(ch.id), cust, 0, now - hour, now + hour).getValue(ch.id).single().title)
+        assertEquals("Auto Now", epgReader.nowPlayingFor(listOf(ch.id), cust, 0).getValue(ch.id))
+        assertEquals("Auto Now", epgReader.nowNext(ch.id, cust, 0)?.now?.title)
+        assertTrue(id > 0)
+    }
 
     @Test
     fun `manual EPG override wins over per-channel match over auto logical and source ids`() = runBlocking {

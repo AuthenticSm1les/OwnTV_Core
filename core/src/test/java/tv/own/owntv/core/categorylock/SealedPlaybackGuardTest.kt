@@ -75,6 +75,31 @@ class SealedPlaybackGuardTest {
     }
 
     @Test
+    fun `multi-category live vod and tiles stop when any secondary category is sealed`() {
+        now = PlayingCategories(
+            live = 1, liveInPlayer = true, vod = 2,
+            liveCategories = setOf(10, 11), vodCategories = setOf(20, 21),
+            tileCategories = mapOf(0 to setOf(30, 31)),
+        )
+        check(setOf(11, 21, 31))
+        assertEquals(
+            listOf("live inPlayer=true archive=false", "vod", "tiles of [31]"),
+            stopped,
+        )
+        assertEquals(listOf(0), sealedTileIndicesMulti(listOf(setOf(30, 31), setOf(40)), setOf(31)))
+    }
+
+    @Test
+    fun `whileSealed multi-category emits when a secondary category is sealed`() = runBlocking {
+        val emitted = mutableListOf<String>()
+        kotlinx.coroutines.flow.flowOf("item")
+            .let { flow -> kotlinx.coroutines.flow.flowOf<String?>("item") }
+            .whileSealedCategories(kotlinx.coroutines.flow.flowOf(setOf(9L))) { listOf(1L, 9L) }
+            .collect { emitted += it }
+        assertEquals(listOf("item"), emitted)
+    }
+
+    @Test
     fun noSealedTileStopsNoTile() {
         now = PlayingCategories(live = null, liveInPlayer = false, vod = null, tiles = listOf(5, 6))
         check(setOf(1))

@@ -9,6 +9,8 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.launch
 import tv.own.owntv.core.customize.SectionCustomizations
 import tv.own.owntv.core.database.entity.ChannelEntity
+import tv.own.owntv.core.database.entity.ChannelSourceEntity
+import tv.own.owntv.core.database.entity.LogicalChannelEntity
 import tv.own.owntv.core.repository.EpgRepository
 
 /**
@@ -22,7 +24,7 @@ import tv.own.owntv.core.repository.EpgRepository
  */
 class ArchiveGuideFiller(private val epg: EpgRepository) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val queue = ArchiveGuideQueue<Pair<ChannelEntity, SectionCustomizations>>(QUEUE_MAX)
+    private val queue = ArchiveGuideQueue<suspend () -> Int?>(QUEUE_MAX)
 
     // Guarded by [queue]; null once the queue ran dry.
     private var worker: Job? = null
@@ -32,8 +34,18 @@ class ArchiveGuideFiller(private val epg: EpgRepository) {
 
     fun request(channel: ChannelEntity, cust: SectionCustomizations) {
         if (!channel.catchup) return
+        enqueue(channel.id) { epg.fillArchiveGuide(channel, cust) }
+    }
+
+    /** Full-split overload: fills the archive for a logical channel's chosen catch-up source. */
+    fun request(channel: LogicalChannelEntity, source: ChannelSourceEntity, cust: SectionCustomizations) {
+        if (!source.catchup && !channel.catchup) return
+        enqueue(channel.id) { epg.fillArchiveGuideLogical(channel, source, cust) }
+    }
+
+    private fun enqueue(id: Long, fill: suspend () -> Int?) {
         synchronized(queue) {
-            queue.add(channel.id, channel to cust)
+            queue.add(id, fill)
             if (worker == null) worker = scope.launch { drain() }
         }
     }
@@ -44,11 +56,11 @@ class ArchiveGuideFiller(private val epg: EpgRepository) {
 
     private suspend fun drain() {
         while (true) {
-            val (channel, cust) = synchronized(queue) {
+            val fill = synchronized(queue) {
                 queue.next() ?: run { worker = null; return }
             }
             // Null = the provider was not asked (asked recently, or not an Xtream channel): no pause.
-            if (epg.fillArchiveGuide(channel, cust) != null) delay(SPACING_MS)
+            if (fill() != null) delay(SPACING_MS)
         }
     }
 

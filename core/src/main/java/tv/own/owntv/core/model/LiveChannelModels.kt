@@ -111,6 +111,10 @@ data class ResolvedLiveSource(
     val catchupType: String? = null,
     val catchupCorrectionMin: Int = 0,
     val rank: Int = 0,
+    /** Provider stream/channel id (Xtream stream_id / Stalker ch_id), for pins/reconnect. */
+    val remoteId: String? = null,
+    /** Original command before resolver minting (Stalker) for reconnect re-resolution. */
+    val rawUrl: String? = null,
 )
 
 /** UI/player intent: a logical channel plus optional explicit source/catch-up hint. Never a stream id. */
@@ -150,7 +154,7 @@ fun LiveChannelRef.toLegacyChannel(
     logoUrl = logoUrl,
     streamUrl = resolved?.url ?: source?.streamUrl.orEmpty(),
     epgChannelId = epgChannelId,
-    remoteId = source?.remoteId,
+    remoteId = resolved?.remoteId ?: source?.remoteId,
     catchup = resolved?.catchup ?: source?.catchup ?: catchup,
     catchupDays = (resolved?.catchup ?: source?.catchup)?.let { (resolved?.catchupDays ?: source?.catchupDays ?: catchupDays) } ?: catchupDays,
     catchupSource = resolved?.catchupSource ?: source?.catchupSource,

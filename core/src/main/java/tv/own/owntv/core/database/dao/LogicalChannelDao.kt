@@ -76,6 +76,52 @@ interface LogicalChannelDao {
     suspend fun contentOrderPositions(profileId: Long, contextKey: String): List<ItemPosition>
 
     /** Logical custom-category membership: direct members plus channels in the linked provider folders. */
+    /** Logical custom-category count: direct members + channels in linked provider folders. */
+    @Query(
+        "SELECT COUNT(DISTINCT c.id) FROM channels c WHERE " +
+            "EXISTS (SELECT 1 FROM channel_sources s WHERE s.channelId = c.id AND s.sourceId IN (:sourceIds) AND s.enabled = 1) " +
+            "AND (EXISTS (SELECT 1 FROM custom_category_members m WHERE m.profileId = :profileId AND m.mediaType = 'LIVE' AND m.contextKey = :contextKey AND m.itemId = c.id) " +
+            "OR EXISTS (SELECT 1 FROM channel_categories cc WHERE cc.channelId = c.id AND cc.categoryId IN (:linkedCategoryIds)))",
+    )
+    fun observeCustomCategoryCount(
+        profileId: Long,
+        contextKey: String,
+        sourceIds: List<Long>,
+        linkedCategoryIds: List<Long>,
+    ): Flow<Int>
+
+    /** Direct logical LIVE member ids of a custom category (for member-key/Move operations). */
+    @Query(
+        "SELECT DISTINCT m.itemId FROM custom_category_members m INNER JOIN channels c ON c.id = m.itemId " +
+            "WHERE m.profileId = :profileId AND m.mediaType = 'LIVE' AND m.contextKey = :contextKey",
+    )
+    suspend fun customCategoryMemberIds(profileId: Long, contextKey: String): List<Long>
+
+    /** Stable logical member keys for a custom category (LIVE uses ch:<identityKey>; VOD keeps legacy keys). */
+    @Query(
+        "SELECT 'ch:' || c.identityKey FROM custom_category_members m INNER JOIN channels c ON c.id = m.itemId " +
+            "WHERE m.profileId = :profileId AND m.mediaType = 'LIVE' AND m.contextKey = :contextKey " +
+            "UNION ALL " +
+            "SELECT CAST(mv.sourceId AS TEXT) || ':' || COALESCE(mv.remoteId, mv.name) " +
+            "FROM custom_category_members m INNER JOIN movies mv ON m.mediaType = 'MOVIE' AND m.itemId = mv.id " +
+            "WHERE m.profileId = :profileId AND m.mediaType = 'MOVIE' AND m.contextKey = :contextKey " +
+            "UNION ALL " +
+            "SELECT CAST(s.sourceId AS TEXT) || ':' || COALESCE(s.remoteId, s.name) " +
+            "FROM custom_category_members m INNER JOIN series s ON m.mediaType = 'SERIES' AND m.itemId = s.id " +
+            "WHERE m.profileId = :profileId AND m.mediaType = 'SERIES' AND m.contextKey = :contextKey",
+    )
+    suspend fun customCategoryMemberKeys(profileId: Long, contextKey: String): List<String>
+
+    /** Logical distinct count for one playlist source (one logical channel even with multiple source rows). */
+    @Query(
+        "SELECT COUNT(DISTINCT c.id) FROM channels c WHERE " +
+            "EXISTS (SELECT 1 FROM channel_sources s WHERE s.channelId = c.id AND s.sourceId = :sourceId AND s.enabled = 1)",
+    )
+    suspend fun countChannelsForSource(sourceId: Long): Int
+
+    @Query("SELECT * FROM channels WHERE nameKey = :nameKey LIMIT 1")
+    suspend fun findByNameKey(nameKey: String): LogicalChannelEntity?
+
     @Query(
         "SELECT DISTINCT c.* FROM channels c WHERE " +
             "EXISTS (SELECT 1 FROM channel_sources s WHERE s.channelId = c.id AND s.sourceId IN (:sourceIds) AND s.enabled = 1) " +

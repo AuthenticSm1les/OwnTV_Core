@@ -37,6 +37,7 @@ import tv.own.owntv.core.player.ForceMpvStore
 import tv.own.owntv.core.player.VodEngineStore
 import tv.own.owntv.core.profile.ProfileAvatarStore
 import tv.own.owntv.core.settings.SettingsRepository
+import tv.own.owntv.core.settings.StartupChannelRef
 import tv.own.owntv.core.subtitles.OpenSubtitlesAuthStore
 
 /** Phase 1.4/1.5 logical user data identity, customization keys and backup v32 channelGroups. */
@@ -155,6 +156,54 @@ class LogicalBackupTest {
         val state = db.channelAssignmentDao().stateForChannel(restored.id)!!
         assertEquals(5L, state.lastGoodAt)
         assertEquals(restored.id, db.favoriteDao().getAllOnce().single().itemId)
+    }
+
+    @Test
+    fun `backup newer than supported is rejected with a typed signal`() = runBlocking {
+        val file = File(folder, "newer.json")
+        file.writeText("""{"version":33,"profiles":[]}""")
+        val ex = backup.previewImport(file).exceptionOrNull()
+        assertTrue("expected BackupTooNewException, got $ex", ex is BackupManager.BackupTooNewException)
+        assertEquals(33, (ex as BackupManager.BackupTooNewException).fileVersion)
+        val importEx = backup.import(file).exceptionOrNull()
+        assertTrue(importEx is BackupManager.BackupTooNewException)
+    }
+
+    @Test
+    fun `per-source snapshot dedupes logical and legacy LIVE rows and logical-only fallback locates by name`() = runBlocking {
+        db.favoriteDao().add(FavoriteEntity(profileId = 1, mediaType = MediaType.LIVE, itemId = sourceRowId, addedAt = 5))
+        db.favoriteDao().add(FavoriteEntity(profileId = 1, mediaType = MediaType.LIVE, itemId = channelId, addedAt = 10))
+        val snapshot = userData.exportForSource(1, setOf("fav"))
+        val favs = (0 until snapshot.length()).map { snapshot.getJSONObject(it) }.filter { it.optString("kind") == "fav" }
+        assertEquals(1, favs.size)
+        assertEquals("ch:n:news one", favs.single().getString("ck"))
+        // Legacy record with a missing source row still attaches via logical name key.
+        val legacy = org.json.JSONArray().put(
+            JSONObject().put("t", "LIVE").put("src", 999).put("name", "News One")
+                .put("p", 1).put("kind", "fav").put("at", 30),
+        )
+        assertEquals(0, userData.importAll(legacy))
+        assertTrue(db.favoriteDao().getAllOnce().any { it.itemId == channelId })
+    }
+
+    @Test
+    fun `logical startup channel and remembered source row remap through backup`() = runBlocking {
+        settings.setStartupChannel(1, StartupChannelRef(1, "r1", "News One", -1, channelId, "n:news one"))
+        val path = backup.export(folder, sections = setOf(BackupManager.Section.SOURCES, BackupManager.Section.CUSTOMIZE, BackupManager.Section.SETTINGS)).getOrThrow()
+        val json = JSONObject(BackupContainer.open(File(path)).json)
+        val startup = json.getJSONObject("startupChannels").getJSONObject("1")
+        assertEquals(channelId, startup.getLong("channelId"))
+        assertEquals("n:news one", startup.getString("identityKey"))
+        db.channelAssignmentDao().deleteSource(sourceRowId)
+        db.channelAssignmentDao().deleteChannel(db.logicalChannelDao().getById(channelId)!!)
+        backup.import(File(path)).getOrThrow()
+        val restored = db.logicalChannelDao().findByIdentityKey("n:news one")!!
+        val restoredStartup = settings.startupChannel(1).first()!!
+        assertEquals(restored.id, restoredStartup.channelId)
+        assertEquals("n:news one", restoredStartup.identityKey)
+        assertEquals(1L, restoredStartup.sourceId)
+        val state = db.channelAssignmentDao().stateForChannel(restored.id)!!
+        assertEquals(1L, state.lastGoodSourceId)
     }
 
     @Test

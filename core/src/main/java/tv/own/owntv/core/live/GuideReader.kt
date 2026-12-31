@@ -5,7 +5,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import tv.own.owntv.core.CorePerf
 import tv.own.owntv.core.customize.SectionCustomizations
+import tv.own.owntv.core.database.dao.ChannelAssignmentDao
 import tv.own.owntv.core.database.dao.EpgDao
+import tv.own.owntv.core.database.dao.LogicalChannelDao
 import tv.own.owntv.core.database.dao.SourceDao
 import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.core.database.entity.ChannelSourceEntity
@@ -42,7 +44,27 @@ class GuideReader(
      * a channel in the window, so the grid shows what the preview pane has always shown.
      */
     private val liveEpgReader: LiveEpgReader,
+    /** Full-split logical-ID lookup; null keeps legacy callers and tests working. */
+    private val logicalChannels: LogicalChannelDao? = null,
+    private val channelAssignments: ChannelAssignmentDao? = null,
 ) {
+    internal suspend fun logicalWithSources(channelId: Long): Pair<LogicalChannelEntity, List<ChannelSourceEntity>>? {
+        val ch = logicalChannels?.getById(channelId) ?: return null
+        return ch to (channelAssignments?.sourcesForChannel(channelId).orEmpty())
+    }
+
+    internal suspend fun logicalMap(channelIds: List<Long>): Pair<List<LogicalChannelEntity>, Map<Long, List<ChannelSourceEntity>>> {
+        if (channelIds.isEmpty()) return emptyList<LogicalChannelEntity>() to emptyMap()
+        val out = ArrayList<LogicalChannelEntity>(channelIds.size)
+        val sources = HashMap<Long, List<ChannelSourceEntity>>()
+        for (id in channelIds.distinct()) {
+            val pair = logicalWithSources(id) ?: continue
+            out += pair.first
+            sources[id] = pair.second
+        }
+        val ordered = channelIds.distinct().mapNotNull { id -> out.firstOrNull { it.id == id } }
+        return ordered to sources
+    }
     /**
      * Every playlist plus every EPG feed. Guide rows are keyed by epg id and routinely live under a
      * different source than the channel showing them — one playlist's `xmltv.php` covering another's
@@ -328,6 +350,45 @@ class GuideReader(
             }
         }
         return result
+    }
+
+    // --- Logical-ID overloads (no source list at the call site): DAO-backed lookup ---
+
+    suspend fun row(
+        channelId: Long,
+        cust: SectionCustomizations,
+        globalShiftMinutes: Int,
+        from: Long,
+        to: Long,
+        withText: Boolean = false,
+    ): List<EpgProgrammeEntity> {
+        val (channel, sources) = logicalWithSources(channelId) ?: return emptyList()
+        return row(channel, sources, cust, globalShiftMinutes, from, to, withText)
+    }
+
+    @JvmName("sliceLogicalIds")
+    suspend fun slice(
+        channelIds: List<Long>,
+        cust: SectionCustomizations,
+        globalShiftMinutes: Int,
+        from: Long,
+        to: Long,
+    ): Map<Long, List<EpgProgrammeEntity>> {
+        val (channels, sources) = logicalMap(channelIds)
+        return slice(channels, sources, cust, globalShiftMinutes, from, to)
+    }
+
+    @JvmName("onNowLogicalIds")
+    suspend fun onNow(
+        channelIds: List<Long>,
+        cust: SectionCustomizations,
+        globalShiftMinutes: Int,
+        atMs: Long,
+        lookAheadMs: Long,
+        providerFallback: Boolean = false,
+    ): Map<Long, GuideSlot> {
+        val (channels, sources) = logicalMap(channelIds)
+        return onNow(channels, sources, cust, globalShiftMinutes, atMs, lookAheadMs, providerFallback)
     }
 
     /** The synopsis of one programme, fetched when it is opened — the list queries drop it. */

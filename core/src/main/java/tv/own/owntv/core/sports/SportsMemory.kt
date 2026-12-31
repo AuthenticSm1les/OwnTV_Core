@@ -38,6 +38,12 @@ object SportsMemory {
         return config.copy(rememberedChannels = config.rememberedChannels + (competitionKey(match) to RememberedChannel(facets.name, facets.country)))
     }
 
+    /** Logical watch-option overload: stores the option's portable facets (selected source/provider name). */
+    fun remember(config: SportsConfig, match: Match, option: LogicalWatchOption): SportsConfig {
+        val facets = option.facets
+        return config.copy(rememberedChannels = config.rememberedChannels + (competitionKey(match) to RememberedChannel(facets.name, facets.country)))
+    }
+
     fun forget(config: SportsConfig, competitionKey: String): SportsConfig =
         config.copy(rememberedChannels = config.rememberedChannels - competitionKey)
 

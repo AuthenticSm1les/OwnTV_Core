@@ -5,7 +5,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import tv.own.owntv.core.CorePerf
 import tv.own.owntv.core.customize.SectionCustomizations
+import tv.own.owntv.core.database.dao.ChannelAssignmentDao
 import tv.own.owntv.core.database.dao.EpgDao
+import tv.own.owntv.core.database.dao.LogicalChannelDao
 import tv.own.owntv.core.database.dao.SourceDao
 import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.core.database.entity.ChannelSourceEntity
@@ -75,7 +77,25 @@ class LiveEpgReader(
     private val sourceDao: SourceDao,
     private val xtreamClient: XtreamClient,
     private val streamUrlResolver: StreamUrlResolver,
+    /** Full-split logical-ID lookup; null keeps legacy callers and tests working. */
+    private val logicalChannels: LogicalChannelDao? = null,
+    private val channelAssignments: ChannelAssignmentDao? = null,
 ) {
+    private suspend fun logicalWithSources(channelId: Long): Pair<LogicalChannelEntity, List<ChannelSourceEntity>>? {
+        val ch = logicalChannels?.getById(channelId) ?: return null
+        return ch to channelAssignments?.sourcesForChannel(channelId).orEmpty()
+    }
+
+    private suspend fun logicalMap(channelIds: List<Long>): Pair<List<LogicalChannelEntity>, Map<Long, List<ChannelSourceEntity>>> {
+        val ordered = ArrayList<LogicalChannelEntity>(channelIds.size)
+        val sources = HashMap<Long, List<ChannelSourceEntity>>()
+        for (id in channelIds.distinct()) {
+            val pair = logicalWithSources(id) ?: continue
+            ordered += pair.first
+            sources[id] = pair.second
+        }
+        return ordered to sources
+    }
     private data class CachedEpg(val at: Long, val data: EpgNowNext)
 
     /** Written from the IO dispatcher (the now/next fetch) and cleared from Main (EPG mapping/shift
@@ -647,6 +667,45 @@ class LiveEpgReader(
         epgSourceStore.priority().resolve(epgDao.programmesForChannel(epgKey, from, from + NEXT_PROGRAMME_GAP_CAP_MS))
             .firstOrNull { it.startMs >= from }
             ?.let { EpgShift.apply(it, shift) }
+    }
+
+    // --- Logical-ID overloads (no source list at the call site): DAO-backed lookup ---
+
+    suspend fun nowNext(channelId: Long, cust: SectionCustomizations, globalShiftMinutes: Int): EpgNowNext? {
+        val (ch, sources) = logicalWithSources(channelId) ?: return null
+        return nowNext(ch, sources, cust, globalShiftMinutes)
+    }
+
+    suspend fun providerProgrammes(channelId: Long, cust: SectionCustomizations, globalShiftMinutes: Int): List<EpgProgrammeEntity> {
+        val (ch, sources) = logicalWithSources(channelId) ?: return emptyList()
+        return providerProgrammes(ch, sources, cust, globalShiftMinutes)
+    }
+
+    @JvmName("nowPlayingForLogicalIds")
+    suspend fun nowPlayingFor(channelIds: List<Long>, cust: SectionCustomizations, globalShiftMinutes: Int): Map<Long, String> {
+        val (channels, sources) = logicalMap(channelIds)
+        return nowPlayingFor(channels, sources, cust, globalShiftMinutes)
+    }
+
+    @JvmName("nowProgrammesForLogicalIds")
+    suspend fun nowProgrammesFor(channelIds: List<Long>, cust: SectionCustomizations, globalShiftMinutes: Int): Map<Long, tv.own.owntv.core.parser.XtEpgEntry> {
+        val (channels, sources) = logicalMap(channelIds)
+        return nowProgrammesFor(channels, sources, cust, globalShiftMinutes)
+    }
+
+    suspend fun nowNextAt(channelId: Long, atMs: Long, cust: SectionCustomizations, globalShiftMinutes: Int): EpgNowNext? {
+        val (ch, sources) = logicalWithSources(channelId) ?: return null
+        return nowNextAt(ch, sources, atMs, cust, globalShiftMinutes)
+    }
+
+    suspend fun catchupProgrammes(channelId: Long, cust: SectionCustomizations, globalShiftMinutes: Int, liveSourceIds: List<Long>): List<EpgProgrammeEntity> {
+        val (ch, sources) = logicalWithSources(channelId) ?: return emptyList()
+        return catchupProgrammes(ch, sources, cust, globalShiftMinutes, liveSourceIds)
+    }
+
+    suspend fun programmeAfter(channelId: Long, afterStopMs: Long, cust: SectionCustomizations, globalShiftMinutes: Int, liveSourceIds: List<Long>): EpgProgrammeEntity? {
+        val (ch, sources) = logicalWithSources(channelId) ?: return null
+        return programmeAfter(ch, sources, afterStopMs, cust, globalShiftMinutes, liveSourceIds)
     }
 
     /** The programme airing at [at] in start-ordered rows: the latest to have started, if two overlap. */

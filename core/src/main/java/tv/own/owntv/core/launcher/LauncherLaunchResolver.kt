@@ -10,7 +10,10 @@ import tv.own.owntv.core.database.dao.ProgressDao
 import tv.own.owntv.core.database.dao.SeriesDao
 import tv.own.owntv.core.database.dao.SourceDao
 import tv.own.owntv.core.database.dao.CategoryDao
+import tv.own.owntv.core.database.dao.ChannelAssignmentDao
+import tv.own.owntv.core.database.dao.LogicalChannelDao
 import tv.own.owntv.core.database.dao.ProfileDao
+import tv.own.owntv.core.model.LiveChannelRef
 import tv.own.owntv.core.database.entity.EpisodeEntity
 import tv.own.owntv.core.database.entity.SeriesEntity
 import tv.own.owntv.core.model.MediaType
@@ -24,7 +27,49 @@ class LauncherLaunchResolver(
     private val categoryDao: CategoryDao,
     private val profileDao: ProfileDao,
     private val customize: CustomizationStore,
+    private val logicalChannels: LogicalChannelDao? = null,
+    private val channelAssignments: ChannelAssignmentDao? = null,
 ) {
+    /**
+     * Full-split logical launcher live resolution: accepts a logical channel id, or a legacy
+     * source-row id / playlist+remote/name reference and returns the logical [LiveChannelRef] after
+     * active-playlist and sealed-category checks. Existing [resolveLaunch] stays source-compatible.
+     */
+    suspend fun resolveLiveLogical(profileId: Long, deepLink: LauncherDeepLink.Live): LiveChannelRef? = withContext(Dispatchers.IO) {
+        val logicalDao = logicalChannels ?: return@withContext null
+        val assignments = channelAssignments ?: return@withContext null
+        val sources = sourceDao.observeForProfile(profileId).first()
+        if (sources.isEmpty()) return@withContext null
+        val liveIds = sources.filter { it.syncLive }.map { it.id }.toSet()
+        if (liveIds.isEmpty()) return@withContext null
+        val channel = when {
+            deepLink.itemId != null -> logicalDao.getById(deepLink.itemId)
+            deepLink.sourceId != null && !deepLink.remoteId.isNullOrBlank() ->
+                channelDao.findByRemote(deepLink.sourceId, deepLink.remoteId)?.channelId?.let { logicalDao.getById(it) }
+            deepLink.sourceId != null && !deepLink.name.isNullOrBlank() ->
+                channelDao.findByName(deepLink.sourceId, deepLink.name)?.channelId?.let { logicalDao.getById(it) }
+            else -> null
+        } ?: return@withContext null
+        val rows = assignments.sourcesForChannel(channel.id)
+        if (rows.none { it.enabled && it.sourceId in liveIds }) return@withContext null
+        val categories = logicalDao.categoryIds(channel.id)
+        if (categories.any { customize.sealsCategory(profileId, it) }) return@withContext null
+        LiveChannelRef(
+            channelId = channel.id,
+            identityKey = channel.identityKey,
+            name = channel.name,
+            originalName = channel.originalName,
+            number = channel.number,
+            logoUrl = channel.logoUrl,
+            epgChannelId = channel.epgChannelId,
+            sortOrder = channel.sortOrder,
+            sourceCount = rows.count { it.enabled },
+            primarySourceId = channel.primarySourceId,
+            preferredSourceId = channel.preferredSourceId,
+            catchup = channel.catchup,
+            catchupDays = channel.catchupDays,
+        )
+    }
     suspend fun resolveLaunch(profileId: Long, deepLink: LauncherDeepLink): LauncherLaunch? = withContext(Dispatchers.IO) {
         val sources = sourceDao.observeForProfile(profileId).first()
         if (sources.isEmpty()) return@withContext null

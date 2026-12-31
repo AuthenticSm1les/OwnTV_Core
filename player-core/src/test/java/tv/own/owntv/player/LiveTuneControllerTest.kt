@@ -290,6 +290,33 @@ class LiveTuneControllerTest {
     }
 
     @Test
+    fun `logical preview plays the chosen candidate and sets active source`() = runTest {
+        val engines = FakeEngines()
+        val host = FakeHost(this)
+        val c = controller(engines, host)
+        val plan = plan(4, resolved(4, 41, 1, "http://logical.invalid/preview.ts"))
+        c.preview(ref(4), plan, muted = true)
+        runCurrent()
+        assertEquals("exo:http://logical.invalid/preview.ts", engines.log.last())
+        assertEquals(4L, c.activeLogicalSource.value?.channel?.channelId)
+        assertEquals(41L, c.activeLogicalSource.value?.source?.sourceRowId)
+    }
+
+    @Test
+    fun `an empty logical plan stops old playback and reports PlanExhausted`() = runTest {
+        val engines = FakeEngines()
+        val host = FakeHost(this)
+        val c = controller(engines, host)
+        c.tune(channel(5))
+        runCurrent()
+        assertTrue(engines.exoUrl != null)
+        c.tune(ref(5), TunePlan(channelId = 5, candidates = emptyList()))
+        runCurrent()
+        assertTrue("old playback must stop", engines.exoUrl == null)
+        assertTrue(host.logicalEvents.any { it is LiveTuneController.LogicalEvent.PlanExhausted && it.channelId == 5L })
+    }
+
+    @Test
     fun `logical request uses a requested source first`() = runTest {
         val engines = FakeEngines()
         val host = FakeHost(this)

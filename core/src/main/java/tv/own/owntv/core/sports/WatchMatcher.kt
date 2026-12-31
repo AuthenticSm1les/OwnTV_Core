@@ -74,9 +74,12 @@ data class LogicalWatchOption(
     /** Enabled sources (all rows when a legacy/partial row has no enabled flag yet). */
     val eligibleSources: List<LiveSource> get() = sources.filter { it.enabled }.ifEmpty { sources }
 
-    /** The selected source restricted to [sourceIds] (empty = any playlist), or null when none matches. */
-    fun eligibleSource(sourceIds: Set<Long> = emptySet()): LiveSource? =
-        eligibleSources.firstOrNull { sourceIds.isEmpty() || it.sourceId in sourceIds }
+    /** The selected source when it passes [sourceIds] (empty = any playlist), else the first eligible matching. */
+    fun eligibleSource(sourceIds: Set<Long> = emptySet()): LiveSource? {
+        val selected = selectedSource?.takeIf { sourceIds.isEmpty() || it.sourceId in sourceIds }
+        if (selected != null) return selected
+        return eligibleSources.firstOrNull { sourceIds.isEmpty() || it.sourceId in sourceIds }
+    }
 
     companion object {
         fun fromRow(row: LiveChannelRow, tier: WatchTier, guideTitle: String? = null): LogicalWatchOption {

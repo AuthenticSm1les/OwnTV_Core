@@ -34,6 +34,7 @@ import tv.own.owntv.core.database.entity.FavoriteEntity
 import tv.own.owntv.core.database.entity.PlaybackProgressEntity
 import tv.own.owntv.core.database.entity.WatchHistoryEntity
 import tv.own.owntv.core.database.transaction
+import tv.own.owntv.core.database.entity.nameKeyOf
 import tv.own.owntv.core.model.MediaType
 
 /**
@@ -253,6 +254,7 @@ class UserDataResolver(
      */
     suspend fun exportForSource(sourceId: Long, kinds: Set<String> = setOf("fav", "his", "prog", "order", "sort", "member")): JSONArray {
         val out = JSONArray()
+        val logicalIds = logicalChannels?.channelIdsForSource(sourceId)?.toSet().orEmpty()
         if ("fav" in kinds) favoriteDao.exportRowsForSource(sourceId).forEach { row -> row.toJson("fav")?.let { out.put(it) } }
         if ("his" in kinds) historyDao.exportRowsForSource(sourceId).forEach { row -> row.toJson("his")?.let { out.put(it) } }
         if ("prog" in kinds) progressDao.exportRowsForSource(sourceId).forEach { row -> row.toJson("prog")?.let { out.put(it) } }
@@ -262,7 +264,7 @@ class UserDataResolver(
         // Full-split supplement: LIVE rows attached to logical channels owned by this playlist.
         val logicalDao = logicalChannels
         if (logicalDao != null) {
-            val ids = logicalDao.channelIdsForSource(sourceId).toSet()
+            val ids = logicalIds
             if (ids.isNotEmpty()) {
                 val channels = logicalDao.findByIds(ids.toList()).associateBy { it.id }
                 fun record(kind: String, profileId: Long, itemId: Long, at: Long, configure: JSONObject.() -> Unit) {
@@ -288,6 +290,20 @@ class UserDataResolver(
                     record("member", it.profileId, it.itemId, 0L) { put("ctx", it.contextKey).put("pos", it.position) }
                 }
             }
+        }
+        // Dedupe: a legacy LIVE snapshot row whose source row now belongs to a logical channel is
+        // already represented by the logical `ck` supplement above; keep only the portable record.
+        if (logicalIds.isNotEmpty()) {
+            val deduped = JSONArray()
+            for (i in 0 until out.length()) {
+                val o = out.getJSONObject(i)
+                if (o.optString("t") == MediaType.LIVE.name && !o.has("ck") && o.has("oid")) {
+                    val row = channelDao.getById(o.optLong("oid", -1L))
+                    if (row?.channelId != null && row.channelId in logicalIds) continue
+                }
+                deduped.put(o)
+            }
+            return deduped
         }
         return out
     }
@@ -578,7 +594,13 @@ class UserDataResolver(
                     logicalChannels?.findByIdentityKey(ck.removePrefix("ch:"))?.id
                 } else {
                     val row = rid?.let { channelDao.findByRemote(src, it) } ?: channelDao.findByName(src, e.getString("name"))
-                    if (row == null) null else logicalChannels?.getById(row.channelId ?: -1L)?.id ?: row.id
+                    if (row != null) {
+                        logicalChannels?.getById(row.channelId ?: -1L)?.id ?: row.id
+                    } else {
+                        // Logical-only fallback: a legacy record whose source row is gone (or not yet
+                        // synced) can still attach by the logical name key.
+                        logicalChannels?.findByNameKey(nameKeyOf(e.optString("name")))?.id
+                    }
                 }
             }
             MediaType.MOVIE -> (rid?.let { movieDao.findByRemote(src, it) } ?: movieDao.findByName(src, e.getString("name")))?.id

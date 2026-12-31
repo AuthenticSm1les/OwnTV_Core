@@ -179,6 +179,9 @@ class LiveTuneController(
     /** The channel this controller is tuning or playing full-screen; null when it is not driving one. */
     private var current: ChannelEntity? = null
 
+    /** What is currently being tuned/previewed for a full-split logical channel and its concrete source. */
+    data class ActiveLogicalSource(val channel: LiveChannelRef, val source: ResolvedLiveSource)
+
     private class LogicalSession(
         val channel: LiveChannelRef,
         val candidates: List<ResolvedLiveSource>,
@@ -188,6 +191,10 @@ class LiveTuneController(
     )
 
     private var logical: LogicalSession? = null
+
+    private val _activeLogicalSource = MutableStateFlow<ActiveLogicalSource?>(null)
+    /** The active logical channel + concrete source row (full-screen tune or preview), null when idle. */
+    val activeLogicalSource: StateFlow<ActiveLogicalSource?> = _activeLogicalSource.asStateFlow()
 
     private val _logicalEvents = MutableSharedFlow<LogicalEvent>(extraBufferCapacity = 64)
     /** Source started/failed/expired events for the current logical tune (also delivered to [Host.onLogicalTuneEvent]). */
@@ -336,6 +343,7 @@ class LiveTuneController(
     /** Tune [channel] full-screen, as the one tune in flight. */
     fun tune(channel: ChannelEntity): Job = launch {
         logical = null
+        _activeLogicalSource.value = null
         start(channel, host.sourceOf(channel.sourceId))
     }
 
@@ -350,9 +358,7 @@ class LiveTuneController(
         val session = LogicalSession(channel, candidates)
         logical = session
         if (candidates.isEmpty()) {
-            report(LogicalEvent.PlanExhausted(channel.channelId, "no eligible source"))
-            current = null
-            endWaiting()
+            stopForExhaustedPlan(channel.channelId, "no eligible source")
             return@launch
         }
         startLogicalCandidate(session, candidates.first(), resolved = null, retry = false)
@@ -375,12 +381,31 @@ class LiveTuneController(
         val session = LogicalSession(channel, candidates)
         logical = session
         if (candidates.isEmpty()) {
-            report(LogicalEvent.PlanExhausted(channel.channelId, "no eligible source"))
-            current = null
-            endWaiting()
+            stopForExhaustedPlan(channel.channelId, "no eligible source")
             return@launch
         }
         startLogicalCandidate(session, candidates.first(), resolved = null, retry = false)
+    }
+
+    /** An empty/exhausted logical plan is a real answer: stop whatever the old tune left playing. */
+    private fun stopForExhaustedPlan(channelId: Long, reason: String) {
+        report(LogicalEvent.PlanExhausted(channelId, reason))
+        previewJob?.cancel()
+        cancelLadderJobs()
+        tuneToken++
+        endWaiting()
+        ts?.let { host.timeshift?.park(it, timeshiftWatchingWallMs()) }
+        clearTimeshift()
+        host.timeshift?.watching(null)
+        current = null
+        logical = null
+        _activeLogicalSource.value = null
+        _liveOnExo.value = false
+        exoChannel = null
+        exoStalkerCmd = null
+        engines.setReconnectProvider(null)
+        engines.exoStop()
+        engines.mpvStop()
     }
 
     private fun orderedCandidates(plan: TunePlan): List<ResolvedLiveSource> {
@@ -392,7 +417,7 @@ class LiveTuneController(
 
     private suspend fun resolveLogicalSource(src: LiveSource): ResolvedLiveSource? {
         val source = host.sourceOf(src.sourceId)
-        val url = if (needsResolveFor(source)) host.resolve(source!!, src.streamUrl) ?: return null else src.streamUrl
+        val url = if (host.needsResolve(source)) host.resolve(source!!, src.streamUrl) ?: return null else src.streamUrl
         return ResolvedLiveSource(
             channelId = src.channelId,
             sourceRowId = src.sourceRowId,
@@ -408,6 +433,8 @@ class LiveTuneController(
             catchupSource = src.catchupSource,
             catchupType = src.catchupType,
             catchupCorrectionMin = src.catchupCorrectionMin,
+            remoteId = src.remoteId,
+            rawUrl = src.streamUrl,
         )
     }
 
@@ -419,6 +446,7 @@ class LiveTuneController(
         logoUrl = channel.logoUrl,
         streamUrl = url,
         epgChannelId = channel.epgChannelId,
+        remoteId = remoteId,
         httpHeaders = httpHeaders,
         drmConfig = drmConfig,
         manifestType = manifestType,
@@ -440,6 +468,7 @@ class LiveTuneController(
         previousToken: Int? = null,
     ) {
         session.activeSourceRowId = candidate.sourceRowId
+        _activeLogicalSource.value = ActiveLogicalSource(session.channel, candidate)
         val channel = candidate.toChannelEntity(session.channel)
         val source = host.sourceOf(candidate.sourceId)
         begin(channel, source, resolved, retry, previousToken)
@@ -688,6 +717,51 @@ class LiveTuneController(
     }
 
     /**
+     * Full-split preview: the [plan]'s chosen/primary candidate on ExoPlayer muted, using its already
+     * resolved URL/headers/DRM and the logical active-source state. No ladder; stale on unmute promotion.
+     */
+    fun preview(channel: LiveChannelRef, plan: TunePlan, muted: Boolean) {
+        if (current != null) return
+        val candidate = plan.chosen ?: plan.candidates.firstOrNull() ?: run {
+            report(LogicalEvent.PlanExhausted(channel.channelId, "no eligible source"))
+            return
+        }
+        val synthetic = candidate.toChannelEntity(channel)
+        lastPreview = synthetic to muted
+        if (_liveOnExo.value) _liveOnExo.value = false
+        previewedChannelId = synthetic.id
+        _activeLogicalSource.value = ActiveLogicalSource(channel, candidate)
+        if (host.recordingBlocksPreview(synthetic)) {
+            report(LogicalEvent.SourceFailed(channel.channelId, candidate.sourceRowId, candidate.sourceId, "recording holds preview"))
+            parkTimeshift()
+            stopExo()
+            _previewBlocked.value = true
+            return
+        }
+        ts?.let { session ->
+            if (session.channelKey == timeshiftKey(synthetic) && TimeshiftServer.isLocal(engines.exoUrl) && !engines.exoFailed) {
+                previewJob?.cancel()
+                engines.exoSetMuted(muted)
+                return
+            }
+            parkTimeshift()
+        }
+        previewJob?.cancel()
+        previewJob = scope.launch {
+            LiveStreamQuirks.awaitPersisted()
+            val source = host.sourceOf(candidate.sourceId)
+            if (blockedBySingleSession(candidate.url, synthetic)) {
+                report(LogicalEvent.SourceFailed(channel.channelId, candidate.sourceRowId, candidate.sourceId, "preview blocked by single session"))
+                return@launch
+            }
+            exoStalkerCmd = null
+            engines.setReconnectProvider(logicalLinks(candidate, source))
+            report(LogicalEvent.SourceStarted(channel.channelId, candidate.sourceRowId, candidate.sourceId))
+            exoPlay(synthetic, candidate.url, muted, request(synthetic, source))
+        }
+    }
+
+    /**
      * Tune [channel] into a Multiview tile's own [engine] — same URL, headers, overrides and Stalker
      * minting as a full-screen tune, so the grid can never drift from it. No ladder: a tile that fails
      * shows its failure. [muted] is asked when the stream starts: the sound can move to another tile
@@ -728,6 +802,7 @@ class LiveTuneController(
         }
         val synthetic = candidate.toChannelEntity(channel)
         val source = host.sourceOf(candidate.sourceId)
+        engine.reconnectUrlProvider = logicalLinks(candidate, source)
         report(LogicalEvent.SourceStarted(channel.channelId, candidate.sourceRowId, candidate.sourceId))
         engine.play(candidate.url, muted(), request(synthetic, source))
     }
@@ -744,6 +819,7 @@ class LiveTuneController(
         endWaiting()
         current = null
         logical = null
+        _activeLogicalSource.value = null
         _liveOnExo.value = false
         exoChannel?.sourceId?.let(::yieldPreview)
     }
@@ -762,6 +838,7 @@ class LiveTuneController(
 
     /** Stop ExoPlayer (the preview, or a detached stream) without touching mpv. */
     fun stopExo() {
+        if (current == null) _activeLogicalSource.value = null
         previewJob?.cancel()
         exoResolveJob?.cancel()
         exoWatchJob?.cancel()
@@ -794,6 +871,7 @@ class LiveTuneController(
         if (tuneJob?.isActive != true) endWaiting()
         current = null
         logical = null
+        _activeLogicalSource.value = null
         _liveOnExo.value = false
         stopExo()
     }
@@ -1583,18 +1661,31 @@ class LiveTuneController(
 
     /** Mints a new link for a Stalker [channel] on every reconnect; null for a channel whose address lasts. */
     private fun newLinks(channel: ChannelEntity?, source: SourceEntity?): ReconnectUrlProvider? {
-        if (channel == null || source == null || !needsResolveFor(source)) return null
-        return ReconnectUrlProvider {
+        if (channel == null || source == null || !host.needsResolve(source)) return null
+        val logicalCmd = logical?.candidates?.firstOrNull { it.sourceRowId == channel.id }?.rawUrl
+            ?: _activeLogicalSource.value?.source?.takeIf { it.sourceRowId == channel.id }?.rawUrl
+        val cmd = logicalCmd ?: channel.streamUrl
+        return reconnectProvider(source, cmd, channel.name)
+    }
+
+    /** Logical preview/tile Stalker reconnect provider: mints from the candidate's original raw command. */
+    private fun logicalLinks(candidate: ResolvedLiveSource, source: SourceEntity?): ReconnectUrlProvider? {
+        if (source == null || !host.needsResolve(source)) return null
+        val cmd = candidate.rawUrl ?: return null
+        return reconnectProvider(source, cmd, candidate.providerName ?: "logical")
+    }
+
+    private fun reconnectProvider(source: SourceEntity, cmd: String, name: String): ReconnectUrlProvider =
+        ReconnectUrlProvider {
             try {
-                host.resolve(source, channel.streamUrl)
+                host.resolve(source, cmd)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                android.util.Log.w(ENGINE_TAG, "stalker reconnect re-resolve failed '${channel.name}'", e)
+                android.util.Log.w(ENGINE_TAG, "stalker reconnect re-resolve failed '$name'", e)
                 null
             }
         }
-    }
 
     private fun request(channel: ChannelEntity, source: SourceEntity?) = LiveRequest(
         meta = host.meta(channel),
@@ -1621,7 +1712,7 @@ class LiveTuneController(
      * Stalker minting through [StreamUrlResolver]. [label] is the line under the channel name (the
      * television's "#123"); [sourceOf] lets the television read its warm playlist map.
      */
-    class CoreHost(
+    open class CoreHost(
         private val context: Context,
         private val settings: SettingsRepository,
         private val sourceDao: SourceDao,
@@ -1634,7 +1725,17 @@ class LiveTuneController(
         /** Core's `DownloadWatchGuard.holdsOnlyStream`; see [Host.downloadHoldsOnlyStream]. */
         private val downloadHolds: (Long) -> Boolean = { false },
         private val recordingHolds: (ChannelEntity) -> Boolean = { false },
+        /** Full-split logical callbacks: last-good source memory + tune events (App diagnostics/state). */
+        private val rememberGood: (suspend (channelId: Long, sourceRowId: Long, sourceId: Long, providerName: String?) -> Unit)? = null,
+        private val logicalEvent: ((LogicalEvent) -> Unit)? = null,
     ) : Host {
+        override suspend fun rememberGoodSource(channelId: Long, sourceRowId: Long, sourceId: Long, providerName: String?) {
+            rememberGood?.invoke(channelId, sourceRowId, sourceId, providerName)
+        }
+
+        override fun onLogicalTuneEvent(event: LogicalEvent) {
+            logicalEvent?.invoke(event)
+        }
         override suspend fun sourceOf(sourceId: Long): SourceEntity? =
             sourceLookup?.invoke(sourceId) ?: sourceDao.getById(sourceId)
 

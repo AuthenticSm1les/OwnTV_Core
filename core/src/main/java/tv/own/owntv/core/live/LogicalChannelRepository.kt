@@ -217,6 +217,26 @@ class LogicalChannelRepository(
         contextKey: String,
     ): Flow<Int> = observeCustomCategoryRows(profileId, active, contextKey).map { it.size }
 
+    /** Direct logical member ids of one custom category. */
+    suspend fun customCategoryMemberIds(profileId: Long, contextKey: String): List<Long> =
+        channelDao.customCategoryMemberIds(profileId, contextKey)
+
+    /** Stable logical member keys of one custom category (LIVE: `ch:<identityKey>`). */
+    suspend fun customCategoryMemberKeys(profileId: Long, contextKey: String): List<String> =
+        channelDao.customCategoryMemberKeys(profileId, contextKey)
+
+    /** Distinct logical channel count for one playlist source (never per source row). */
+    suspend fun countForSource(sourceId: Long): Int = channelDao.countChannelsForSource(sourceId)
+
+    /** Ordered logical ids snapshot for manual-order restore/relink of a folder/custom category list. */
+    suspend fun orderedChannelIds(
+        profileId: Long,
+        active: ActiveProfileSources,
+        key: LiveKey,
+        alpha: Boolean = false,
+        limit: Int = ALL_FETCH_LIMIT,
+    ): List<Long> = visibleRows(profileId, active, key, alpha = alpha, limit = limit).map { it.channel.channelId }
+
     fun favoriteCount(profileId: Long, sourceIds: List<Long>): Flow<Int> = channelDao.countFavorites(profileId, sourceIds)
     fun historyCount(profileId: Long, sourceIds: List<Long>): Flow<Int> = channelDao.countHistory(profileId, sourceIds)
     fun catchupCount(sourceIds: List<Long>): Flow<Int> = channelDao.observeCatchupCount(sourceIds)

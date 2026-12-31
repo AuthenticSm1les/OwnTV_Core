@@ -60,12 +60,18 @@ class ChannelSourceReader(
         val pinnedRow = pin?.sourceRowId ?: pin?.let { p ->
             p.sourceId?.let { sid -> assignmentDao.sourcesForChannel(channel.id).firstOrNull { it.sourceId == sid && (p.identityKey == null || it.identityKey == p.identityKey) }?.id }
         }
+        // After backup import/restore the remembered row id is cleared (source rows are rebuilt), while
+        // the portable provider sourceId survives: resolve it back to a current row when available.
+        val rememberedRow = state?.lastGoodSourceRowId ?: state?.lastGoodSourceId?.let { sid ->
+            val rows = assignmentDao.sourcesForChannel(channel.id)
+            (rows.firstOrNull { it.sourceId == sid && it.enabled } ?: rows.firstOrNull { it.sourceId == sid })?.id
+        }
         return LiveSourcePreferences(
             channelId = channel.id,
             primarySourceRowId = channel.primarySourceId,
             preferredSourceRowId = channel.preferredSourceId ?: pinnedRow,
             pinnedSourceRowId = pinnedRow,
-            rememberedSourceRowId = state?.lastGoodSourceRowId,
+            rememberedSourceRowId = rememberedRow,
             rememberedProviderSourceId = state?.lastGoodSourceId,
             rememberedAt = state?.lastGoodAt ?: 0L,
         )
