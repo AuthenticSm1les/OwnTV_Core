@@ -198,6 +198,10 @@ class LogicalChannelRepository(
     fun allCount(sourceIds: List<Long>): Flow<Int> = channelDao.countAll(sourceIds)
     fun categoryCounts(sourceIds: List<Long>) = channelDao.observeCountsByCategory(sourceIds)
 
+    suspend fun logicalEntity(channelId: Long): LogicalChannelEntity? = channelDao.getById(channelId)
+
+    suspend fun sourceEntities(channelId: Long): List<ChannelSourceEntity> = assignmentDao.sourcesForChannel(channelId)
+
     suspend fun channelRef(channelId: Long): LiveChannelRef? {
         val ch = channelDao.getById(channelId) ?: return null
         val sources = assignmentDao.sourcesForChannel(channelId)

@@ -32,6 +32,11 @@ import tv.own.owntv.core.launcher.LauncherContinuationKind
 import tv.own.owntv.core.launcher.LauncherRecommendationPlanner
 import tv.own.owntv.core.launcher.LauncherWatchNextType
 import tv.own.owntv.core.live.GuideReader
+import tv.own.owntv.core.live.LiveKey
+import tv.own.owntv.core.live.LogicalChannelRepository
+import tv.own.owntv.core.model.LiveChannelRow
+import tv.own.owntv.core.repository.activeProfileSources
+import tv.own.owntv.core.live.toChannelSourceEntity
 import tv.own.owntv.core.model.HomeConfig
 import tv.own.owntv.core.model.HomeLiveRowMode
 import tv.own.owntv.core.model.HomeRow
@@ -197,7 +202,52 @@ class HomeFeedReader(
     private val profileDao: ProfileDao,
     private val trendingDao: TrendingDao,
     private val guide: GuideReader,
+    /** Logical read model (full split Home live rails); null keeps legacy callers working. */
+    private val logicalRepo: LogicalChannelRepository? = null,
 ) {
+    /** Logical live Home rails: recent/favorites by logical id + guide slices mapped to logical rows. */
+    @Immutable
+    data class LogicalGuideSliceState(
+        val channels: List<LiveChannelRow> = emptyList(),
+        val programmes: Map<Long, List<EpgProgrammeEntity>> = emptyMap(),
+        val windowStart: Long = 0L,
+        val windowEnd: Long = 0L,
+        val now: Long = 0L,
+    )
+
+    @Immutable
+    data class LogicalHomeLiveFeed(
+        val recentLive: List<LiveChannelRow> = emptyList(),
+        val favoriteLive: List<LiveChannelRow> = emptyList(),
+        val recentGuide: LogicalGuideSliceState = LogicalGuideSliceState(),
+        val favoriteGuide: LogicalGuideSliceState = LogicalGuideSliceState(),
+    )
+
+    suspend fun loadLogicalLive(profileId: Long): LogicalHomeLiveFeed = withContext(Dispatchers.IO) {
+        val repo = logicalRepo ?: return@withContext LogicalHomeLiveFeed()
+        val sources = activeProfileSources(settings, sourceDao).first()
+        if (sources.liveSourceIds.isEmpty()) return@withContext LogicalHomeLiveFeed()
+        val recent = repo.visibleRows(profileId, sources, key = LiveKey.History, limit = RECENT_LIVE_ROW_LIMIT)
+        val favs = repo.visibleRows(profileId, sources, key = LiveKey.Favorites, limit = FAVORITE_VOD_ROW_LIMIT)
+        val now = System.currentTimeMillis()
+        val windowStart = now / HALF_HOUR_MS * HALF_HOUR_MS
+        val windowEnd = windowStart + SLICE_WINDOW_MS
+        val cust = customize.observe(profileId, MediaType.LIVE).first()
+        val shift = settings.epgOffsetMinutes.first()
+        suspend fun slice(rows: List<LiveChannelRow>): LogicalGuideSliceState {
+            if (rows.isEmpty()) return LogicalGuideSliceState(windowStart = windowStart, windowEnd = windowEnd, now = now)
+            val entities = rows.mapNotNull { repo.logicalEntity(it.channel.channelId) }
+            val sourcesByChannel = rows.associate { row ->
+                row.channel.channelId to repo.sourceEntities(row.channel.channelId)
+            }
+            return LogicalGuideSliceState(
+                channels = rows,
+                programmes = guide.slice(entities, sourcesByChannel, cust, shift, windowStart, windowEnd),
+                windowStart = windowStart, windowEnd = windowEnd, now = now,
+            )
+        }
+        LogicalHomeLiveFeed(recent, favs, slice(recent), slice(favs))
+    }
     suspend fun load(profileId: Long): HomeFeed = withContext(Dispatchers.IO) {
         coroutineScope {
             val configAsync = async { settings.homeConfig(profileId).first() }

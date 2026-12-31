@@ -120,6 +120,9 @@ class LogicalBackupTest {
         // Tombstone identity includes ck for logical records.
         val identity = userData.canonicalIdentity(fav)
         assertTrue(identity.contains("ch:n:news one"))
+        // Per-source sync snapshot also exports logical LIVE rows by ck.
+        val snapshot = userData.exportForSource(1, setOf("fav"))
+        assertTrue((0 until snapshot.length()).any { snapshot.getJSONObject(it).optString("ck") == "ch:n:news one" })
     }
 
     @Test

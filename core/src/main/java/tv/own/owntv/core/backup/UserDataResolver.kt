@@ -259,6 +259,36 @@ class UserDataResolver(
         if ("order" in kinds) contentOrderDao.exportRowsForSource(sourceId).forEach { row -> row.toJson()?.let { out.put(it) } }
         if ("sort" in kinds) seriesSortOrderDao.exportRowsForSource(sourceId).forEach { row -> row.toJson()?.let { out.put(it) } }
         if ("member" in kinds) customCategoryDao.exportRowsForSource(sourceId).forEach { row -> row.toJson()?.let { out.put(it) } }
+        // Full-split supplement: LIVE rows attached to logical channels owned by this playlist.
+        val logicalDao = logicalChannels
+        if (logicalDao != null) {
+            val ids = logicalDao.channelIdsForSource(sourceId).toSet()
+            if (ids.isNotEmpty()) {
+                val channels = logicalDao.findByIds(ids.toList()).associateBy { it.id }
+                fun record(kind: String, profileId: Long, itemId: Long, at: Long, configure: JSONObject.() -> Unit) {
+                    val ch = channels[itemId] ?: return
+                    val o = JSONObject().put("t", MediaType.LIVE.name).put("ck", CustomizeKeys.logicalChannel(ch))
+                        .put("name", ch.name).put("p", profileId).put("kind", kind).put("at", at).put("oid", itemId)
+                    o.configure()
+                    out.put(o)
+                }
+                if ("fav" in kinds) favoriteDao.getAllOnce().filter { it.mediaType == MediaType.LIVE && it.itemId in ids }.forEach {
+                    record("fav", it.profileId, it.itemId, it.addedAt) { }
+                }
+                if ("his" in kinds) historyDao.getAllOnce().filter { it.mediaType == MediaType.LIVE && it.itemId in ids }.forEach {
+                    record("his", it.profileId, it.itemId, it.watchedAt) { }
+                }
+                if ("prog" in kinds) progressDao.getAllOnce().filter { it.mediaType == MediaType.LIVE && it.itemId in ids }.forEach {
+                    record("prog", it.profileId, it.itemId, it.updatedAt) { put("pos", it.positionMs).put("dur", it.durationMs) }
+                }
+                if ("order" in kinds) contentOrderDao.getAllOnce().filter { it.mediaType == MediaType.LIVE && it.itemId in ids }.forEach {
+                    record("order", it.profileId, it.itemId, 0L) { put("ctx", it.contextKey).put("pos", it.position) }
+                }
+                if ("member" in kinds) customCategoryDao.getAllOnce().filter { it.mediaType == MediaType.LIVE && it.itemId in ids }.forEach {
+                    record("member", it.profileId, it.itemId, 0L) { put("ctx", it.contextKey).put("pos", it.position) }
+                }
+            }
+        }
         return out
     }
 

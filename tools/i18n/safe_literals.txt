@@ -308,25 +308,25 @@
 1	technical	core/src/main/java/tv/own/owntv/core/backup/DeviceIdentity.kt	SHA-256
 2	json	core/src/main/java/tv/own/owntv/core/backup/DeviceIdentity.kt	id
 2	json	core/src/main/java/tv/own/owntv/core/backup/DeviceIdentity.kt	name
-9	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	at
+10	log	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	at
 2	log	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	ch:
-4	log	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	ck
-12	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	ctx
-3	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	dur
+5	log	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	ck
+14	log	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	ctx
+4	log	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	dur
 3	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	edesc
 1	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	entries
 6	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	ep
-12	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	fav
-12	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	his
-16	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	kind
-13	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	member
-13	log	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	name
-5	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	oid
-10	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	order
+14	log	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	fav
+14	log	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	his
+17	log	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	kind
+15	log	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	member
+14	log	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	name
+6	log	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	oid
+12	log	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	order
 1	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	owntv_pending_userdata
-14	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	p
-6	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	pos
-13	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	prog
+15	log	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	p
+9	log	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	pos
+15	log	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	prog
 12	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	rid
 3	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	sdesc
 6	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	season
@@ -334,7 +334,7 @@
 9	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	sort
 14	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	src
 6	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	srid
-18	log	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	t
+19	log	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	t
 1	json	core/src/main/java/tv/own/owntv/core/backup/UserDataWriter.kt	fav
 4	json	core/src/main/java/tv/own/owntv/core/backup/UserDataWriter.kt	his
 1	json	core/src/main/java/tv/own/owntv/core/backup/UserDataWriter.kt	member
@@ -705,6 +705,7 @@
 1	technical	core/src/main/java/tv/own/owntv/core/customize/CustomizationStore.kt	${ch.sourceId}:${ch.remoteId ?: ch.name}
 1	technical	core/src/main/java/tv/own/owntv/core/customize/CustomizationStore.kt	${m.sourceId}:${m.remoteId ?: m.name}
 1	technical	core/src/main/java/tv/own/owntv/core/customize/CustomizationStore.kt	${s.sourceId}:${s.remoteId ?: s.name}
+1	technical	core/src/main/java/tv/own/owntv/core/customize/CustomizationStore.kt	ch:$identityKey
 1	technical	core/src/main/java/tv/own/owntv/core/customize/CustomizationStore.kt	ch:${ch.identityKey}
 2	technical	core/src/main/java/tv/own/owntv/core/customize/CustomizationStore.kt	cust_
 1	preference-key	core/src/main/java/tv/own/owntv/core/customize/CustomizationStore.kt	cust_${profileId}_
@@ -1764,6 +1765,7 @@
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT DISTINCT LOWER(TRIM(epgChannelId)) FROM channels WHERE epgChannelId IS NOT NULL AND epgChannelId != ''
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT DISTINCT c.* FROM channels c
 2	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT DISTINCT c.* FROM channels c WHERE
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT DISTINCT c.id FROM channels c
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT DISTINCT categoryId FROM channel_categories WHERE channelId = :channelId
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT DISTINCT s.sourceId FROM channel_sources s WHERE s.channelId = :channelId AND s.enabled = 1
 5	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT c.* FROM channels c
@@ -1778,6 +1780,7 @@
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	SELECT itemId, position FROM content_order WHERE profileId = :profileId AND mediaType = 'LIVE' AND contextKey = :contextKey
 3	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	WHERE (c.catchup = 1 OR EXISTS (SELECT 1 FROM channel_sources a WHERE a.channelId = c.id AND a.enabled = 1 AND a.catchup = 1))
 2	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	WHERE EXISTS (SELECT 1 FROM channel_categories cc WHERE cc.channelId = c.id AND cc.categoryId = :categoryId)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	WHERE EXISTS (SELECT 1 FROM channel_sources s WHERE s.channelId = c.id AND s.sourceId = :sourceId)
 4	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	WHERE EXISTS (SELECT 1 FROM channel_sources s WHERE s.channelId = c.id AND s.sourceId IN (:sourceIds) AND s.enabled = 1)
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	WHERE EXISTS (SELECT 1 FROM channel_sources s WHERE s.channelId = cc.channelId AND s.sourceId IN (:sourceIds) AND s.enabled = 1)
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/LogicalChannelDao.kt	WHERE c.epgChannelId IS NOT NULL AND c.epgChannelId != '' AND s.sourceId IN (:sourceIds)
@@ -2605,8 +2608,10 @@
 1	protocol	core/src/main/java/tv/own/owntv/core/epg/CatchupUrl.kt	xtream
 2	protocol	core/src/main/java/tv/own/owntv/core/epg/CatchupUrl.kt	yyyy-MM-dd:HH-mm
 1	log	core/src/main/java/tv/own/owntv/core/epg/EpgAutoMatcher.kt	applied=${applied.size} review=${review.size} withheld=$withheld
+1	technical	core/src/main/java/tv/own/owntv/core/epg/EpgAutoMatcher.kt	applied=${applied.size} review=${review.size} withheld=$withheld totalMs=${SystemClock.elapsedRealtime() - startedAt}
 1	log	core/src/main/java/tv/own/owntv/core/epg/EpgAutoMatcher.kt	channels=${channels.size} unmatched=${unmatched.size}
 1	log	core/src/main/java/tv/own/owntv/core/epg/EpgAutoMatcher.kt	epg_automatch candidates=${candidates.size} withProgrammes=${idsWithProgrammes.size}
+1	technical	core/src/main/java/tv/own/owntv/core/epg/EpgAutoMatcher.kt	epg_automatch logical candidates=${candidates.size} channels=${channels.size} unmatched=${unmatched.size}
 1	log	core/src/main/java/tv/own/owntv/core/epg/EpgAutoMatcher.kt	totalMs=${SystemClock.elapsedRealtime() - startedAt}
 1	empty	core/src/main/java/tv/own/owntv/core/epg/EpgDedupe.kt	\0
 1	regex	core/src/main/java/tv/own/owntv/core/epg/EpgDedupe.kt	\\s+

@@ -306,6 +306,12 @@ interface LogicalChannelDao {
     suspend fun sourceIdsForChannel(channelId: Long): List<Long>
 
     @Query(
+        "SELECT DISTINCT c.id FROM channels c " +
+            "WHERE EXISTS (SELECT 1 FROM channel_sources s WHERE s.channelId = c.id AND s.sourceId = :sourceId)",
+    )
+    suspend fun channelIdsForSource(sourceId: Long): List<Long>
+
+    @Query(
         "SELECT c.*, (SELECT COUNT(*) FROM channel_sources s WHERE s.channelId = c.id AND s.enabled = 1) AS sourceCount " +
             "FROM channels c WHERE c.id IN (:ids)",
     )

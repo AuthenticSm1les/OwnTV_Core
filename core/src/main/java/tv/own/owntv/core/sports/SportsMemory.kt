@@ -1,6 +1,7 @@
 package tv.own.owntv.core.sports
 
 import tv.own.owntv.core.database.entity.ChannelEntity
+import tv.own.owntv.core.database.entity.LogicalChannelEntity
 import tv.own.owntv.core.database.entity.matchName
 import tv.own.owntv.core.sports.model.League
 import tv.own.owntv.core.sports.model.Match
@@ -28,6 +29,12 @@ object SportsMemory {
      */
     fun remember(config: SportsConfig, match: Match, channel: ChannelEntity): SportsConfig {
         val facets = ChannelFacets.of(channel.matchName)
+        return config.copy(rememberedChannels = config.rememberedChannels + (competitionKey(match) to RememberedChannel(facets.name, facets.country)))
+    }
+
+    /** Logical overload: remember by the logical channel's provider-facing name/country (survives source rename). */
+    fun remember(config: SportsConfig, match: Match, channel: LogicalChannelEntity): SportsConfig {
+        val facets = ChannelFacets.of(channel.providerName ?: channel.name)
         return config.copy(rememberedChannels = config.rememberedChannels + (competitionKey(match) to RememberedChannel(facets.name, facets.country)))
     }
 
