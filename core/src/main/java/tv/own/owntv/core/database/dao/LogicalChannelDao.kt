@@ -23,6 +23,9 @@ data class LogicalChannelWithWatchedAt(
     val watchedAt: Long,
 )
 
+/** A logical item's manual position in one list (`content_order`, logical ids). */
+data class ItemPosition(val itemId: Long, val position: Int)
+
 /** A logical channel plus one category name, for global-search result subtitles. */
 data class LogicalChannelSearchResult(
     @Embedded val channel: LogicalChannelEntity,
@@ -69,6 +72,42 @@ interface LogicalChannelDao {
     @Query("SELECT DISTINCT categoryId FROM channel_categories WHERE channelId = :channelId")
     suspend fun categoryIds(channelId: Long): List<Long>
 
+    @Query("SELECT itemId, position FROM content_order WHERE profileId = :profileId AND mediaType = 'LIVE' AND contextKey = :contextKey")
+    suspend fun contentOrderPositions(profileId: Long, contextKey: String): List<ItemPosition>
+
+    /** Logical custom-category membership: direct members plus channels in the linked provider folders. */
+    @Query(
+        "SELECT DISTINCT c.* FROM channels c WHERE " +
+            "EXISTS (SELECT 1 FROM channel_sources s WHERE s.channelId = c.id AND s.sourceId IN (:sourceIds) AND s.enabled = 1) " +
+            "AND (EXISTS (SELECT 1 FROM custom_category_members m WHERE m.profileId = :profileId AND m.mediaType = 'LIVE' AND m.contextKey = :contextKey AND m.itemId = c.id) " +
+            "OR EXISTS (SELECT 1 FROM channel_categories cc WHERE cc.channelId = c.id AND cc.categoryId IN (:linkedCategoryIds)))",
+    )
+    suspend fun customCategoryChannels(
+        profileId: Long,
+        contextKey: String,
+        sourceIds: List<Long>,
+        linkedCategoryIds: List<Long>,
+    ): List<LogicalChannelEntity>
+
+    @Query(
+        "SELECT DISTINCT c.* FROM channels c WHERE " +
+            "EXISTS (SELECT 1 FROM channel_sources s WHERE s.channelId = c.id AND s.sourceId IN (:sourceIds) AND s.enabled = 1) " +
+            "AND (EXISTS (SELECT 1 FROM custom_category_members m WHERE m.profileId = :profileId AND m.mediaType = 'LIVE' AND m.contextKey = :contextKey AND m.itemId = c.id) " +
+            "OR EXISTS (SELECT 1 FROM channel_categories cc WHERE cc.channelId = c.id AND cc.categoryId IN (:linkedCategoryIds))) " +
+            "AND (c.id IN (SELECT rowid FROM channels_fts WHERE channels_fts MATCH :query) " +
+            "  OR c.nameKey LIKE '%' || :key || '%' " +
+            "  OR EXISTS (SELECT 1 FROM channel_aliases a WHERE a.channelId = c.id AND a.alias LIKE '%' || :key || '%')) " +
+            "ORDER BY c.nameKey ASC, c.name ASC",
+    )
+    suspend fun searchCustomCategoryChannels(
+        profileId: Long,
+        contextKey: String,
+        sourceIds: List<Long>,
+        linkedCategoryIds: List<Long>,
+        query: String,
+        key: String,
+    ): List<LogicalChannelEntity>
+
     @Query("SELECT COUNT(*) FROM channels")
     fun observeTotalCount(): Flow<Int>
 
@@ -103,7 +142,8 @@ interface LogicalChannelDao {
 
     @Query(
         "SELECT c.* FROM channels c " +
-            "WHERE c.catchup = 1 AND EXISTS (SELECT 1 FROM channel_sources s WHERE s.channelId = c.id AND s.sourceId IN (:sourceIds) AND s.enabled = 1) " +
+            "WHERE (c.catchup = 1 OR EXISTS (SELECT 1 FROM channel_sources a WHERE a.channelId = c.id AND a.enabled = 1 AND a.catchup = 1)) " +
+            "AND EXISTS (SELECT 1 FROM channel_sources s WHERE s.channelId = c.id AND s.sourceId IN (:sourceIds) AND s.enabled = 1) " +
             "ORDER BY c.nameKey ASC, c.name ASC",
     )
     fun pagingCatchup(sourceIds: List<Long>): PagingSource<Int, LogicalChannelEntity>
@@ -191,13 +231,15 @@ interface LogicalChannelDao {
     fun countHistoryExcluding(profileId: Long, sourceIds: List<Long>, excluded: List<Long>): Flow<Int>
 
     @Query(
-        "SELECT COUNT(*) FROM channels c WHERE c.catchup = 1 " +
+        "SELECT COUNT(*) FROM channels c " +
+            "WHERE (c.catchup = 1 OR EXISTS (SELECT 1 FROM channel_sources a WHERE a.channelId = c.id AND a.enabled = 1 AND a.catchup = 1)) " +
             "AND EXISTS (SELECT 1 FROM channel_sources s WHERE s.channelId = c.id AND s.sourceId IN (:sourceIds) AND s.enabled = 1)",
     )
     fun observeCatchupCount(sourceIds: List<Long>): Flow<Int>
 
     @Query(
-        "SELECT COUNT(*) FROM channels c WHERE c.catchup = 1 " +
+        "SELECT COUNT(*) FROM channels c " +
+            "WHERE (c.catchup = 1 OR EXISTS (SELECT 1 FROM channel_sources a WHERE a.channelId = c.id AND a.enabled = 1 AND a.catchup = 1)) " +
             "AND EXISTS (SELECT 1 FROM channel_sources s WHERE s.channelId = c.id AND s.sourceId IN (:sourceIds) AND s.enabled = 1) " +
             "AND NOT EXISTS (SELECT 1 FROM channel_categories cc WHERE cc.channelId = c.id AND cc.categoryId IN (:excluded))",
     )
@@ -230,6 +272,12 @@ interface LogicalChannelDao {
 
     @Query("SELECT DISTINCT LOWER(TRIM(epgChannelId)) FROM channels WHERE epgChannelId IS NOT NULL AND epgChannelId != ''")
     suspend fun allEpgChannelIds(): List<String>
+
+    @Query("SELECT * FROM channels WHERE catchup = 1 AND epgChannelId IS NOT NULL AND epgChannelId != ''")
+    suspend fun allCatchupChannels(): List<LogicalChannelEntity>
+
+    @Query("SELECT * FROM channels WHERE epgChannelId IS NOT NULL AND epgChannelId != '' AND TRIM(epgChannelId) != ''")
+    suspend fun allWithEpg(): List<LogicalChannelEntity>
 
     // --- Lookup / direct tune ---
     @Query(

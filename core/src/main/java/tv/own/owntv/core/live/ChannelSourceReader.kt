@@ -20,14 +20,47 @@ class ChannelSourceReader(
 ) {
     suspend fun preferences(channelId: Long): LiveSourcePreferences? {
         val channel = logicalChannelDao.getById(channelId) ?: return null
-        val pin = assignmentDao.pinsForChannel(channelId)
-            .firstOrNull { it.mode == ChannelSourcePinEntity.MODE_PIN }
-        val state = assignmentDao.stateForChannel(channelId)
+        return preferencesFrom(channel, assignmentDao.pinsForChannel(channelId), assignmentDao.stateForChannel(channelId))
+    }
+
+    suspend fun sourcesForChannel(channelId: Long): List<LiveSource> {
+        val channel = logicalChannelDao.getById(channelId) ?: return emptyList()
+        val prefs = preferences(channelId)
+        return sourcesForChannel(channel, prefs, assignmentDao.sourcesForChannel(channelId), assignmentDao.pinsForChannel(channelId))
+    }
+
+    /** Bulk variant for read models: returns LiveSources grouped by logical channel id (one query per batch). */
+    suspend fun sourcesForChannels(channelIds: List<Long>): Map<Long, List<LiveSource>> {
+        if (channelIds.isEmpty()) return emptyMap()
+        val channels = channelIds.chunked(500).flatMap { logicalChannelDao.findByIds(it) }.associateBy { it.id }
+        val sources = channelIds.chunked(500).flatMap { assignmentDao.sourcesForChannels(it) }.groupBy { it.channelId }
+        val pins = channelIds.chunked(500).flatMap { assignmentDao.pinsForChannels(it) }.groupBy { it.channelId }
+        val states = channelIds.chunked(500).flatMap { assignmentDao.statesForChannels(it) }.associateBy { it.channelId }
+        val playlistNames = sources.values.flatten().map { it.sourceId }.distinct()
+            .mapNotNull { id -> sourceDao.getById(id)?.let { id to it.name } }
+            .toMap()
+        val result = LinkedHashMap<Long, List<LiveSource>>(channelIds.size)
+        for (id in channelIds) {
+            val channel = channels[id] ?: continue
+            val channelPins = pins[id].orEmpty()
+            val state = states[id]
+            val prefs = preferencesFrom(channel, channelPins, state)
+            result[id] = sourcesForChannel(channel, prefs, sources[id].orEmpty(), channelPins, playlistNames)
+        }
+        return result
+    }
+
+    private suspend fun preferencesFrom(
+        channel: LogicalChannelEntity,
+        pins: List<ChannelSourcePinEntity>,
+        state: tv.own.owntv.core.database.entity.ChannelSourceStateEntity?,
+    ): LiveSourcePreferences {
+        val pin = pins.firstOrNull { it.mode == ChannelSourcePinEntity.MODE_PIN }
         val pinnedRow = pin?.sourceRowId ?: pin?.let { p ->
-            p.sourceId?.let { sid -> assignmentDao.sourcesForChannel(channelId).firstOrNull { it.sourceId == sid && (p.identityKey == null || it.identityKey == p.identityKey) }?.id }
+            p.sourceId?.let { sid -> assignmentDao.sourcesForChannel(channel.id).firstOrNull { it.sourceId == sid && (p.identityKey == null || it.identityKey == p.identityKey) }?.id }
         }
         return LiveSourcePreferences(
-            channelId = channelId,
+            channelId = channel.id,
             primarySourceRowId = channel.primarySourceId,
             preferredSourceRowId = channel.preferredSourceId ?: pinnedRow,
             pinnedSourceRowId = pinnedRow,
@@ -37,34 +70,15 @@ class ChannelSourceReader(
         )
     }
 
-    suspend fun sourcesForChannel(channelId: Long): List<LiveSource> {
-        val channel = logicalChannelDao.getById(channelId) ?: return emptyList()
-        val prefs = preferences(channelId)
-        return sourcesForChannel(channel, prefs, assignmentDao.sourcesForChannel(channelId), assignmentDao.pinsForChannel(channelId))
-    }
-
-    /** Bulk variant for read models: returns LiveSources grouped by logical channel id. */
-    suspend fun sourcesForChannels(channelIds: List<Long>): Map<Long, List<LiveSource>> {
-        if (channelIds.isEmpty()) return emptyMap()
-        val channels = logicalChannelDao.findByIds(channelIds).associateBy { it.id }
-        val sources = channelIds.chunked(500).flatMap { assignmentDao.sourcesForChannels(it) }.groupBy { it.channelId }
-        val result = LinkedHashMap<Long, List<LiveSource>>(channelIds.size)
-        for (id in channelIds) {
-            val channel = channels[id] ?: continue
-            val prefs = preferences(id)
-            result[id] = sourcesForChannel(channel, prefs, sources[id].orEmpty(), assignmentDao.pinsForChannel(id))
-        }
-        return result
-    }
-
     private suspend fun sourcesForChannel(
         channel: LogicalChannelEntity,
         prefs: LiveSourcePreferences?,
         sources: List<tv.own.owntv.core.database.entity.ChannelSourceEntity>,
         pins: List<ChannelSourcePinEntity>,
+        playlistNames: Map<Long, String>? = null,
     ): List<LiveSource> {
         val pinnedIds = pins.filter { it.mode == ChannelSourcePinEntity.MODE_PIN }.mapNotNull { it.sourceRowId }.toSet()
-        val playlistNames = sources.map { it.sourceId }.distinct()
+        val names = playlistNames ?: sources.map { it.sourceId }.distinct()
             .mapNotNull { id -> sourceDao.getById(id)?.let { id to it.name } }
             .toMap()
         return sources.map { s ->
@@ -73,11 +87,12 @@ class ChannelSourceReader(
                 sourceRowId = s.id,
                 channelId = channel.id,
                 sourceId = s.sourceId,
-                playlistName = playlistNames[s.sourceId],
+                playlistName = names[s.sourceId],
                 name = s.name,
                 providerName = s.providerName,
                 logoUrl = s.logoUrl,
                 streamUrl = s.streamUrl,
+                remoteId = s.remoteId,
                 epgChannelId = s.epgChannelId,
                 number = s.number,
                 sortOrder = s.sortOrder,

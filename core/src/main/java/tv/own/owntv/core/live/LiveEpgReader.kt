@@ -8,6 +8,8 @@ import tv.own.owntv.core.customize.SectionCustomizations
 import tv.own.owntv.core.database.dao.EpgDao
 import tv.own.owntv.core.database.dao.SourceDao
 import tv.own.owntv.core.database.entity.ChannelEntity
+import tv.own.owntv.core.database.entity.ChannelSourceEntity
+import tv.own.owntv.core.database.entity.LogicalChannelEntity
 import tv.own.owntv.core.database.entity.EpgProgrammeEntity
 import tv.own.owntv.core.epg.EpgShift
 import tv.own.owntv.core.epg.EpgSourceStore
@@ -80,22 +82,28 @@ class LiveEpgReader(
      *  changes), so it cannot be a plain HashMap — concurrent structural modification of one is
      *  undefined, up to a corrupt table or an infinite loop inside `get`. */
     private val cache = java.util.concurrent.ConcurrentHashMap<Long, CachedEpg>()
+    private val logicalCache = java.util.concurrent.ConcurrentHashMap<Long, CachedEpg>()
 
     private data class CachedRows(val at: Long, val rows: List<EpgProgrammeEntity>)
 
     /** Provider-fetched guide rows per channel, so the grid and the preview share one request. */
     private val providerRows = java.util.concurrent.ConcurrentHashMap<Long, CachedRows>()
+    private val logicalProviderRows = java.util.concurrent.ConcurrentHashMap<Long, CachedRows>()
 
     /** Drop everything cached — the global guide offset moved, and both caches hold shifted times. */
     fun clearCache() {
         cache.clear()
         providerRows.clear()
+        logicalCache.clear()
+        logicalProviderRows.clear()
     }
 
     /** Drop what is cached for one channel (its EPG match or per-channel shift changed). */
     fun invalidate(channelId: Long) {
         cache.remove(channelId)
         providerRows.remove(channelId)
+        logicalCache.remove(channelId)
+        logicalProviderRows.remove(channelId)
     }
 
     /** Now/next for [ch], cached ~5 min. Prefers a manual EPG match / stored bulk guide, then falls
@@ -433,6 +441,213 @@ class LiveEpgReader(
     // The "Match EPG" picker used to be answered from here, filtered to the profile's own sources.
     // It is now [tv.own.owntv.core.epg.GuideCandidates], which filters by no source at all — the same
     // rule every guide read already followed, and the half of it that was missing.
+
+    // --- Logical-channel guide reads (Phase 1.2/1.3): keyed by channels.id + chosen source ---
+
+    private suspend fun logicalProviderSource(
+        channel: LogicalChannelEntity,
+        sources: List<ChannelSourceEntity>,
+    ): ChannelSourceEntity? {
+        val enabled = sources.filter { it.enabled && it.remoteId != null }
+        val ordered = enabled.sortedWith(
+            compareBy<ChannelSourceEntity> { it.id != channel.primarySourceId }
+                .thenBy { it.id != channel.preferredSourceId }
+                .thenBy { it.sortOrder }
+                .thenBy { it.id },
+        )
+        return ordered.firstOrNull { src ->
+            val type = sourceDao.getById(src.sourceId)?.type
+            type == SourceType.XTREAM || type == SourceType.STALKER
+        }
+    }
+
+    /** Logical overload: now/next for a logical channel, manual EPG override and chosen source binding. */
+    suspend fun nowNext(
+        ch: LogicalChannelEntity,
+        sources: List<ChannelSourceEntity>,
+        cust: SectionCustomizations,
+        globalShiftMinutes: Int,
+    ): EpgNowNext? = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        logicalCache[ch.id]?.takeIf { cachedNowNextUsable(it.at, it.data, now) }?.let { return@withContext it.data }
+        val epgKey = cust.logicalEpgChannelId(ch, sources)?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
+        val shift = EpgShift.minutesFor(cust, ch, sources, globalShiftMinutes)
+        if (epgKey != null) {
+            val at = EpgShift.toStored(now, shift)
+            val rows = epgSourceStore.priority().resolve(epgDao.upcoming(epgKey, at, UPCOMING_LIMIT).first())
+            val nowProg = rows.onAirAt(at)
+            val future = rows.filter { it.startMs > (nowProg?.startMs ?: 0) }
+            val nextProg = future.firstOrNull()
+            if (nowProg != null || nextProg != null) {
+                val prevProg = epgDao.previousProgramme(epgKey, nowProg?.startMs ?: at)
+                val days = runCatching { epgDao.coverageDays(epgKey) }.getOrNull()?.takeIf { it > 0 }
+                fun EpgProgrammeEntity.shifted() = EpgShift.apply(this, shift).toXt()
+                val result = EpgNowNext(
+                    nowProg?.shifted(),
+                    nextProg?.shifted(),
+                    future.drop(1).take(4).map { it.shifted() },
+                    previous = prevProg?.shifted(),
+                    coverageDays = days,
+                    nowDetails = nowProg?.details,
+                )
+                logicalCache[ch.id] = CachedEpg(now, result)
+                return@withContext result
+            }
+        }
+        val provider = logicalProviderSource(ch, sources) ?: return@withContext null
+        val entries = providerEntries(provider, shift) ?: return@withContext null
+        val current = entries.firstOrNull { it.startMs <= now && it.stopMs > now }
+        val future = entries.filter { it.startMs > (current?.startMs ?: now) }.sortedBy { it.startMs }
+        val previous = entries.filter { it.stopMs <= (current?.startMs ?: now) }.maxByOrNull { it.stopMs }
+        val result = EpgNowNext(current, future.firstOrNull(), future.drop(1).take(4), previous = previous)
+        logicalCache[ch.id] = CachedEpg(now, result)
+        result
+    }
+
+    /** Logical overload: provider short-EPG rows for the chosen provider source, cached per logical channel. */
+    suspend fun providerProgrammes(
+        channel: LogicalChannelEntity,
+        sources: List<ChannelSourceEntity>,
+        cust: SectionCustomizations,
+        globalShiftMinutes: Int,
+    ): List<EpgProgrammeEntity> = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        logicalProviderRows[channel.id]?.takeIf { now - it.at < CACHE_TTL_MS }?.let { return@withContext it.rows }
+        val provider = logicalProviderSource(channel, sources) ?: return@withContext emptyList()
+        val shift = EpgShift.minutesFor(cust, channel, sources, globalShiftMinutes)
+        val key = (cust.logicalEpgChannelId(channel, sources) ?: provider.streamUrl)
+            .trim().lowercase().takeIf { it.isNotEmpty() } ?: provider.streamUrl
+        val rows = providerEntries(provider, shift).orEmpty().map {
+            EpgProgrammeEntity(
+                id = -it.startMs,
+                sourceId = provider.sourceId,
+                epgChannelId = key,
+                startMs = it.startMs,
+                stopMs = it.stopMs,
+                title = it.title,
+                description = it.description,
+            )
+        }.sortedBy { it.startMs }
+        logicalProviderRows[channel.id] = CachedRows(now, rows)
+        rows
+    }
+
+    /** Logical overload: current programme titles for a batch of logical channels (stored guide + cache). */
+    suspend fun nowPlayingFor(
+        channels: List<LogicalChannelEntity>,
+        sourcesByChannel: Map<Long, List<ChannelSourceEntity>>,
+        cust: SectionCustomizations,
+        globalShiftMinutes: Int,
+    ): Map<Long, String> = nowProgrammesFor(channels, sourcesByChannel, cust, globalShiftMinutes).mapValues { it.value.title }
+
+    /** Logical overload: current programme entries (start/stop on display clock) for a batch of channels. */
+    suspend fun nowProgrammesFor(
+        channels: List<LogicalChannelEntity>,
+        sourcesByChannel: Map<Long, List<ChannelSourceEntity>>,
+        cust: SectionCustomizations,
+        globalShiftMinutes: Int,
+    ): Map<Long, XtEpgEntry> = withContext(Dispatchers.IO) {
+        if (channels.isEmpty()) return@withContext emptyMap()
+        val now = System.currentTimeMillis()
+        val channelKeys = channels.mapNotNull { ch ->
+            val sources = sourcesByChannel[ch.id].orEmpty()
+            val key = cust.logicalEpgChannelId(ch, sources)?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
+            if (key != null) Triple(ch.id, key, EpgShift.minutesFor(cust, ch, sources, globalShiftMinutes)) else null
+        }
+        if (channelKeys.isEmpty()) return@withContext emptyMap()
+        val result = HashMap<Long, XtEpgEntry>()
+        val priority = epgSourceStore.priority()
+        for ((shift, group) in channelKeys.groupBy { it.third }) {
+            val delta = shift * 60_000L
+            val at = EpgShift.toStored(now, shift)
+            val rowsByKey = group.map { it.second }.distinct().chunked(400)
+                .flatMap { keys -> epgDao.programmeSummariesForChannels(keys, at, at + 1) }
+                .groupBy { it.epgChannelId }
+            for ((channelId, epgKey, _) in group) {
+                rowsByKey[epgKey]?.let { priority.resolve(it) }
+                    ?.firstOrNull { at in it.startMs until it.stopMs }
+                    ?.let { result[channelId] = XtEpgEntry(it.title, null, it.startMs + delta, it.stopMs + delta) }
+            }
+        }
+        for (ch in channels) {
+            if (ch.id in result) continue
+            cachedNow(ch.id, now)?.let { result[ch.id] = it }
+            if (ch.id !in result) logicalCache[ch.id]?.takeIf { cachedNowNextUsable(it.at, it.data, now) }?.data?.now
+                ?.takeIf { it.title.isNotBlank() }?.let { result[ch.id] = it.copy(description = null) }
+        }
+        result
+    }
+
+    /** Logical overload: what was on at [atMs] and what followed (stored guide only). */
+    suspend fun nowNextAt(
+        ch: LogicalChannelEntity,
+        sources: List<ChannelSourceEntity>,
+        atMs: Long,
+        cust: SectionCustomizations,
+        globalShiftMinutes: Int,
+    ): EpgNowNext? = withContext(Dispatchers.IO) {
+        val epgKey = cust.logicalEpgChannelId(ch, sources)?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
+            ?: return@withContext null
+        val shift = EpgShift.minutesFor(cust, ch, sources, globalShiftMinutes)
+        val at = EpgShift.toStored(atMs, shift)
+        val rows = epgSourceStore.priority().resolve(epgDao.upcoming(epgKey, at, UPCOMING_LIMIT).first())
+        val playing = rows.onAirAt(at)
+        val then = rows.firstOrNull { it.startMs > (playing?.startMs ?: 0) }
+        if (playing == null && then == null) return@withContext null
+        fun EpgProgrammeEntity.shifted() = EpgShift.apply(this, shift).toXt()
+        EpgNowNext(playing?.shifted(), then?.shifted())
+    }
+
+    /**
+     * Logical catch-up list: only archive-capable active sources of the logical channel qualify, and
+     * the window is the widest archive among them (not the logical union blindly).
+     */
+    suspend fun catchupProgrammes(
+        ch: LogicalChannelEntity,
+        sources: List<ChannelSourceEntity>,
+        cust: SectionCustomizations,
+        globalShiftMinutes: Int,
+        liveSourceIds: List<Long>,
+    ): List<EpgProgrammeEntity> = withContext(Dispatchers.IO) {
+        val archive = sources.filter {
+            it.enabled && it.catchup && (liveSourceIds.isEmpty() || it.sourceId in liveSourceIds)
+        }
+        if (archive.isEmpty()) return@withContext emptyList()
+        val epgKey = cust.logicalEpgChannelId(ch, sources)?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
+            ?: return@withContext emptyList()
+        val now = System.currentTimeMillis()
+        val maxDays = archive.maxOf { it.catchupDays }
+        val windowMs = (CatchupWindow.days(maxDays) * 24L * 60 * 60 * 1000).coerceAtMost(CATCHUP_LOOKBACK_CAP_MS)
+        val shift = EpgShift.minutesFor(cust, ch, sources, globalShiftMinutes)
+        val at = EpgShift.toStored(now, shift)
+        epgSourceStore.priority().resolve(epgDao.programmesForChannel(epgKey, at - windowMs, at + 60 * 60 * 1000))
+            .filter { it.startMs <= at }
+            .sortedByDescending { it.startMs }
+            .take(80)
+            .map { EpgShift.apply(it, shift) }
+    }
+
+    /** Logical overload: next guide entry after [afterStopMs], bounded by the continuation gap. */
+    suspend fun programmeAfter(
+        ch: LogicalChannelEntity,
+        sources: List<ChannelSourceEntity>,
+        afterStopMs: Long,
+        cust: SectionCustomizations,
+        globalShiftMinutes: Int,
+        liveSourceIds: List<Long>,
+    ): EpgProgrammeEntity? = withContext(Dispatchers.IO) {
+        val archive = sources.filter {
+            it.enabled && it.catchup && (liveSourceIds.isEmpty() || it.sourceId in liveSourceIds)
+        }
+        if (archive.isEmpty()) return@withContext null
+        val epgKey = cust.logicalEpgChannelId(ch, sources)?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
+            ?: return@withContext null
+        val shift = EpgShift.minutesFor(cust, ch, sources, globalShiftMinutes)
+        val from = EpgShift.toStored(afterStopMs, shift)
+        epgSourceStore.priority().resolve(epgDao.programmesForChannel(epgKey, from, from + NEXT_PROGRAMME_GAP_CAP_MS))
+            .firstOrNull { it.startMs >= from }
+            ?.let { EpgShift.apply(it, shift) }
+    }
 
     /** The programme airing at [at] in start-ordered rows: the latest to have started, if two overlap. */
     private fun List<EpgProgrammeEntity>.onAirAt(at: Long): EpgProgrammeEntity? =

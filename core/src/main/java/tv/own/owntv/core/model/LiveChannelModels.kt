@@ -26,6 +26,26 @@ data class LiveChannelRef(
     val catchupDays: Int = 0,
 )
 
+/**
+ * A visible logical-channel row for lists: the channel ref plus its sources, the source selected for
+ * preview/next action, resolved guide key, catch-up indicator and compact source badges. Built by
+ * LogicalChannelRepository; the UI never sees source rows as list identity.
+ */
+@Immutable
+data class LiveChannelRow(
+    val channel: LiveChannelRef,
+    val sources: List<LiveSource> = emptyList(),
+    val selectedPreviewSource: LiveSource? = null,
+    val epgChannelId: String? = null,
+    val catchUpAvailable: Boolean = false,
+    val catchUpDays: Int = 0,
+    val badges: List<String> = emptyList(),
+    val categories: Set<Long> = emptySet(),
+) {
+    val sourceCount: Int get() = channel.sourceCount
+    val selectedSource: LiveSource? get() = selectedPreviewSource
+}
+
 /** One playable source row of a logical channel, with the selection flags the Sources UI/planner read. */
 @Immutable
 data class LiveSource(
@@ -37,6 +57,8 @@ data class LiveSource(
     val providerName: String? = null,
     val logoUrl: String? = null,
     val streamUrl: String,
+    /** Provider stream/channel id (Xtream stream_id / Stalker ch_id) — needed for catch-up/Stalker resolve. */
+    val remoteId: String? = null,
     val epgChannelId: String? = null,
     val number: Int? = null,
     val sortOrder: Int = 0,

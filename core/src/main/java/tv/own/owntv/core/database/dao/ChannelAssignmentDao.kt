@@ -102,6 +102,9 @@ interface ChannelAssignmentDao {
     @Query("SELECT * FROM channel_source_pins WHERE channelId = :channelId ORDER BY rank ASC, id ASC")
     suspend fun pinsForChannel(channelId: Long): List<ChannelSourcePinEntity>
 
+    @Query("SELECT * FROM channel_source_pins WHERE channelId IN (:channelIds) ORDER BY channelId ASC, rank ASC, id ASC")
+    suspend fun pinsForChannels(channelIds: List<Long>): List<ChannelSourcePinEntity>
+
     @Query(
         "SELECT * FROM channel_source_pins WHERE mode = :mode AND (" +
             "sourceRowId = :sourceRowId OR (sourceId = :sourceId AND identityKey IN (:identityKeys))) " +
@@ -169,6 +172,9 @@ interface ChannelAssignmentDao {
     // --- remembered source state ---
     @Query("SELECT * FROM channel_source_state WHERE channelId = :channelId")
     suspend fun stateForChannel(channelId: Long): ChannelSourceStateEntity?
+
+    @Query("SELECT * FROM channel_source_state WHERE channelId IN (:channelIds)")
+    suspend fun statesForChannels(channelIds: List<Long>): List<ChannelSourceStateEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertState(state: ChannelSourceStateEntity)

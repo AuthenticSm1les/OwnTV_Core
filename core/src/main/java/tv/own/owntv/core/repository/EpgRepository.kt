@@ -21,7 +21,9 @@ import tv.own.owntv.core.backup.AddressSecrets
 import tv.own.owntv.core.database.BulkInsertHelper
 import tv.own.owntv.core.customize.CustomizationStore
 import tv.own.owntv.core.customize.SectionCustomizations
+import tv.own.owntv.core.customize.CustomizeKeys
 import tv.own.owntv.core.database.dao.ChannelDao
+import tv.own.owntv.core.database.dao.LogicalChannelDao
 import tv.own.owntv.core.database.dao.EpgDao
 import tv.own.owntv.core.model.MediaType
 import tv.own.owntv.core.settings.SettingsRepository
@@ -59,6 +61,8 @@ class EpgRepository(
     private val bulkInsertHelper: BulkInsertHelper,
     private val sourceDao: tv.own.owntv.core.database.dao.SourceDao,
     private val stalkerEpg: tv.own.owntv.core.stalker.StalkerEpgLoader,
+    /** Logical-channel guide ids/matches (Phase 1.2/1.3); optional for legacy test constructors. */
+    private val logicalChannelDao: LogicalChannelDao? = null,
 ) {
 
     /** Where a source's downloaded XMLTV is cached, so a later smart-match can top up programmes from it
@@ -133,6 +137,7 @@ class EpgRepository(
         val ids = HashSet<String>()
         try {
             channelDao.allEpgChannelIds().forEach { ids.add(it) } // already lower+trim from SQL
+            logicalChannelDao?.allEpgChannelIds()?.forEach { ids.add(it) }
         } catch (c: CancellationException) {
             throw c
         } catch (e: NoProgrammesInWindowException) {
@@ -181,10 +186,23 @@ class EpgRepository(
             ch.epgChannelId?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }?.let(ids::add)
         }
         try {
+            logicalChannelDao?.allCatchupChannels()?.forEach { ch ->
+                ch.epgChannelId?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }?.let(ids::add)
+            }
             for (profile in db.profileDao().getAllOnce()) {
-                val resolver = customize.observe(profile.id, MediaType.LIVE).first().epgMatchResolver
+                val cust = customize.observe(profile.id, MediaType.LIVE).first()
+                val resolver = cust.epgMatchResolver
                 catchupChannels.forEach { ch ->
                     resolver.epgIdFor(ch)?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }?.let(ids::add)
+                }
+                // Logical channel manual EPG keys (`ch:<identityKey>`), plus source variant keys (`v:...`).
+                logicalChannelDao?.allCatchupChannels()?.forEach { ch ->
+                    cust.epgMatches[CustomizeKeys.logicalChannel(ch)]?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }?.let(ids::add)
+                }
+                cust.epgMatches.forEach { (key, epgId) ->
+                    if (key.startsWith("ch:") || key.startsWith("v:")) {
+                        epgId.trim().lowercase().takeIf { it.isNotEmpty() }?.let(ids::add)
+                    }
                 }
             }
         } catch (c: CancellationException) {

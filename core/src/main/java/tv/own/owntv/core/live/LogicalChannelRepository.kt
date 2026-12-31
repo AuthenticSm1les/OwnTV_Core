@@ -1,32 +1,41 @@
 package tv.own.owntv.core.live
 
 import androidx.paging.PagingSource
+import androidx.paging.PagingState
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import tv.own.owntv.core.content.AdultCategoryClassifier
 import tv.own.owntv.core.content.SearchReader
 import tv.own.owntv.core.customize.CustomizationStore
+import tv.own.owntv.core.customize.CustomizeKeys
 import tv.own.owntv.core.customize.SectionCustomizations
 import tv.own.owntv.core.database.dao.CategoryDao
 import tv.own.owntv.core.database.dao.ChannelAssignmentDao
 import tv.own.owntv.core.database.dao.LogicalChannelDao
 import tv.own.owntv.core.database.dao.ProfileDao
 import tv.own.owntv.core.database.entity.ChannelSourceEntity
+import tv.own.owntv.core.database.entity.ContentOrderEntity
 import tv.own.owntv.core.database.entity.LogicalChannelEntity
 import tv.own.owntv.core.database.entity.nameKeyOf
 import tv.own.owntv.core.model.LiveChannelRef
+import tv.own.owntv.core.model.LiveChannelRow
 import tv.own.owntv.core.model.LiveSource
 import tv.own.owntv.core.model.LiveSourcePreferences
 import tv.own.owntv.core.model.MediaType
 import tv.own.owntv.core.repository.ActiveProfileSources
 
 /**
- * Logical-channel read model for the app's next phase (Phase 1.2): lists/search/lookups return one
- * [LiveChannelRef] per user-facing channel, with active-playlist visibility and the profile's
- * hidden items/categories, kids filter and PIN-sealed categories applied once here instead of in
- * each screen. Sources and selection memory are exposed separately via [ChannelSourceReader].
+ * Logical-channel read model (full split Phase 1.2/1.3): lists, paging, counts, search, custom
+ * categories/linked folders, manual order, direct-tune/EPG/category lookups and guide row candidates
+ * all return one row per logical channel with active-playlist and profile visibility applied once.
+ * Sources stay [LiveSource] lists inside [LiveChannelRow]; UI never treats a source row as identity.
  *
- * TODO(fullsplit): custom-category lists still go through legacy CustomCategoryDao until Phase 1.4;
- * `LiveKey.Custom` returns empty here rather than leaking source rows.
+ * Ordering notes:
+ * - `alpha=false` uses the provider/playlist order stored on the logical channel (`sortOrder,name`);
+ *   `alpha=true` uses `nameKey,name`.
+ * - A list with manual `content_order` rows (logical ids) keeps moved rows at their saved slot and
+ *   lets the rest follow the natural order around them, matching the legacy slot algorithm.
+ * - Hidden/sealed/kids category filtering runs after candidate loading and before pagination/slicing.
  */
 class LogicalChannelRepository(
     private val channelDao: LogicalChannelDao,
@@ -53,10 +62,93 @@ class LogicalChannelRepository(
     private suspend fun <T : Any> PagingSource<Int, T>.fetch(limit: Int): List<T> =
         (load(PagingSource.LoadParams.Refresh(0, limit.coerceAtLeast(1), false)) as? PagingSource.LoadResult.Page<Int, T>)?.data.orEmpty()
 
+    private suspend fun contextKeyFor(key: LiveKey?): String? = when (key) {
+        is LiveKey.Custom -> key.id
+        LiveKey.Favorites -> ContentOrderEntity.FAV_CONTEXT
+        is LiveKey.Folder -> categoryDao.getById(key.id)?.let { CustomizeKeys.category(it) }
+        else -> null
+    }
+
     /**
-     * Visible logical channels for [active]'s active playlists, keyed on [key], optional [query]
-     * (logical FTS + aliases + substring), [alpha] order for All/Folder, bounded by [limit].
+     * Visible logical rows for [active]'s active playlists. [query] searches logical FTS + aliases +
+     * name substring; [key] selects All / Folder / Favorites / History / Catch-up / Custom list.
      */
+    suspend fun visibleRows(
+        profileId: Long,
+        active: ActiveProfileSources,
+        key: LiveKey? = null,
+        query: String? = null,
+        alpha: Boolean = false,
+        limit: Int = 500,
+    ): List<LiveChannelRow> {
+        val sourceIds = active.liveSourceIds
+        if (sourceIds.isEmpty() || profileId < 0) return emptyList()
+        val vis = visibility(profileId, sourceIds)
+        val q = query?.trim().orEmpty()
+        val linked = if (key is LiveKey.Custom) vis.cust.foldersOf(key.id) else emptyList()
+        val linkedIds = linked.ifEmpty { listOf(-1L) }
+        val fetchLimit = if (q.isNotEmpty()) SEARCH_FETCH_LIMIT else ALL_FETCH_LIMIT
+        val candidates: List<LogicalChannelEntity> = if (q.isNotEmpty()) {
+            val fts = SearchReader.ftsQuery(q) ?: ""
+            val nameKey = nameKeyOf(q)
+            if (key is LiveKey.Custom) {
+                channelDao.searchCustomCategoryChannels(profileId, key.id, sourceIds, linkedIds, fts, nameKey)
+            } else {
+                channelDao.searchList(fts, nameKey, sourceIds, fetchLimit)
+            }
+        } else when (key) {
+            is LiveKey.Custom -> channelDao.customCategoryChannels(profileId, key.id, sourceIds, linkedIds)
+            is LiveKey.Folder -> if (alpha) channelDao.pagingByCategoryAlpha(key.id).fetch(fetchLimit)
+            else channelDao.pagingByCategory(key.id).fetch(fetchLimit)
+            LiveKey.Favorites -> channelDao.pagingFavorites(profileId, sourceIds).fetch(fetchLimit)
+            LiveKey.History -> channelDao.pagingHistory(profileId, sourceIds).fetch(fetchLimit)
+            LiveKey.Catchup -> channelDao.pagingCatchup(sourceIds).fetch(fetchLimit)
+            LiveKey.All, null -> if (alpha) channelDao.pagingAllAlpha(sourceIds).fetch(fetchLimit)
+            else channelDao.pagingAllBySort(sourceIds).fetch(fetchLimit)
+        }
+        if (candidates.isEmpty()) return emptyList()
+        val ids = candidates.map { it.id }.distinct()
+        val links = channelDao.categoryLinks(ids).groupBy({ it.channelId }, { it.categoryId })
+        val rawSources = ids.chunked(500).flatMap { assignmentDao.sourcesForChannels(it) }.groupBy { it.channelId }
+        val liveSources = sourceReader.sourcesForChannels(ids)
+        val visible = candidates.mapNotNull { ch ->
+            val channelSources = rawSources[ch.id].orEmpty()
+            if (channelSources.none { it.enabled && it.sourceId in vis.sourceIds }) return@mapNotNull null
+            val keys = channelSources.flatMap { it.legacyItemKeys() }.toSet()
+            val categories = links[ch.id].orEmpty().toSet()
+            if (!isLogicalChannelVisible(ch, categories, keys, vis.cust, vis.hiddenCategoryIds, key)) return@mapNotNull null
+            val sources = liveSources[ch.id].orEmpty()
+            val enabled = sources.filter { it.enabled }.ifEmpty { sources }
+            val selected = enabled.firstOrNull { it.isPinned }
+                ?: enabled.firstOrNull { it.isPreferred }
+                ?: enabled.firstOrNull { it.isPrimary }
+                ?: enabled.firstOrNull { it.isRememberedGood }
+                ?: enabled.firstOrNull()
+            val epg = vis.cust.logicalEpgChannelId(ch, channelSources)
+            val catchupSources = sources.filter { it.enabled && it.catchup }
+            val displayName = vis.cust.logicalDisplayName(ch, keys)
+            LiveChannelRow(
+                channel = ch.toRef(displayName, epg, channelSources),
+                sources = sources,
+                selectedPreviewSource = selected,
+                epgChannelId = epg,
+                catchUpAvailable = catchupSources.isNotEmpty(),
+                catchUpDays = catchupSources.maxOfOrNull { it.catchupDays } ?: 0,
+                badges = sourceBadges(sources),
+                categories = categories,
+            )
+        }
+        val natural = if (key is LiveKey.Custom) {
+            if (alpha) visible.sortedWith(compareBy({ it.channel.name.lowercase() }, { it.channel.channelId }))
+            else visible.sortedWith(compareBy({ it.channel.sortOrder }, { it.channel.name.lowercase() }, { it.channel.channelId }))
+        } else visible
+        val contextKey = contextKeyFor(key)
+        val positions = if (contextKey != null) channelDao.contentOrderPositions(profileId, contextKey).associate { it.itemId to it.position } else emptyMap()
+        val ordered = orderWithManualPositions(natural, positions)
+        return ordered.take(limit)
+    }
+
+    /** Visible logical channels (refs only) for [active]'s active playlists. */
     suspend fun visibleChannels(
         profileId: Long,
         active: ActiveProfileSources,
@@ -64,41 +156,47 @@ class LogicalChannelRepository(
         query: String? = null,
         alpha: Boolean = false,
         limit: Int = 500,
-    ): List<LiveChannelRef> {
-        val sourceIds = active.liveSourceIds
-        if (sourceIds.isEmpty() || profileId < 0) return emptyList()
-        val vis = visibility(profileId, sourceIds)
-        val q = query?.trim().orEmpty()
-        val candidates: List<LogicalChannelEntity> = if (q.isNotEmpty()) {
-            val fts = SearchReader.ftsQuery(q)
-            if (fts != null) channelDao.searchList(fts, nameKeyOf(q), sourceIds, limit)
-            else channelDao.searchList("", nameKeyOf(q), sourceIds, limit)
-        } else when (key) {
-            is LiveKey.Folder -> if (alpha) channelDao.pagingByCategoryAlpha(key.id).fetch(limit)
-            else channelDao.pagingByCategory(key.id).fetch(limit)
-            LiveKey.Favorites -> channelDao.pagingFavorites(profileId, sourceIds).fetch(limit)
-            LiveKey.History -> channelDao.pagingHistory(profileId, sourceIds).fetch(limit)
-            LiveKey.Catchup -> channelDao.pagingCatchup(sourceIds).fetch(limit)
-            is LiveKey.Custom -> emptyList()
-            LiveKey.All, null -> if (alpha) channelDao.pagingAllAlpha(sourceIds).fetch(limit)
-            else channelDao.pagingAllBySort(sourceIds).fetch(limit)
+    ): List<LiveChannelRef> = visibleRows(profileId, active, key, query, alpha, limit).map { it.channel }
+
+    /** PagingSource of logical rows with visibility/manual-order applied; pages are offset-keyed windows. */
+    fun paging(
+        profileId: Long,
+        active: ActiveProfileSources,
+        key: LiveKey? = null,
+        query: String? = null,
+        alpha: Boolean = false,
+    ): PagingSource<Int, LiveChannelRow> = object : PagingSource<Int, LiveChannelRow>() {
+        override suspend fun load(params: PagingSource.LoadParams<Int>): PagingSource.LoadResult<Int, LiveChannelRow> {
+            val offset = params.key ?: 0
+            return try {
+                val all = visibleRows(profileId, active, key, query, alpha, limit = ALL_FETCH_LIMIT)
+                val page = all.drop(offset).take(params.loadSize)
+                PagingSource.LoadResult.Page(
+                    data = page,
+                    prevKey = if (offset > 0) (offset - params.loadSize).coerceAtLeast(0) else null,
+                    nextKey = if (offset + page.size < all.size) offset + page.size else null,
+                )
+            } catch (e: Exception) {
+                PagingSource.LoadResult.Error(e)
+            }
         }
-        if (candidates.isEmpty()) return emptyList()
-        val ids = candidates.map { it.id }
-        val links = channelDao.categoryLinks(ids).groupBy({ it.channelId }, { it.categoryId })
-        val sources = ids.chunked(500).flatMap { assignmentDao.sourcesForChannels(it) }.groupBy { it.channelId }
-        return candidates.mapNotNull { ch ->
-            val channelSources = sources[ch.id].orEmpty()
-            val keys = channelSources.flatMap { it.legacyItemKeys() }.toSet()
-            val categories = links[ch.id].orEmpty().toSet()
-            if (!isLogicalChannelVisible(ch, categories, keys, vis.cust, vis.hiddenCategoryIds, key)) return@mapNotNull null
-            ch.toRef(
-                displayName = vis.cust.logicalDisplayName(ch, keys),
-                epg = vis.cust.logicalEpgChannelId(ch, channelSources),
-                sources = channelSources,
-            )
-        }.take(limit)
+
+        override fun getRefreshKey(state: PagingState<Int, LiveChannelRow>): Int? = null
     }
+
+    /** Visible row count for a key/query (visibility applied, not just raw DAO counts). */
+    suspend fun countVisible(
+        profileId: Long,
+        active: ActiveProfileSources,
+        key: LiveKey? = null,
+        query: String? = null,
+    ): Int = visibleRows(profileId, active, key, query, limit = ALL_FETCH_LIMIT).size
+
+    fun favoriteCount(profileId: Long, sourceIds: List<Long>): Flow<Int> = channelDao.countFavorites(profileId, sourceIds)
+    fun historyCount(profileId: Long, sourceIds: List<Long>): Flow<Int> = channelDao.countHistory(profileId, sourceIds)
+    fun catchupCount(sourceIds: List<Long>): Flow<Int> = channelDao.observeCatchupCount(sourceIds)
+    fun allCount(sourceIds: List<Long>): Flow<Int> = channelDao.countAll(sourceIds)
+    fun categoryCounts(sourceIds: List<Long>) = channelDao.observeCountsByCategory(sourceIds)
 
     suspend fun channelRef(channelId: Long): LiveChannelRef? {
         val ch = channelDao.getById(channelId) ?: return null
@@ -110,9 +208,58 @@ class LogicalChannelRepository(
         )
     }
 
+    suspend fun channelRow(profileId: Long, channelId: Long): LiveChannelRow? {
+        val ch = channelDao.getById(channelId) ?: return null
+        val cust = customize.observeVisible(profileId, MediaType.LIVE).first()
+        val raw = assignmentDao.sourcesForChannel(channelId)
+        val live = sourceReader.sourcesForChannel(channelId)
+        val keys = raw.flatMap { it.legacyItemKeys() }.toSet()
+        val enabled = live.filter { it.enabled }.ifEmpty { live }
+        val selected = enabled.firstOrNull { it.isPreferred } ?: enabled.firstOrNull { it.isPrimary } ?: enabled.firstOrNull()
+        val epg = cust.logicalEpgChannelId(ch, raw)
+        val catchup = live.filter { it.enabled && it.catchup }
+        return LiveChannelRow(
+            channel = ch.toRef(cust.logicalDisplayName(ch, keys), epg, raw),
+            sources = live,
+            selectedPreviewSource = selected,
+            epgChannelId = epg,
+            catchUpAvailable = catchup.isNotEmpty(),
+            catchUpDays = catchup.maxOfOrNull { it.catchupDays } ?: 0,
+            badges = sourceBadges(live),
+            categories = channelDao.categoryIds(channelId).toSet(),
+        )
+    }
+
+    /** Visible guide candidate rows (channels with an EPG binding unless [includeWithoutGuide]). */
+    suspend fun guideRows(
+        profileId: Long,
+        active: ActiveProfileSources,
+        includeWithoutGuide: Boolean = false,
+        query: String? = null,
+        limit: Int = 500,
+    ): List<LiveChannelRow> = visibleRows(profileId, active, LiveKey.All, query, alpha = false, limit = limit)
+        .filter { includeWithoutGuide || !it.epgChannelId.isNullOrEmpty() }
+
     /** Unfiltered direct-tune lookup by logical channel number across [sourceIds]. */
     suspend fun lookupByNumber(sourceIds: List<Long>, number: Int): List<LiveChannelRef> =
         channelDao.findByNumber(sourceIds, number).mapNotNull { channelRef(it.id) }
+
+    suspend fun lookupRowsByNumber(sourceIds: List<Long>, number: Int): List<LiveChannelRow> =
+        channelDao.findByNumber(sourceIds, number).mapNotNull { ch ->
+            val sources = assignmentDao.sourcesForChannel(ch.id)
+            val live = sourceReader.sourcesForChannel(ch.id)
+            val epg = ch.epgChannelId ?: sources.firstNotNullOfOrNull { src -> src.epgChannelId?.takeIf { it.isNotBlank() } }
+            LiveChannelRow(
+                channel = ch.toRef(ch.name, epg, sources),
+                sources = live,
+                selectedPreviewSource = live.filter { it.enabled }.firstOrNull { it.isPreferred || it.isPrimary } ?: live.firstOrNull(),
+                epgChannelId = epg,
+                catchUpAvailable = live.any { it.enabled && it.catchup },
+                catchUpDays = live.filter { it.enabled && it.catchup }.maxOfOrNull { it.catchupDays } ?: 0,
+                badges = sourceBadges(live),
+                categories = channelDao.categoryIds(ch.id).toSet(),
+            )
+        }
 
     /** EPG lookup by explicit per-source or logical guide ids. */
     suspend fun lookupByEpg(sourceIds: List<Long>, epgKeys: List<String>): List<LiveChannelRef> =
@@ -152,6 +299,33 @@ class LogicalChannelRepository(
         return isLogicalChannelVisible(ch, categories, keys, vis.cust, vis.hiddenCategoryIds, key)
     }
 
+    private fun sourceBadges(sources: List<LiveSource>): List<String> = buildList {
+        sources.filter { it.enabled }.forEach { source ->
+            source.playlistName?.takeIf { it.isNotBlank() }?.let { if (it !in this) add(it) }
+            ProviderTags.parse(source.providerName ?: source.name).tags.forEach { tag ->
+                val label = tag.takeIf { it.isNotBlank() } ?: return@forEach
+                if (label !in this && size < 4) add(label)
+            }
+        }
+    }.take(4)
+
+    private fun orderWithManualPositions(
+        rows: List<LiveChannelRow>,
+        positions: Map<Long, Int>,
+    ): List<LiveChannelRow> {
+        if (positions.isEmpty()) return rows
+        data class Slot(val row: LiveChannelRow, val slot: Int, val group: Int, val tie: Int)
+        val moved = rows.filter { it.channel.channelId in positions }
+            .sortedWith(compareBy({ positions.getValue(it.channel.channelId) }, { it.channel.channelId }))
+            .mapIndexed { index, row ->
+                val pos = positions.getValue(row.channel.channelId)
+                Slot(row, pos - index, group = 0, tie = pos)
+            }
+        val rest = rows.filter { it.channel.channelId !in positions }
+            .mapIndexed { index, row -> Slot(row, index, group = 1, tie = 0) }
+        return (moved + rest).sortedWith(compareBy({ it.slot }, { it.group }, { it.tie })).map { it.row }
+    }
+
     private fun LogicalChannelEntity.toRef(
         displayName: String,
         epg: String?,
@@ -171,4 +345,9 @@ class LogicalChannelRepository(
         catchup = catchup,
         catchupDays = catchupDays,
     )
+
+    private companion object {
+        const val ALL_FETCH_LIMIT = 10_000
+        const val SEARCH_FETCH_LIMIT = 5_000
+    }
 }

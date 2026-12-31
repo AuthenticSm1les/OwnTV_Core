@@ -106,6 +106,7 @@ val dataModule = module {
     single { tv.own.owntv.core.categorylock.PlayingFileCategory() }
     single { CustomizationStore(androidContext(), get()) }
     single { tv.own.owntv.core.live.ChannelSourceReader(get(), get(), get()) }
+    single { tv.own.owntv.core.live.LiveSourceResolver(get(), get()) }
     single { tv.own.owntv.core.live.LogicalChannelRepository(get(), get(), get(), get(), get(), get()) }
     single { tv.own.owntv.core.customize.LockedNotificationTitles(get(), get(), get(), get(), get(), get()) }
     single { tv.own.owntv.core.epg.EpgSourceStore(androidContext(), get<tv.own.owntv.core.settings.SettingsRepository>()::forgetEpgSource) }
@@ -388,6 +389,7 @@ val dataModule = module {
             bulkInsertHelper = get(),
             sourceDao = get(),
             stalkerEpg = get(),
+            logicalChannelDao = get(),
         )
     }
     single { tv.own.owntv.core.epg.ArchiveGuideFiller(get()) }

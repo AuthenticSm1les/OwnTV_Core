@@ -5,6 +5,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -21,6 +22,8 @@ import tv.own.owntv.core.database.entity.CategoryEntity
 import tv.own.owntv.core.database.entity.ChannelAliasEntity
 import tv.own.owntv.core.database.entity.ChannelCategoryEntity
 import tv.own.owntv.core.database.entity.ChannelSourceEntity
+import tv.own.owntv.core.database.entity.ContentOrderEntity
+import tv.own.owntv.core.database.entity.CustomCategoryMemberEntity
 import tv.own.owntv.core.database.entity.FavoriteEntity
 import tv.own.owntv.core.database.entity.LogicalChannelEntity
 import tv.own.owntv.core.database.entity.ProfileEntity
@@ -86,7 +89,7 @@ class LogicalChannelRepositoryTest {
         ).single()
 
         sSport = db.channelAssignmentDao().insertSource(ChannelSourceEntity(channelId = sport, sourceId = 1, remoteId = "r1", name = "Sport One", streamUrl = "u1", epgChannelId = "sport.epg", number = 10, sortOrder = 1))
-        sNews = db.channelAssignmentDao().insertSource(ChannelSourceEntity(channelId = news, sourceId = 2, remoteId = "r2", name = "News One", streamUrl = "u2", epgChannelId = "news.epg", number = 20, sortOrder = 2))
+        sNews = db.channelAssignmentDao().insertSource(ChannelSourceEntity(channelId = news, sourceId = 2, remoteId = "r2", name = "News One", streamUrl = "u2", epgChannelId = "news.epg", number = 20, sortOrder = 2, catchup = true, catchupDays = 2))
         sAdult = db.channelAssignmentDao().insertSource(ChannelSourceEntity(channelId = adult, sourceId = 2, remoteId = "r3", name = "Adult", streamUrl = "u3", number = 30))
         db.channelAssignmentDao().insertSource(ChannelSourceEntity(channelId = union, sourceId = 2, remoteId = "r4", name = "Union", streamUrl = "u4", sortOrder = 3))
         db.channelAssignmentDao().insertCategories(
@@ -180,6 +183,73 @@ class LogicalChannelRepositoryTest {
         val both = repo.sources(sportCh)
         assertEquals(2, both.size)
         assertEquals(1, both.count { it.isPrimary })
+    }
+
+    @Test
+    fun `custom category lists logical members plus linked folders with manual order`() = runBlocking {
+        val custom = customize.createCustomCategory(1, MediaType.LIVE, "Mine").id
+        val sportCh = db.logicalChannelDao().findByIdentityKey("n:sport one")!!.id
+        val newsCh = db.logicalChannelDao().findByIdentityKey("n:news one")!!.id
+        val unionCh = db.logicalChannelDao().findByIdentityKey("n:union")!!.id
+        // Linked provider folder Sport contains sportCh; direct membership adds newsCh.
+        customize.setFolderLinked(1, MediaType.LIVE, custom, "1:11", linked = true)
+        db.customCategoryDao().insertAll(
+            listOf(
+                CustomCategoryMemberEntity(profileId = 1, mediaType = MediaType.LIVE, contextKey = custom, itemId = newsCh, position = 0),
+                CustomCategoryMemberEntity(profileId = 1, mediaType = MediaType.LIVE, contextKey = custom, itemId = unionCh, position = 1),
+            ),
+        )
+        val rows = repo.visibleRows(1, activeFor(), key = LiveKey.Custom(custom), alpha = false)
+        assertEquals(setOf(sportCh, newsCh, unionCh), rows.map { it.channel.channelId }.toSet())
+
+        // Manual order (logical content_order) on the custom list: union first, news second, sport last.
+        db.contentOrderDao().insertAll(
+            listOf(
+                ContentOrderEntity(profileId = 1, mediaType = MediaType.LIVE, contextKey = custom, itemId = unionCh, position = 0),
+                ContentOrderEntity(profileId = 1, mediaType = MediaType.LIVE, contextKey = custom, itemId = newsCh, position = 1),
+            ),
+        )
+        val ordered = repo.visibleRows(1, activeFor(), key = LiveKey.Custom(custom), alpha = false).map { it.channel.channelId }
+        assertEquals(listOf(unionCh, newsCh, sportCh), ordered)
+
+        // Folder key with manual order follows saved slots.
+        val catKey = CustomizeKeys.category(db.categoryDao().getById(newsId)!!)
+        db.contentOrderDao().insertAll(
+            listOf(
+                ContentOrderEntity(profileId = 1, mediaType = MediaType.LIVE, contextKey = catKey, itemId = unionCh, position = 0),
+                ContentOrderEntity(profileId = 1, mediaType = MediaType.LIVE, contextKey = catKey, itemId = newsCh, position = 1),
+            ),
+        )
+        assertEquals(listOf(unionCh, newsCh), repo.visibleRows(1, activeFor(), key = LiveKey.Folder(newsId), alpha = false).map { it.channel.channelId })
+        // Custom list FTS search stays inside the custom category.
+        assertEquals(listOf(newsCh), repo.visibleRows(1, activeFor(), key = LiveKey.Custom(custom), query = "news").map { it.channel.channelId })
+    }
+
+    @Test
+    fun `row model exposes source count preview source badges guide and catch-up and paging slices logical rows`() = runBlocking {
+        val newsCh = db.logicalChannelDao().findByIdentityKey("n:news one")!!.id
+        val row = repo.visibleRows(1, activeFor(), alpha = false).single { it.channel.channelId == newsCh }
+        assertEquals(1, row.sourceCount)
+        assertEquals(sNews, row.selectedPreviewSource?.sourceRowId)
+        assertEquals("news.epg", row.epgChannelId)
+        assertTrue(row.catchUpAvailable)
+        assertEquals(2, row.catchUpDays)
+        assertTrue(row.sources.single().isPrimary || row.sources.single().isPreferred || row.sources.single().enabled)
+        assertTrue("P2" in row.badges)
+
+        val paging = repo.paging(1, activeFor(), alpha = true)
+        val first = paging.load(androidx.paging.PagingSource.LoadParams.Refresh(null, 2, false)) as androidx.paging.PagingSource.LoadResult.Page
+        assertEquals(2, first.data.size)
+        assertNotNull(first.nextKey)
+        val second = paging.load(androidx.paging.PagingSource.LoadParams.Append(first.nextKey!!, 2, false)) as androidx.paging.PagingSource.LoadResult.Page
+        assertEquals(4, first.data.size + second.data.size)
+
+        assertEquals(4, repo.countVisible(1, activeFor()))
+        assertEquals(1, repo.favoriteCount(1, sourceIds).first())
+        assertEquals(0, repo.historyCount(1, sourceIds).first())
+        assertEquals(1, repo.catchupCount(sourceIds).first())
+        assertEquals(1, repo.lookupRowsByNumber(sourceIds, 10).single().sourceCount)
+        assertNotNull(repo.channelRow(1, newsCh))
     }
 
     @Test

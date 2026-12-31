@@ -7,6 +7,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.withTimeoutOrNull
 import tv.own.owntv.core.customize.SectionCustomizations
 import tv.own.owntv.core.database.entity.ChannelEntity
+import tv.own.owntv.core.database.entity.ChannelSourceEntity
+import tv.own.owntv.core.database.entity.LogicalChannelEntity
 
 /**
  * The start of the programme on air, from the guide: the first row of the player's "Go back to…" list
@@ -64,6 +66,29 @@ data class CatchupProgrammeStart(val title: String, val startMs: Long) {
             val answer = lookups.async {
                 try {
                     reader.nowNext(channel, cust, globalShiftMinutes)
+                } catch (c: kotlinx.coroutines.CancellationException) {
+                    throw c
+                } catch (e: Exception) {
+                    null
+                }
+            }
+            val now = withTimeoutOrNull(LOOKUP_WAIT_MS) { answer.await() }?.now ?: return null
+            return of(now.title, now.startMs, now.stopMs, System.currentTimeMillis(), windowSec)
+        }
+
+        /** Logical overload: archive capability comes from active archive-capable sources, guide from the logical binding. */
+        suspend fun lookUp(
+            reader: LiveEpgReader,
+            channel: LogicalChannelEntity,
+            sources: List<ChannelSourceEntity>,
+            cust: SectionCustomizations,
+            globalShiftMinutes: Int,
+            windowSec: Int,
+        ): CatchupProgrammeStart? {
+            if (CatchupWindow.archiveSources(sources).isEmpty() || windowSec <= 0) return null
+            val answer = lookups.async {
+                try {
+                    reader.nowNext(channel, sources, cust, globalShiftMinutes)
                 } catch (c: kotlinx.coroutines.CancellationException) {
                     throw c
                 } catch (e: Exception) {
